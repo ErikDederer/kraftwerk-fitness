@@ -1,0 +1,175 @@
+import "server-only";
+import { z } from "zod";
+
+/**
+ * Zentrale, serverseitige Konfiguration.
+ *
+ * Grundsätze:
+ * - Kein stiller Fallback: Fehlt etwas, liefert `getConfig()` einen Fehlerzustand,
+ *   den Layout und Server Actions als sichere Fehlerseite bzw. Fehler behandeln.
+ * - Demo-Modus muss ausdrücklich gesetzt werden und ist in Production zusätzlich
+ *   über `DEMO_ALLOW_PRODUCTION=true` freizugeben.
+ * - Ein echtes Sprachmodell ist nur im Connected-Modus und nur nach expliziter
+ *   Freigabe (Modell bestätigt, Verarbeitungsbedingungen geprüft) erlaubt.
+ */
+
+export const ALLOWED_OPENAI_MODELS = ["gpt-4o-mini", "gpt-4.1-mini"] as const;
+
+const booleanFlag = z
+  .enum(["true", "false"])
+  .optional()
+  .transform((v) => v === "true");
+
+const optionalNumber = z.coerce.number().nonnegative().optional();
+
+const envSchema = z
+  .object({
+    APP_MODE: z.enum(["demo", "connected"], {
+      error: "APP_MODE muss 'demo' oder 'connected' sein",
+    }),
+    APP_BASE_URL: z.url({ error: "APP_BASE_URL muss eine gültige URL sein" }),
+    NEXT_PUBLIC_SUPABASE_URL: z.url(),
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().min(20),
+    SUPABASE_SECRET_KEY: z.string().min(20),
+    DEMO_ALLOW_PRODUCTION: booleanFlag,
+    ASSISTANT_PROVIDER: z.enum(["mock", "openai"]).default("mock"),
+    OPENAI_API_KEY: z.string().optional(),
+    OPENAI_MODEL: z.string().optional(),
+    OPENAI_PROCESSING_TERMS_CONFIRMED: booleanFlag,
+    ASSISTANT_MAX_TOOL_CALLS: z.coerce.number().int().min(1).max(10).default(4),
+    ASSISTANT_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(15000),
+    ASSISTANT_MAX_HISTORY_MESSAGES: z.coerce.number().int().min(2).max(40).default(12),
+    ASSISTANT_DAILY_MODEL_CALL_LIMIT: z.coerce.number().int().min(0).default(500),
+    COST_MODEL_EUR_PER_1K_TOKENS: optionalNumber,
+    COST_WHATSAPP_EUR_PER_CONVERSATION: optionalNumber,
+    COST_OTHER_EUR_PER_MONTH: optionalNumber,
+  })
+  .superRefine((env, ctx) => {
+    if (env.ASSISTANT_PROVIDER === "openai") {
+      if (env.APP_MODE !== "connected") {
+        ctx.addIssue({
+          code: "custom",
+          path: ["ASSISTANT_PROVIDER"],
+          message: "Ein echtes Modell ist im Demo-Modus nicht erlaubt",
+        });
+      }
+      if (!env.OPENAI_API_KEY) {
+        ctx.addIssue({ code: "custom", path: ["OPENAI_API_KEY"], message: "fehlt" });
+      }
+      if (
+        !env.OPENAI_MODEL ||
+        !(ALLOWED_OPENAI_MODELS as readonly string[]).includes(env.OPENAI_MODEL)
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["OPENAI_MODEL"],
+          message: `muss bestätigt werden: ${ALLOWED_OPENAI_MODELS.join(" oder ")}`,
+        });
+      }
+      if (!env.OPENAI_PROCESSING_TERMS_CONFIRMED) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["OPENAI_PROCESSING_TERMS_CONFIRMED"],
+          message: "Verarbeitungsbedingungen (AVV/DPA, Region, Aufbewahrung) müssen bestätigt sein",
+        });
+      }
+    }
+  });
+
+export type AppConfig = {
+  mode: "demo" | "connected";
+  isDemo: boolean;
+  baseUrl: string;
+  supabase: { url: string; publishableKey: string; secretKey: string };
+  assistant: {
+    provider: "mock" | "openai";
+    openaiApiKey?: string;
+    openaiModel?: string;
+    maxToolCalls: number;
+    timeoutMs: number;
+    maxHistoryMessages: number;
+    dailyModelCallLimit: number;
+  };
+  costs: {
+    modelEurPer1kTokens?: number;
+    whatsappEurPerConversation?: number;
+    otherEurPerMonth?: number;
+  };
+};
+
+export type ConfigResult =
+  | { ok: true; config: AppConfig }
+  | { ok: false; problems: string[] };
+
+/** Gibt nur Variablennamen und Regeln zurück – niemals Werte. */
+export function parseConfig(
+  raw: Record<string, string | undefined>,
+  nodeEnv: string | undefined = process.env.NODE_ENV,
+): ConfigResult {
+  const parsed = envSchema.safeParse(raw);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      problems: parsed.error.issues.map(
+        (i) => `${i.path.join(".") || "Konfiguration"}: ${i.message}`,
+      ),
+    };
+  }
+  const env = parsed.data;
+  if (env.APP_MODE === "demo" && nodeEnv === "production" && !env.DEMO_ALLOW_PRODUCTION) {
+    return {
+      ok: false,
+      problems: [
+        "APP_MODE=demo in Production erfordert ausdrücklich DEMO_ALLOW_PRODUCTION=true",
+      ],
+    };
+  }
+  return {
+    ok: true,
+    config: {
+      mode: env.APP_MODE,
+      isDemo: env.APP_MODE === "demo",
+      baseUrl: env.APP_BASE_URL.replace(/\/$/, ""),
+      supabase: {
+        url: env.NEXT_PUBLIC_SUPABASE_URL,
+        publishableKey: env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+        secretKey: env.SUPABASE_SECRET_KEY,
+      },
+      assistant: {
+        provider: env.ASSISTANT_PROVIDER,
+        openaiApiKey: env.OPENAI_API_KEY,
+        openaiModel: env.OPENAI_MODEL,
+        maxToolCalls: env.ASSISTANT_MAX_TOOL_CALLS,
+        timeoutMs: env.ASSISTANT_TIMEOUT_MS,
+        maxHistoryMessages: env.ASSISTANT_MAX_HISTORY_MESSAGES,
+        dailyModelCallLimit: env.ASSISTANT_DAILY_MODEL_CALL_LIMIT,
+      },
+      costs: {
+        modelEurPer1kTokens: env.COST_MODEL_EUR_PER_1K_TOKENS,
+        whatsappEurPerConversation: env.COST_WHATSAPP_EUR_PER_CONVERSATION,
+        otherEurPerMonth: env.COST_OTHER_EUR_PER_MONTH,
+      },
+    },
+  };
+}
+
+let cached: ConfigResult | undefined;
+
+export function getConfigResult(): ConfigResult {
+  if (!cached) cached = parseConfig(process.env);
+  return cached;
+}
+
+export class ConfigurationError extends Error {
+  constructor() {
+    super("Die Anwendung ist nicht vollständig konfiguriert.");
+    this.name = "ConfigurationError";
+  }
+}
+
+/** Für Server Actions/Route Handler: wirft bei fehlender Konfiguration. */
+export function getConfig(): AppConfig {
+  const result = getConfigResult();
+  if (!result.ok) throw new ConfigurationError();
+  return result.config;
+}
