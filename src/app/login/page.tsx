@@ -1,0 +1,47 @@
+import type { Metadata } from "next";
+import { Brand } from "@/components/app-shell/brand";
+import { DemoBanner } from "@/components/app-shell/demo-banner";
+import { ConfigError } from "@/components/config-error";
+import { getConfigResult } from "@/server/config";
+import { LoginForm } from "./login-form";
+
+export const metadata: Metadata = { title: "Anmelden" };
+export const dynamic = "force-dynamic";
+
+const DEMO_LOGIN_EMAIL = "inhaberin@kraftwerk.test";
+
+export default async function LoginPage({ searchParams }: PageProps<"/login">) {
+  const result = getConfigResult();
+  if (!result.ok) return <ConfigError problems={result.problems} />;
+  const { isDemo } = result.config;
+  const { grund } = await searchParams;
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      {isDemo && <DemoBanner />}
+      <main className="grid flex-1 place-items-center p-4">
+        <div className="w-full max-w-sm rounded-2xl border bg-card p-6 shadow-sm sm:p-8">
+          <Brand />
+          <h1 className="mt-6 text-xl font-semibold">Anmeldung für das Team</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Nur für Mitarbeitende von Kraftwerk Fitness.
+          </p>
+          {grund === "zugang" && (
+            <p className="mt-3 rounded-lg bg-muted p-3 text-sm">
+              Für dieses Konto ist kein Studiozugang hinterlegt oder die Sitzung ist abgelaufen.
+            </p>
+          )}
+          <div className="mt-6">
+            <LoginForm defaultEmail={isDemo ? DEMO_LOGIN_EMAIL : undefined} />
+          </div>
+          {isDemo && (
+            <p className="mt-4 text-xs text-muted-foreground">
+              Demo-Zugänge (fiktiv) werden beim Seed angelegt – Passwort siehe README bzw.
+              <code className="mx-1">SEED_STAFF_PASSWORD</code>.
+            </p>
+          )}
+        </div>
+      </main>
+    </div>
+  );
+}

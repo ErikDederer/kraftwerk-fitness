@@ -35,13 +35,24 @@ Fehlt Konfiguration, zeigt die App eine sichere Fehlerseite – es gibt keinen s
 - Node.js 24, pnpm 11
 - Docker (für lokales Supabase)
 
-## Schnellstart
+## Schnellstart (Demo, lokal)
 
 ```bash
 pnpm install
-cp .env.example .env.local     # Werte siehe unten
-pnpm dev
+pnpm db:start                  # lokales Supabase in Docker, wendet Migrationen an
+scripts/local-env.sh demo      # erzeugt .env.local aus den lokalen Schlüsseln
+pnpm db:seed                   # fiktive Demo-Daten (Daten relativ zu heute)
+pnpm dev                       # http://localhost:3000
 ```
+
+Demo-Zugänge (fiktiv, nur lokal; Passwort = `SEED_STAFF_PASSWORD`, Standard `kraftwerk-demo-2026`):
+
+| E-Mail | Rolle |
+|---|---|
+| `inhaberin@kraftwerk.test` | Inhaber·in (alle Rechte) |
+| `team@kraftwerk.test` | Team (keine Einstellungen, kein Export/Löschen) |
+
+Das Seed-Skript läuft nur gegen lokale Supabase-URLs (sonst ausdrücklich `SEED_ALLOW_REMOTE=true`). Es gibt keine Selbstregistrierung; Konten legt die Studio-Verwaltung an.
 
 ## Skripte
 
@@ -50,6 +61,10 @@ pnpm dev
 | `pnpm dev` | Entwicklungsserver |
 | `pnpm lint` / `pnpm typecheck` / `pnpm test` | Qualitätsprüfungen |
 | `pnpm build` | Production-Build |
+| `pnpm test:db` | RLS-/Datenbanktests gegen lokales Supabase (echte Nutzerrollen) |
+| `pnpm test:e2e` | Playwright-Szenarien |
+| `pnpm db:reset` | Datenbank neu aufsetzen + Seed |
+| `pnpm db:types` | TypeScript-Typen aus dem Schema erzeugen |
 | `scripts/check-secrets.sh --staged` | Secret-Prüfung vor dem Commit |
 
 ## Projektorganisation

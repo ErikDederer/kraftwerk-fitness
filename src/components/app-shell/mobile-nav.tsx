@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Brand } from "./brand";
 import { SidebarNav } from "./sidebar-nav";
 
-export function MobileNav() {
+export function MobileNav({ footer }: { footer?: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -22,6 +22,7 @@ export function MobileNav() {
           <Brand />
         </SheetHeader>
         <SidebarNav onNavigate={() => setOpen(false)} />
+        {footer && <div className="mt-auto pt-4">{footer}</div>}
       </SheetContent>
     </Sheet>
   );

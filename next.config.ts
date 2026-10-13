@@ -22,6 +22,7 @@ const nextConfig: NextConfig = {
   // Authentifizierte, vollständig dynamische Anwendung: bewusst ohne Cache Components.
   cacheComponents: false,
   poweredByHeader: false,
+  devIndicators: false,
   turbopack: {
     rules: {
       "*.css": {

@@ -48,6 +48,7 @@
     "@types/react-dom": "19.3.0",
     "eslint": "9.39.5",
     "eslint-config-next": "16.4.0",
+    "postgres": "3.4.7",
     "supabase": "2.120.0",
     "tailwindcss": "4.3.3",
     "tsx": "4.23.15",
