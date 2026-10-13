@@ -1,0 +1,54 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { KNOWLEDGE_TOPICS } from "@/assistant/tools";
+import { AuthorizationError, requireStaff } from "@/server/auth/context";
+import { rateLimit } from "@/server/rate-limit";
+import type { ActionResult } from "./inbox";
+
+const knowledgeSchema = z.object({ key: z.enum(KNOWLEDGE_TOPICS), content: z.string().max(4000) });
+
+/** Nur Inhaber·in/Admin (zusätzlich durch RLS und Spaltenrechte abgesichert). */
+export async function updateKnowledge(input: { key: string; content: string }): Promise<ActionResult> {
+  try {
+    const ctx = await requireStaff(["owner", "admin"]);
+    const parsed = knowledgeSchema.safeParse(input);
+    if (!parsed.success) return { ok: false, error: "Text darf höchstens 4000 Zeichen haben." };
+    if (!rateLimit(`knowledge:${ctx.userId}`, 30, 60_000).ok) return { ok: false, error: "Zu viele Änderungen." };
+    const { data, error } = await ctx.db
+      .from("knowledge_items")
+      .update({ content: parsed.data.content.trim(), updated_by: ctx.userId })
+      .eq("studio_id", ctx.studioId)
+      .eq("key", parsed.data.key)
+      .select("id");
+    if (error || !data?.length) return { ok: false, error: "Speichern nicht möglich." };
+    revalidatePath("/wissen");
+    return { ok: true };
+  } catch (e) {
+    if (e instanceof AuthorizationError) return { ok: false, error: e.message };
+    return { ok: false, error: "Speichern nicht möglich." };
+  }
+}
+
+const settingsSchema = z.object({
+  assistant_enabled: z.boolean(),
+  followup_enabled: z.boolean(),
+  booking_lead_minutes: z.number().int().min(0).max(10080),
+});
+
+export async function updateStudioSettings(input: z.infer<typeof settingsSchema>): Promise<ActionResult> {
+  try {
+    const ctx = await requireStaff(["owner", "admin"]);
+    const parsed = settingsSchema.safeParse(input);
+    if (!parsed.success) return { ok: false, error: "Ungültige Einstellungen." };
+    const { data, error } = await ctx.db.from("studios").update(parsed.data).eq("id", ctx.studioId).select("id");
+    if (error || !data?.length) return { ok: false, error: "Speichern nicht möglich." };
+    revalidatePath("/wissen");
+    revalidatePath("/");
+    return { ok: true };
+  } catch (e) {
+    if (e instanceof AuthorizationError) return { ok: false, error: e.message };
+    return { ok: false, error: "Speichern nicht möglich." };
+  }
+}

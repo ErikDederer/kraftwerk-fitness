@@ -62,7 +62,7 @@ export default async function MitgliedschaftenPage({ searchParams }: PageProps<"
           Sobald Mia einen Anmeldelink sendet, erscheint der Kontakt hier.
         </EmptyState>
       ) : (
-        <div className="overflow-hidden rounded-xl border bg-card">
+        <div className="overflow-x-auto rounded-xl border bg-card">
           <Table>
             <TableHeader>
               <TableRow>

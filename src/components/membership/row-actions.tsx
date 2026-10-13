@@ -19,7 +19,7 @@ export function MembershipRowActions({ id, token, status, isDemo }: { id: string
       } else toast.error(r.error ?? "Fehler");
     });
   return (
-    <div className="flex flex-wrap justify-end gap-1">
+    <div className="flex justify-end gap-1 whitespace-nowrap">
       {isDemo && status !== "completed" && (
         <Button size="xs" variant="ghost" asChild>
           <a href={`/mitgliedschaft/${token}`} target="_blank" rel="noopener noreferrer">
