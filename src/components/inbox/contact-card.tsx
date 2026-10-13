@@ -12,6 +12,7 @@ import {
 import { formatDateTime, formatSlotLong } from "@/lib/time";
 import type { ConversationDetail } from "@/server/queries/inbox";
 import { NotesEditor } from "./notes-editor";
+import { RevokeButton } from "./revoke-buttons";
 
 function Row({ icon: Icon, label, children }: { icon: React.ComponentType<{ className?: string }>; label: string; children: React.ReactNode }) {
   return (
@@ -79,9 +80,11 @@ export function ContactCard({ detail }: { detail: ConversationDetail }) {
               {reminder.status_reason && ` · ${reminder.status_reason}`}
             </span>
           )}
+          {followupPerm?.status !== "revoked" && <RevokeButton contactId={contact.id} kind="followup" label="Widerspruch erfassen" />}
         </Row>
         <Row icon={Megaphone} label="Werbliche Nachrichten">
           {marketingPerm?.status === "revoked" ? "Abgemeldet" : marketingPerm?.status === "granted" ? "Eingewilligt" : "Keine Einwilligung (Standard: aus)"}
+          {marketingPerm?.status !== "revoked" && <RevokeButton contactId={contact.id} kind="marketing" label="Widerspruch erfassen" />}
         </Row>
       </dl>
 

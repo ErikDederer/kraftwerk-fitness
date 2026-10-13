@@ -88,6 +88,10 @@ Team-Oberfläche → Nutzer-Client (RLS) + staff_*-Funktionen (prüfen Mitglieds
 - `src/server/` – Konfiguration, Auth-Kontext, Engine, Server Actions, Abfragen
 - `supabase/migrations/` – Schema, RLS, Funktionen
 
+## Datenschutz & Sicherheit
+
+Siehe [docs/PRIVACY.md](docs/PRIVACY.md) (Rollen, Datenflüsse, Rechtsgrundlagen zur Bestätigung, AVV/DPA, Fristen, Vorfälle) und [docs/SECURITY.md](docs/SECURITY.md) (Bedrohungsmodell, RLS, Assistenz-Grenzen, offene Punkte).
+
 ## Projektorganisation
 
 Aufgaben, Status und PRs: [TASKS.md](TASKS.md). Branch-Modell: `main` bleibt auf dem Initial Commit, jede Aufgabe in eigenem Branch → PR nach `dev`.
