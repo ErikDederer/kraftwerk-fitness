@@ -145,11 +145,11 @@ export async function createSimulatedConversation(source: string): Promise<Actio
     if (!simulatorAllowed(ctx)) return { ok: false, error: "Der Simulator ist in dieser Umgebung deaktiviert." };
     const parsedSource = sourceSchema.safeParse(source);
     if (!parsedSource.success) return { ok: false, error: "Ungültige Quelle." };
-    if (!limited(ctx, "sim-contact", 10)) return { ok: false, error: "Zu viele neue Kontakte. Bitte kurz warten." };
+    if (!limited(ctx, "sim-contact", 30)) return { ok: false, error: "Zu viele neue Kontakte. Bitte kurz warten." };
 
     const db = createServiceClient();
     for (let attempt = 0; attempt < 5; attempt++) {
-      const name = `${FIRST[randomInt(FIRST.length)]} ${LAST[randomInt(LAST.length)]}`;
+      const name = `${FIRST[randomInt(FIRST.length)]} ${LAST[randomInt(LAST.length)]} (Test ${randomInt(100, 1000)})`;
       // Fiktiver Rufnummernbereich für Medienproduktionen (+49 30 23125 xxx)
       const phone = `+493023125${String(randomInt(100, 1000)).padStart(3, "0")}`;
       const { data: contact, error } = await db

@@ -23,5 +23,5 @@ test("A: Probetraining über den Chat buchen und im Kalender sehen", async ({ pa
 
   await page.getByRole("link", { name: "Kalender" }).first().click();
   await page.getByRole("link", { name: "Nächste Woche" }).click();
-  await expect(page.getByRole("button", { name: new RegExp(`Probetraining mit ${contactName}`) }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: `Probetraining mit ${contactName}` }).first()).toBeVisible();
 });

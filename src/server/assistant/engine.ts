@@ -4,7 +4,7 @@ import { sanitizeAssistantText } from "@/assistant/output-filter";
 import { buildContextMessage, buildSystemPrompt } from "@/assistant/prompt";
 import { runAssistant } from "@/assistant/runner";
 import type { AssistantState, ModelAdapter, ModelContext, ModelMessage } from "@/assistant/types";
-import { isOptOut, mentionsHealth } from "@/domain/intents";
+import { isAffirmative, isNegative, isOptOut, mentionsHealth } from "@/domain/intents";
 import { berlinToUtc, berlinYmd, formatBerlin } from "@/lib/time";
 import type { AppConfig } from "@/server/config";
 import type { Db } from "@/server/supabase/clients";
@@ -48,18 +48,11 @@ export type EngineOutcome =
   | "discarded"
   | "failed";
 
-/** Optionaler Vorverarbeitungsschritt (z. B. Einwilligung in Erinnerung, Aufgabe 5). */
-export type PreModelHook = (args: {
-  deps: EngineDeps;
-  ctx: ToolContext;
-  text: string;
-  messageId: string;
-}) => Promise<EngineOutcome | undefined>;
-
-const preModelHooks: PreModelHook[] = [];
-export function addPreModelHook(hook: PreModelHook) {
-  preModelHooks.push(hook);
-}
+export const FOLLOWUP_DELAY_MS = 24 * 60 * 60 * 1000;
+export const CONSENT_CONFIRMED =
+  "Alles klar, ich melde mich einmal in 24 Stunden. Du kannst jederzeit „Stopp“ schreiben, dann bleibt es bei keiner Nachricht.";
+export const CONSENT_DECLINED = "Kein Problem – ich melde mich nicht von selbst. Bei Fragen schreib einfach hier.";
+export const CONSENT_NOT_POSSIBLE = "Danke! Eine Erinnerung ist in deinem Fall nicht vorgesehen. Bei Fragen schreib einfach hier.";
 
 export function getModelAdapter(config: AppConfig): ModelAdapter {
   if (config.assistant.provider === "openai") {
@@ -193,10 +186,27 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
       p_state: state as never,
     });
 
-  // 3. Deterministische Vorverarbeitung
-  for (const hook of preModelHooks) {
-    const outcome = await hook({ deps, ctx, text, messageId });
-    if (outcome) return outcome;
+  // 3. Antwort auf die Einwilligungsfrage – wird deterministisch ausgewertet, nie vom Modell
+  if (ctx.state.awaiting === "followup_consent") {
+    if (isAffirmative(text)) {
+      const due = new Date(now.getTime() + FOLLOWUP_DELAY_MS).toISOString();
+      const { data: created } = await db.rpc("followup_grant_consent", {
+        p_studio_id: input.studioId,
+        p_contact_id: conv.contact_id,
+        p_conversation_id: input.conversationId,
+        p_message_id: messageId,
+        p_due_at: due,
+      });
+      await appendAssistant(created ? CONSENT_CONFIRMED : CONSENT_NOT_POSSIBLE, { kind: "followup_consent" });
+      await saveState({});
+      return "followup_consent";
+    }
+    if (isNegative(text)) {
+      await appendAssistant(CONSENT_DECLINED, { kind: "followup_consent" });
+      await saveState({});
+      return "followup_consent";
+    }
+    ctx.state = { ...ctx.state, awaiting: undefined };
   }
 
   // 4. Mögliche Gesundheitsangaben: nicht an das Modell senden, keine Empfehlung
@@ -313,9 +323,12 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
         return "discarded";
       }
       const next: AssistantState = { ...ctx.state, awaiting: result.awaiting };
+      if (ctx.postReply && (await appendAssistant(ctx.postReply.text, { kind: "server_question" }))) {
+        next.awaiting = ctx.postReply.awaiting;
+      }
       if (result.bookingService) next.bookingService = result.bookingService;
-      if (!result.awaiting) delete next.awaiting;
-      if (result.awaiting !== "booking_confirmation") delete next.pendingSlotId;
+      if (!next.awaiting) delete next.awaiting;
+      if (next.awaiting !== "booking_confirmation") delete next.pendingSlotId;
       await saveState(next);
       return "replied";
     }
