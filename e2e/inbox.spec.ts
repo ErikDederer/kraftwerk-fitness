@@ -1,9 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { login, newTestConversation, simSay } from "./helpers";
-
-test.beforeEach(async ({ page }) => {
-  await login(page);
-});
+import { newTestConversation, simSay } from "./helpers";
 
 test("Frage aus dem Wissen wird mit KI-Hinweis beantwortet", async ({ page }) => {
   const { sim } = await newTestConversation(page);

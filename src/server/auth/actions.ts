@@ -38,6 +38,6 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
 
 export async function logout() {
   const db = await createUserClient();
-  await db.auth.signOut();
+  await db.auth.signOut({ scope: "local" });
   redirect("/login");
 }
