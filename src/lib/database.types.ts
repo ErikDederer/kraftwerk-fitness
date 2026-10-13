@@ -435,6 +435,11 @@ isOneToOne: false
               "appointment_id": string,"status": string
             }[]
                            },
+"channel_prepare_membership_link":
+{ Args: { "p_contact_id": string,"p_conversation_id": string,"p_studio_id": string }; Returns: {
+              "status": string,"token": string
+            }[]
+                           },
 "channel_record_customer_message":
 { Args: { "p_body": string,"p_conversation_id": string,"p_external_id": string,"p_provider": string,"p_studio_id": string }; Returns: {
               "ai_epoch": number,"duplicate": boolean,"message_id": string,"status": string
@@ -443,11 +448,23 @@ isOneToOne: false
 "channel_record_opt_out":
 { Args: { "p_contact_id": string,"p_conversation_id": string,"p_message_id": string,"p_studio_id": string }; Returns: boolean
                            },
+"followup_grant_consent":
+{ Args: { "p_contact_id": string,"p_conversation_id": string,"p_due_at": string,"p_message_id": string,"p_studio_id": string }; Returns: boolean
+                           },
+"membership_record_event":
+{ Args: { "p_event": string,"p_external_id": string,"p_token": string }; Returns: string
+                           },
+"process_due_followups":
+{ Args: { "p_now": string,"p_reminder_text": string,"p_studio_id": string }; Returns: Json
+                           },
 "staff_cancel_appointment":
 { Args: { "p_appointment_id": string }; Returns: undefined
                            },
 "staff_close_conversation":
 { Args: { "p_conversation_id": string }; Returns: undefined
+                           },
+"staff_confirm_membership":
+{ Args: { "p_flow_id": string }; Returns: undefined
                            },
 "staff_return_to_ai":
 { Args: { "p_conversation_id": string }; Returns: undefined

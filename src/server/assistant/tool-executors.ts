@@ -1,10 +1,11 @@
 import "server-only";
 import type { ToolExecutor, ToolOutcome } from "@/assistant/runner";
 import type { ToolArgs, ToolName } from "@/assistant/tools";
-import type { AssistantState } from "@/assistant/types";
+import type { AssistantState, Awaiting } from "@/assistant/types";
 import type { AppConfig } from "@/server/config";
 import type { Db } from "@/server/supabase/clients";
 import { bookingHandlers } from "./booking-tools";
+import { membershipHandlers } from "./membership-tools";
 
 /**
  * Vertrauenswürdiger Kontext eines Assistenzlaufs. studioId, conversationId und contactId
@@ -27,6 +28,8 @@ export type ToolContext = {
   withDisclosure: (text: string) => string;
   /** Sendet eine zusätzliche Assistenz-Nachricht (gesichert über ai_epoch) */
   appendAssistant: (body: string, meta?: Record<string, unknown>) => Promise<boolean>;
+  /** Vom Server festgelegte Folgefrage nach der Antwort (z. B. Einwilligung in eine Erinnerung) */
+  postReply?: { text: string; awaiting: Awaiting };
 };
 
 export type Handler<N extends ToolName> = (ctx: ToolContext, args: ToolArgs<N>) => Promise<ToolOutcome>;
@@ -62,7 +65,7 @@ const baseHandlers: HandlerMap = {
   },
 };
 
-const handlers: HandlerMap = { ...baseHandlers, ...bookingHandlers };
+const handlers: HandlerMap = { ...baseHandlers, ...bookingHandlers, ...membershipHandlers };
 
 export function availableTools(): ToolName[] {
   return Object.keys(handlers) as ToolName[];

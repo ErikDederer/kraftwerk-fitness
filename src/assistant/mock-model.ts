@@ -140,8 +140,15 @@ function afterTools(results: { name: string; data: Record<string, unknown> }[], 
       }
       return { type: "text", text: "Das hat leider nicht geklappt. Soll ich dich mit unserem Team verbinden?", awaiting: "handoff_offer" };
     case "get_membership_status":
-      return { type: "text", text: String(d.message ?? UNKNOWN) };
+      return {
+        type: "text",
+        text: String(d.message ?? UNKNOWN),
+        awaiting: d.status === "not_sent" ? "membership_link_offer" : d.status === "unknown" ? "handoff_offer" : undefined,
+      };
     case "get_membership_link":
+      if (d.status === "already_member") {
+        return { type: "text", text: "Laut unserem System bist du bereits Mitglied. Kann ich dir sonst helfen?" };
+      }
       return {
         type: "text",
         text: "Ich habe dir den Link zur Online-Anmeldung geschickt. Der Vertrag wird direkt beim Anbieter abgeschlossen – erst nach dem Abschluss dort ist die Mitgliedschaft aktiv.",
