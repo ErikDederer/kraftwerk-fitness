@@ -24,13 +24,14 @@ function must<R extends { data: unknown; error: { message: string } | null }>(
   return res.data as NonNullable<R["data"]>;
 }
 
-async function ensureStaffUser(db: ServiceDb, email: string, password: string): Promise<string> {
+async function ensureStaffUser(db: ServiceDb, email: string, password: string | undefined): Promise<string> {
   const list = must(await db.auth.admin.listUsers({ page: 1, perPage: 200 }), "listUsers");
   const existing = list.users.find((u) => u.email === email);
   if (existing) {
-    must(await db.auth.admin.updateUserById(existing.id, { password }), "updateUser");
+    if (password) must(await db.auth.admin.updateUserById(existing.id, { password }), "updateUser");
     return existing.id;
   }
+  if (!password) throw new Error("Seed fehlgeschlagen: Demo-Konto fehlt und kein Passwort angegeben");
   const created = must(
     await db.auth.admin.createUser({ email, password, email_confirm: true }),
     "createUser",
@@ -43,7 +44,7 @@ async function ensureStaffUser(db: ServiceDb, email: string, password: string): 
  * Setzt das Demo-Studio vollständig zurück und legt fiktive Daten relativ zu `now` an.
  * Erfordert einen Service-Client (umgeht RLS) – nur aus Seed-Skript oder geprüfter Demo-Aktion aufrufen.
  */
-export async function applyDemoSeed(db: ServiceDb, opts: { now: Date; staffPassword: string }) {
+export async function applyDemoSeed(db: ServiceDb, opts: { now: Date; staffPassword?: string }) {
   const { now, staffPassword } = opts;
   const today = seedToday(now);
 

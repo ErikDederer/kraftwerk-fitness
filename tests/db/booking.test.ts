@@ -47,9 +47,9 @@ describe("book_appointment (PostgreSQL)", () => {
   it("parallele Buchungen desselben Slots erzeugen genau einen Termin", async () => {
     const starts = berlinToUtc(tomorrow, "11:00");
     const results = await Promise.all(Array.from({ length: 10 }, () => book({ starts })));
-    const statuses = results.map((r) => r.data?.[0]?.status);
-    expect(statuses.filter((s) => s === "booked")).toHaveLength(1);
-    expect(statuses.filter((s) => s === "conflict")).toHaveLength(9);
+    const statuses = results.map((r) => r.data?.[0]?.status ?? `error:${r.error?.code ?? r.error?.message}`);
+    expect(statuses.filter((s) => s === "booked"), statuses.join(",")).toHaveLength(1);
+    expect(statuses.filter((s) => s === "conflict"), statuses.join(",")).toHaveLength(9);
     expect(await countAt(starts)).toBe(1);
   });
 

@@ -19,8 +19,8 @@ function Row({ icon: Icon, label, children }: { icon: React.ComponentType<{ clas
     <div className="flex gap-2.5">
       <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
       <div className="min-w-0">
-        <dt className="text-xs text-muted-foreground">{label}</dt>
-        <dd className="text-sm">{children}</dd>
+        <p className="text-xs text-muted-foreground">{label}</p>
+        <div className="text-sm">{children}</div>
       </div>
     </div>
   );
@@ -47,7 +47,7 @@ export function ContactCard({ detail }: { detail: ConversationDetail }) {
         </div>
       </div>
 
-      <dl className="space-y-3">
+      <div className="space-y-3">
         <Row icon={Phone} label="Telefon (Testnummer)">
           {contact.phone ? <span className="font-mono text-xs">{contact.phone}</span> : "—"}
         </Row>
@@ -86,7 +86,7 @@ export function ContactCard({ detail }: { detail: ConversationDetail }) {
           {marketingPerm?.status === "revoked" ? "Abgemeldet" : marketingPerm?.status === "granted" ? "Eingewilligt" : "Keine Einwilligung (Standard: aus)"}
           {marketingPerm?.status !== "revoked" && <RevokeButton contactId={contact.id} kind="marketing" label="Widerspruch erfassen" />}
         </Row>
-      </dl>
+      </div>
 
       {conversation.handoffReason && conversation.status !== "ai_active" && (
         <div className="rounded-lg border border-status-team-required/25 bg-status-team-required-bg p-3 text-xs text-status-team-required">
