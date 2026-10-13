@@ -88,6 +88,23 @@ Team-Oberfläche → Nutzer-Client (RLS) + staff_*-Funktionen (prüfen Mitglieds
 - `src/server/` – Konfiguration, Auth-Kontext, Engine, Server Actions, Abfragen
 - `supabase/migrations/` – Schema, RLS, Funktionen
 
+## Demo
+
+Ablauf für eine 5–7-minütige Vorführung: [DEMO.md](DEMO.md). In der Demo setzt „Demo zurücksetzen“ (Sidebar, nur Inhaber·in) alle fiktiven Daten zurück.
+
+## Simuliert vs. angebunden
+
+| Bereich | Stand im Prototyp | Für Production nötig |
+|---|---|---|
+| WhatsApp | Simulator in der App; Webhook-Endpunkt mit Signaturprüfung vorbereitet (503/501) | Meta Business-Konto, Cloud API, Studio-Zuordnung je Telefonnummern-ID, Versand-Outbox mit Wiederholung, Zustellstatus, 24-h-Fenster/Vorlagen |
+| Sprachmodell | deterministischer Mock (gleicher Werkzeug-Ablauf) | Modellwahl `gpt-4o-mini` vs. `gpt-4.1-mini` bestätigen, OpenAI-Projekt mit EU-Datenresidenz + DPA, dann `ASSISTANT_PROVIDER=openai` |
+| Mitgliedschaftsabschluss | lokale Demo-Seite „Abschluss simulieren“ (keine Zahlung, kein Vertrag) | Anmeldeanbieter + signierter Webhook auf `membership_record_event` |
+| Terminquelle | Supabase (Kalender dieser App) hinter `SchedulingProvider` | ggf. Adapter für die Studiosoftware |
+| Erinnerungsjob | Knopf „24 Stunden simulieren“ (Demo) | Scheduler (z. B. pg_cron/Supabase Cron) für `process_due_followups` und `apply_retention` |
+| Rate-Limits | In-Memory je Instanz | geteilter Speicher |
+| Team-Verwaltung | Konten per Seed/Service-Rolle | Einladung/Rollenverwaltung mit Audit, MFA |
+| Kosten | Zähler + Beispielpreise | echte Preise konfigurieren; Abrechnung bleibt beim Anbieter |
+
 ## Datenschutz & Sicherheit
 
 Siehe [docs/PRIVACY.md](docs/PRIVACY.md) (Rollen, Datenflüsse, Rechtsgrundlagen zur Bestätigung, AVV/DPA, Fristen, Vorfälle) und [docs/SECURITY.md](docs/SECURITY.md) (Bedrohungsmodell, RLS, Assistenz-Grenzen, offene Punkte).

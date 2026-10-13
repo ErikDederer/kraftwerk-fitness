@@ -4,6 +4,7 @@ import { TIME_OF_DAY_WINDOWS } from "@/domain/date-hints";
 import { isAffirmative } from "@/domain/intents";
 import { computeSlots, pickSuggestions } from "@/domain/slots";
 import { addDaysYmd, berlinToUtc, berlinYmd, formatSlotLong } from "@/lib/time";
+import { createSupabaseSchedulingProvider } from "@/server/scheduling/provider";
 import type { HandlerMap } from "./tool-executors";
 
 const MAX_RANGE_DAYS = 14;
@@ -17,13 +18,13 @@ export const bookingHandlers: HandlerMap = {
     if (from > addDaysYmd(today, 90)) return { result: { error: "Datum zu weit in der Zukunft" } };
     if (to > addDaysYmd(from, MAX_RANGE_DAYS)) to = addDaysYmd(from, MAX_RANGE_DAYS);
 
-    const db = ctx.db;
-    const [{ data: service }, { data: trainers }, { data: studio }] = await Promise.all([
-      db.from("services").select("id, name, code, duration_minutes").eq("studio_id", ctx.studioId).eq("code", args.service).eq("active", true).maybeSingle(),
-      db.from("trainers").select("id, name").eq("studio_id", ctx.studioId).eq("active", true),
-      db.from("studios").select("booking_lead_minutes").eq("id", ctx.studioId).single(),
+    const scheduling = createSupabaseSchedulingProvider(ctx.db);
+    const [service, trainers, leadMinutes] = await Promise.all([
+      scheduling.getService(ctx.studioId, args.service),
+      scheduling.getTrainers(ctx.studioId),
+      scheduling.getBookingLeadMinutes(ctx.studioId),
     ]);
-    if (!service || !trainers?.length || !studio) return { result: { error: "Leistung derzeit nicht buchbar" } };
+    if (!service || !trainers.length) return { result: { error: "Leistung derzeit nicht buchbar" } };
 
     let trainerIds = trainers.map((t) => t.id);
     if (args.trainer_name) {
@@ -33,29 +34,21 @@ export const bookingHandlers: HandlerMap = {
       trainerIds = match.map((t) => t.id);
     }
 
-    // Etwas Puffer für Termine, die über Tagesgrenzen reichen
-    const rangeStart = berlinToUtc(from, "00:00");
-    const rangeEnd = berlinToUtc(addDaysYmd(to, 1), "00:00");
-    const [{ data: rules }, { data: busy }] = await Promise.all([
-      db.from("trainer_availability").select("trainer_id, weekday, start_time, end_time").eq("studio_id", ctx.studioId).in("trainer_id", trainerIds),
-      db
-        .from("appointments")
-        .select("trainer_id, starts_at, ends_at")
-        .eq("studio_id", ctx.studioId)
-        .eq("status", "confirmed")
-        .in("trainer_id", trainerIds)
-        .lt("starts_at", rangeEnd.toISOString())
-        .gt("ends_at", rangeStart.toISOString()),
-    ]);
+    const { rules, busy } = await scheduling.getAvailability(
+      ctx.studioId,
+      trainerIds,
+      berlinToUtc(from, "00:00"),
+      berlinToUtc(addDaysYmd(to, 1), "00:00"),
+    );
 
     const slots = computeSlots({
-      rules: (rules ?? []).map((r) => ({ trainerId: r.trainer_id, weekday: r.weekday, start: r.start_time, end: r.end_time })),
-      busy: (busy ?? []).map((b) => ({ trainerId: b.trainer_id, startsAt: new Date(b.starts_at), endsAt: new Date(b.ends_at) })),
-      durationMinutes: service.duration_minutes,
+      rules,
+      busy,
+      durationMinutes: service.durationMinutes,
       dateFrom: from,
       dateTo: to,
       now: ctx.now,
-      leadMinutes: studio.booking_lead_minutes,
+      leadMinutes,
       trainerIds,
       window: args.time_of_day === "any" ? undefined : TIME_OF_DAY_WINDOWS[args.time_of_day],
     });
@@ -108,17 +101,16 @@ export const bookingHandlers: HandlerMap = {
     const offer = validOffer(ctx.state.offers, ctx.state.offersCreatedAt, ctx.now, slot_id);
     if (!offer) return { result: { status: "invalid", error: "Vorschlag abgelaufen – bitte neue Termine suchen" } };
 
-    const { data, error } = await ctx.db.rpc("book_appointment", {
-      p_studio_id: ctx.studioId,
-      p_contact_id: ctx.contactId,
-      p_conversation_id: ctx.conversationId,
-      p_trainer_id: offer.trainerId,
-      p_service_id: offer.serviceId,
-      p_starts_at: offer.startsAt,
-      p_idempotency_key: `conv:${ctx.conversationId}:${offer.trainerId}:${offer.startsAt}`,
-      p_created_by: "assistant",
+    const { status } = await createSupabaseSchedulingProvider(ctx.db).book({
+      studioId: ctx.studioId,
+      contactId: ctx.contactId,
+      conversationId: ctx.conversationId,
+      trainerId: offer.trainerId,
+      serviceId: offer.serviceId,
+      startsAt: offer.startsAt,
+      idempotencyKey: `conv:${ctx.conversationId}:${offer.trainerId}:${offer.startsAt}`,
+      createdBy: "assistant",
     });
-    const status = error ? "error" : (data?.[0]?.status ?? "error");
     if (status === "booked" || status === "already_booked") {
       ctx.state = { bookingService: ctx.state.bookingService };
     } else if (status === "conflict" || status === "too_soon" || status === "outside_hours") {

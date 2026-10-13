@@ -18,9 +18,15 @@ export default defineConfig({
     { name: "setup", testMatch: /auth\.setup\.ts/ },
     {
       name: "desktop",
-      testIgnore: /auth\.spec\.ts/,
+      testIgnore: /(auth|mobile)\.spec\.ts/,
       dependencies: ["setup"],
       use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 }, storageState: "playwright/.auth/owner.json" },
+    },
+    {
+      name: "mobile",
+      testMatch: /mobile\.spec\.ts/,
+      dependencies: ["setup"],
+      use: { ...devices["Pixel 7"], storageState: "playwright/.auth/owner.json" },
     },
     {
       name: "auth",

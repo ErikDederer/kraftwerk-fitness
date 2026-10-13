@@ -2,6 +2,7 @@ import { Brand } from "@/components/app-shell/brand";
 import { DemoBanner } from "@/components/app-shell/demo-banner";
 import { MobileNav } from "@/components/app-shell/mobile-nav";
 import { SidebarNav } from "@/components/app-shell/sidebar-nav";
+import { ResetDemoButton } from "@/components/app-shell/reset-demo-button";
 import { UserMenu } from "@/components/app-shell/user-menu";
 import { ConfigError } from "@/components/config-error";
 import { ROLE_LABELS, requireStaffPage } from "@/server/auth/context";
@@ -35,6 +36,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           <Brand />
           <SidebarNav />
           <div className="mt-auto space-y-3">
+            {config.isDemo && staff.role === "owner" && <ResetDemoButton />}
             <p className="px-1 text-xs text-muted-foreground">
               Modus: {config.isDemo ? "Demo" : "Connected (Entwicklung)"}
             </p>
