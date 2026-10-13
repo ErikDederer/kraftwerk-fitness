@@ -7,7 +7,7 @@ Status: ⏳ offen · 🚧 in Arbeit · ✅ in `dev` gemergt
 | # | Branch | Inhalt | Status | PR |
 |---|--------|--------|--------|----|
 | 1 | `chore/project-foundation` | Next.js-Gerüst, Design-System, Env-Validierung, CI | ✅ | [#1](https://github.com/ErikDederer/kraftwerk-fitness/pull/1) |
-| 2 | `feat/supabase-auth` | Schema, Migrationen, Seed, Login, Rollen, RLS + Isolationstests | 🚧 | – |
+| 2 | `feat/supabase-auth` | Schema, Migrationen, Seed, Login, Rollen, RLS + Isolationstests | ✅ | [#2](https://github.com/ErikDederer/kraftwerk-fitness/pull/2) |
 | 3 | `feat/inbox-demo` | Nachrichten, Kundenkarte, Simulator, Assistenz-Kern, Übergabe ans Team, Abmeldung | ⏳ | – |
 | 4 | `feat/trainer-booking` | Kalender, Verfügbarkeit, atomare Buchung (Exclusion Constraint, Idempotenz) | ⏳ | – |
 | 5 | `feat/membership-followup` | Mitgliedschaftslink, Demo-Abschluss, genau eine Erinnerung | ⏳ | – |
