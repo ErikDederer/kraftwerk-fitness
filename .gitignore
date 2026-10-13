@@ -34,3 +34,4 @@ playwright/.cache/
 .vercel/
 .idea/
 .vscode/
+playwright/.auth/

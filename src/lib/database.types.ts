@@ -430,6 +430,11 @@ isOneToOne: false
 "assistant_set_state":
 { Args: { "p_conversation_id": string,"p_expected_epoch": number,"p_state": Json,"p_studio_id": string }; Returns: boolean
                            },
+"book_appointment":
+{ Args: { "p_contact_id": string,"p_conversation_id": string,"p_created_by": string,"p_idempotency_key": string,"p_service_id": string,"p_starts_at": string,"p_studio_id": string,"p_trainer_id": string }; Returns: {
+              "appointment_id": string,"status": string
+            }[]
+                           },
 "channel_record_customer_message":
 { Args: { "p_body": string,"p_conversation_id": string,"p_external_id": string,"p_provider": string,"p_studio_id": string }; Returns: {
               "ai_epoch": number,"duplicate": boolean,"message_id": string,"status": string
@@ -437,6 +442,9 @@ isOneToOne: false
                            },
 "channel_record_opt_out":
 { Args: { "p_contact_id": string,"p_conversation_id": string,"p_message_id": string,"p_studio_id": string }; Returns: boolean
+                           },
+"staff_cancel_appointment":
+{ Args: { "p_appointment_id": string }; Returns: undefined
                            },
 "staff_close_conversation":
 { Args: { "p_conversation_id": string }; Returns: undefined

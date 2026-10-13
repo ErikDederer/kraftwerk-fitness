@@ -180,6 +180,7 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
     contactId: conv.contact_id,
     epoch: conv.ai_epoch,
     now,
+    customerText: text,
     state: parseAssistantState(conv.assistant_state),
     withDisclosure,
     appendAssistant,

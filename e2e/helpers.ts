@@ -2,6 +2,7 @@ import { expect, type Page } from "@playwright/test";
 
 export const OWNER = { email: "inhaberin@kraftwerk.test", name: "Jana Brandt" };
 export const STAFF = { email: "team@kraftwerk.test", name: "Tobias Lang" };
+export const STORAGE_STATE = "playwright/.auth/owner.json";
 export const PASSWORD = process.env.SEED_STAFF_PASSWORD ?? "kraftwerk-demo-2026";
 
 export async function login(page: Page, email = OWNER.email) {
@@ -19,10 +20,11 @@ export async function newTestConversation(page: Page, source = "Website") {
   await page.getByRole("menuitem", { name: source }).click();
   await page.waitForURL(/c=/);
   const thread = page.getByRole("region", { name: "Gesprächsverlauf" });
+  const contactName = (await thread.getByRole("heading", { level: 2 }).textContent())!.trim();
   await thread.getByRole("button", { name: "Simulator öffnen" }).click();
   const sim = page.getByRole("dialog");
   await expect(sim.getByText("WhatsApp-Simulator")).toBeVisible();
-  return { thread, sim };
+  return { thread, sim, contactName };
 }
 
 export async function simSay(page: Page, text: string) {

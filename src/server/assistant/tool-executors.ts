@@ -4,6 +4,7 @@ import type { ToolArgs, ToolName } from "@/assistant/tools";
 import type { AssistantState } from "@/assistant/types";
 import type { AppConfig } from "@/server/config";
 import type { Db } from "@/server/supabase/clients";
+import { bookingHandlers } from "./booking-tools";
 
 /**
  * Vertrauenswürdiger Kontext eines Assistenzlaufs. studioId, conversationId und contactId
@@ -18,6 +19,8 @@ export type ToolContext = {
   contactId: string;
   epoch: number;
   now: Date;
+  /** Text der aktuellen Kundennachricht (für serverseitige Bestätigungsprüfungen) */
+  customerText: string;
   /** Wird von Werkzeugen fortgeschrieben und nach dem Lauf gespeichert */
   state: AssistantState;
   /** Fügt die KI-Offenlegung hinzu, falls dies die erste Assistenz-Nachricht ist */
@@ -32,7 +35,7 @@ export type HandlerMap = { [N in ToolName]?: Handler<N> };
 export const HANDOFF_TEXT =
   "Ich gebe dein Anliegen an unser Team weiter. Jemand meldet sich hier im Chat bei dir – in der Regel während unserer Öffnungszeiten.";
 
-const handlers: HandlerMap = {
+const baseHandlers: HandlerMap = {
   async get_studio_information(ctx, { topic }) {
     const { data, error } = await ctx.db
       .from("knowledge_items")
@@ -58,6 +61,8 @@ const handlers: HandlerMap = {
     return { result: { status: "handed_off" }, terminal: true };
   },
 };
+
+const handlers: HandlerMap = { ...baseHandlers, ...bookingHandlers };
 
 export function availableTools(): ToolName[] {
   return Object.keys(handlers) as ToolName[];
