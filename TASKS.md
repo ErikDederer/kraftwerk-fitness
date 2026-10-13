@@ -13,7 +13,7 @@ Status: ⏳ offen · 🚧 in Arbeit · ✅ in `dev` gemergt
 | 5 | `feat/membership-followup` | Mitgliedschaftslink, Demo-Abschluss, genau eine Erinnerung | ✅ | [#5](https://github.com/ErikDederer/kraftwerk-fitness/pull/5) |
 | 6 | `feat/assistant-integration` | Wissen & Regeln, Übersicht, OpenAI-Adapter (serverseitig), Tool-Grenzen | ✅ | [#6](https://github.com/ErikDederer/kraftwerk-fitness/pull/6) |
 | 7 | `feat/privacy-controls` | Berechtigungen, Export, Löschung/Anonymisierung, Aufbewahrungsfristen, Doku | ✅ | [#7](https://github.com/ErikDederer/kraftwerk-fitness/pull/7) |
-| 8 | `test/demo-readiness` | E2E-Szenarien, Barrierefreiheit, Mobil, SchedulingProvider, Demo-Reset, DEMO.md | 🚧 | – |
+| 8 | `test/demo-readiness` | E2E-Szenarien, Barrierefreiheit, Mobil, SchedulingProvider, Demo-Reset, DEMO.md | ✅ | [#8](https://github.com/ErikDederer/kraftwerk-fitness/pull/8) |
 
 ## Definition of Done (alle Aufgaben)
 
