@@ -1,0 +1,1 @@
+-- Seed-Daten werden per Skript erzeugt (relative Daten): pnpm db:seed
