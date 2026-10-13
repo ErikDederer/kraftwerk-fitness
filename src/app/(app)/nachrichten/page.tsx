@@ -1,17 +1,128 @@
 import type { Metadata } from "next";
-import { MessagesSquare } from "lucide-react";
+import Link from "next/link";
+import { ArrowLeft, IdCard, MessagesSquare } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
-import { PageHeader } from "@/components/page-header";
+import { AutoRefresh } from "@/components/inbox/auto-refresh";
+import { ContactCard } from "@/components/inbox/contact-card";
+import { ConversationList } from "@/components/inbox/conversation-list";
+import { MessageList } from "@/components/inbox/message-list";
+import { NewConversationButton } from "@/components/inbox/new-conversation-button";
+import { Simulator } from "@/components/inbox/simulator";
+import { StaffComposer } from "@/components/inbox/staff-composer";
+import { ThreadActions } from "@/components/inbox/thread-actions";
+import { StatusBadge } from "@/components/status-badge";
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { isConversationStatus } from "@/domain/labels";
+import { cn } from "@/lib/utils";
+import { requireStaffPage } from "@/server/auth/context";
+import { getConversationDetail, listConversations } from "@/server/queries/inbox";
 
 export const metadata: Metadata = { title: "Nachrichten" };
 
-export default function Page() {
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export default async function NachrichtenPage({ searchParams }: PageProps<"/nachrichten">) {
+  const ctx = await requireStaffPage();
+  const sp = await searchParams;
+  const q = typeof sp.q === "string" ? sp.q.slice(0, 80) : undefined;
+  const status = isConversationStatus(sp.status) ? sp.status : undefined;
+  const selectedId = typeof sp.c === "string" && UUID_RE.test(sp.c) ? sp.c : undefined;
+
+  const [items, detail] = await Promise.all([
+    listConversations(ctx, { q, status }),
+    selectedId ? getConversationDetail(ctx, selectedId) : Promise.resolve(null),
+  ]);
+  const allowedOrigin = new URL(ctx.config.baseUrl).origin;
+  const simulatorEnabled = ctx.config.isDemo || process.env.NODE_ENV !== "production";
+  const backHref = `/nachrichten${q || status ? `?${new URLSearchParams({ ...(q ? { q } : {}), ...(status ? { status } : {}) })}` : ""}`;
+
   return (
-    <div className="space-y-6">
-      <PageHeader title="Nachrichten" description="Gespräche mit Interessenten und Mitgliedern" />
-      <EmptyState icon={MessagesSquare} title="Noch keine Daten">
-        Diese Ansicht wird mit der Datenanbindung gefüllt.
-      </EmptyState>
+    <div className="-mx-4 -my-6 flex h-[calc(100dvh-var(--banner-h)-3.25rem)] sm:-mx-6 lg:-mx-8 lg:h-[calc(100dvh-var(--banner-h))]">
+      <AutoRefresh />
+      {/* Liste */}
+      <section
+        aria-label="Gesprächsliste"
+        className={cn("flex w-full flex-col border-r bg-card lg:w-80 lg:shrink-0", detail && "hidden lg:flex")}
+      >
+        <div className="flex items-center justify-between gap-2 border-b px-3 py-3">
+          <h1 className="text-lg font-semibold">Nachrichten</h1>
+          {simulatorEnabled && <NewConversationButton />}
+        </div>
+        <ConversationList items={items} selectedId={selectedId} q={q} status={status} />
+      </section>
+
+      {/* Verlauf */}
+      <section aria-label="Gesprächsverlauf" className={cn("flex min-w-0 flex-1 flex-col", !detail && "hidden lg:flex")}>
+        {!detail ? (
+          <div className="grid flex-1 place-items-center p-6">
+            <EmptyState icon={MessagesSquare} title={selectedId ? "Gespräch nicht gefunden" : "Kein Gespräch ausgewählt"}>
+              Wähle links ein Gespräch aus{simulatorEnabled ? " oder lege einen fiktiven Testkontakt an" : ""}.
+            </EmptyState>
+          </div>
+        ) : (
+          <>
+            <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b bg-card px-4 py-3">
+              <Link href={backHref} className="rounded-md p-1 hover:bg-muted lg:hidden" aria-label="Zurück zur Liste">
+                <ArrowLeft className="size-4" />
+              </Link>
+              <div className="min-w-0 flex-1">
+                <h2 className="truncate font-semibold">{detail.contact.display_name}</h2>
+                <div className="mt-0.5 flex items-center gap-2">
+                  <StatusBadge status={detail.conversation.status} />
+                  {detail.conversation.assignedName && detail.conversation.status === "team_active" && (
+                    <span className="text-xs text-muted-foreground">bei {detail.conversation.assignedName}</span>
+                  )}
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {simulatorEnabled && (
+                  <Simulator
+                    conversationId={detail.conversation.id}
+                    contactName={detail.contact.display_name}
+                    messages={detail.messages}
+                    allowedOrigin={allowedOrigin}
+                  />
+                )}
+                <ThreadActions
+                  conversationId={detail.conversation.id}
+                  status={detail.conversation.status}
+                  assignedToMe={detail.conversation.assignedToMe}
+                />
+                <Sheet>
+                  <SheetTrigger asChild>
+                    <Button size="sm" variant="ghost" className="xl:hidden">
+                      <IdCard aria-hidden /> Kundenkarte
+                    </Button>
+                  </SheetTrigger>
+                  <SheetContent className="overflow-y-auto p-0">
+                    <SheetHeader className="sr-only">
+                      <SheetTitle>Kundenkarte</SheetTitle>
+                    </SheetHeader>
+                    <ContactCard detail={detail} />
+                  </SheetContent>
+                </Sheet>
+              </div>
+            </header>
+            <div className="min-h-0 flex-1 overflow-y-auto bg-background px-4 py-4">
+              <MessageList messages={detail.messages} allowedOrigin={allowedOrigin} />
+            </div>
+            {detail.conversation.status !== "closed" && (
+              <StaffComposer
+                conversationId={detail.conversation.id}
+                canWrite={detail.conversation.status === "team_active" && detail.conversation.assignedToMe}
+              />
+            )}
+          </>
+        )}
+      </section>
+
+      {/* Kundenkarte */}
+      {detail && (
+        <aside aria-label="Kundenkarte" className="hidden w-80 shrink-0 overflow-y-auto border-l bg-card xl:block">
+          <ContactCard detail={detail} />
+        </aside>
+      )}
     </div>
   );
 }

@@ -1,0 +1,97 @@
+import { BellOff, BellRing, CalendarClock, Megaphone, Phone, WalletCards } from "lucide-react";
+import { Pill } from "@/components/status-badge";
+import {
+  FOLLOWUP_LABELS,
+  LIFECYCLE_LABELS,
+  MEMBERSHIP_LABELS,
+  MEMBERSHIP_STYLES,
+  SOURCE_LABELS,
+  type ContactSource,
+  type MembershipStatus,
+} from "@/domain/labels";
+import { formatDateTime, formatSlotLong } from "@/lib/time";
+import type { ConversationDetail } from "@/server/queries/inbox";
+import { NotesEditor } from "./notes-editor";
+
+function Row({ icon: Icon, label, children }: { icon: React.ComponentType<{ className?: string }>; label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex gap-2.5">
+      <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+      <div className="min-w-0">
+        <dt className="text-xs text-muted-foreground">{label}</dt>
+        <dd className="text-sm">{children}</dd>
+      </div>
+    </div>
+  );
+}
+
+export function ContactCard({ detail }: { detail: ConversationDetail }) {
+  const { contact, membership, appointments, permissions, followups, conversation } = detail;
+  const perm = (kind: "followup" | "marketing") => permissions.find((p) => p.kind === kind);
+  const followupPerm = perm("followup");
+  const marketingPerm = perm("marketing");
+  const reminder = followups[0];
+  const paused = reminder?.status === "scheduled" && (conversation.status === "team_required" || conversation.status === "team_active");
+  const membershipStatus = (membership?.status ?? "not_sent") as MembershipStatus;
+
+  return (
+    <div className="space-y-5 p-4">
+      <div>
+        <h2 className="text-base font-semibold">{contact.display_name}</h2>
+        <div className="mt-1.5 flex flex-wrap gap-1.5">
+          <Pill className={contact.lifecycle === "member" ? "border-primary/20 bg-accent text-accent-foreground" : "bg-muted text-muted-foreground"}>
+            {LIFECYCLE_LABELS[contact.lifecycle as "lead" | "member"]}
+          </Pill>
+          <Pill className="bg-card text-muted-foreground">{SOURCE_LABELS[contact.source as ContactSource]}</Pill>
+        </div>
+      </div>
+
+      <dl className="space-y-3">
+        <Row icon={Phone} label="Telefon (Testnummer)">
+          {contact.phone ? <span className="font-mono text-xs">{contact.phone}</span> : "—"}
+        </Row>
+        <Row icon={WalletCards} label="Mitgliedschaft">
+          <Pill className={MEMBERSHIP_STYLES[membershipStatus]}>{MEMBERSHIP_LABELS[membershipStatus]}</Pill>
+          {membership?.link_sent_at && membershipStatus === "sent" && (
+            <span className="mt-1 block text-xs text-muted-foreground">gesendet {formatDateTime(membership.link_sent_at)}</span>
+          )}
+        </Row>
+        <Row icon={CalendarClock} label="Nächster Termin">
+          {appointments[0] ? (
+            <>
+              {appointments[0].service} · {formatSlotLong(new Date(appointments[0].startsAt))}
+              <span className="block text-xs text-muted-foreground">bei {appointments[0].trainer}</span>
+            </>
+          ) : (
+            "Kein Termin"
+          )}
+        </Row>
+        <Row icon={followupPerm?.status === "revoked" ? BellOff : BellRing} label="Folgenachrichten">
+          {followupPerm?.status === "revoked"
+            ? "Abgemeldet – keine Erinnerungen"
+            : followupPerm?.status === "granted"
+              ? "Einmalige Erinnerung erlaubt (Einwilligung im Chat)"
+              : "Keine Einwilligung"}
+          {reminder && (
+            <span className="mt-0.5 block text-xs text-muted-foreground">
+              Erinnerung: {paused ? "pausiert (Team zuständig)" : FOLLOWUP_LABELS[reminder.status as keyof typeof FOLLOWUP_LABELS]}
+              {reminder.status === "scheduled" && ` · fällig ${formatDateTime(reminder.due_at)}`}
+              {reminder.status_reason && ` · ${reminder.status_reason}`}
+            </span>
+          )}
+        </Row>
+        <Row icon={Megaphone} label="Werbliche Nachrichten">
+          {marketingPerm?.status === "revoked" ? "Abgemeldet" : marketingPerm?.status === "granted" ? "Eingewilligt" : "Keine Einwilligung (Standard: aus)"}
+        </Row>
+      </dl>
+
+      {conversation.handoffReason && conversation.status !== "ai_active" && (
+        <div className="rounded-lg border border-status-team-required/25 bg-status-team-required-bg p-3 text-xs text-status-team-required">
+          <span className="font-semibold">Übergabegrund:</span> {conversation.handoffReason}
+        </div>
+      )}
+
+      <NotesEditor key={contact.id} contactId={contact.id} initial={contact.notes} />
+    </div>
+  );
+}

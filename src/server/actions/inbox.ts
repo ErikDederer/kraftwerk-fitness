@@ -1,0 +1,180 @@
+"use server";
+
+import { randomInt, randomUUID } from "node:crypto";
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { handleCustomerMessage, type EngineOutcome } from "@/server/assistant/engine";
+import { AuthorizationError, requireStaff, type StaffContext } from "@/server/auth/context";
+import { rateLimit } from "@/server/rate-limit";
+import { createServiceClient } from "@/server/supabase/clients";
+
+export type ActionResult<T = undefined> = { ok: true; data?: T } | { ok: false; error: string };
+
+const uuid = z.uuid();
+
+async function guarded<T>(fn: (ctx: StaffContext) => Promise<ActionResult<T>>): Promise<ActionResult<T>> {
+  try {
+    const ctx = await requireStaff();
+    return await fn(ctx);
+  } catch (e) {
+    if (e instanceof AuthorizationError) return { ok: false, error: e.message };
+    console.error("Aktion fehlgeschlagen", e instanceof Error ? e.name : "unbekannt");
+    return { ok: false, error: "Die Aktion konnte nicht ausgeführt werden." };
+  }
+}
+
+function limited(ctx: StaffContext, key: string, limit: number) {
+  return rateLimit(`${key}:${ctx.userId}`, limit, 60_000).ok;
+}
+
+async function callConversationRpc(
+  name: "staff_take_over" | "staff_return_to_ai" | "staff_close_conversation",
+  conversationId: string,
+): Promise<ActionResult> {
+  return guarded(async (ctx) => {
+    const id = uuid.safeParse(conversationId);
+    if (!id.success) return { ok: false, error: "Ungültiges Gespräch." };
+    if (!limited(ctx, "conv-action", 60)) return { ok: false, error: "Zu viele Aktionen. Bitte kurz warten." };
+    const { error } = await ctx.db.rpc(name, { p_conversation_id: id.data });
+    if (error) return { ok: false, error: "Gespräch nicht gefunden oder keine Berechtigung." };
+    revalidatePath("/nachrichten");
+    revalidatePath("/");
+    return { ok: true };
+  });
+}
+
+export async function takeOverConversation(conversationId: string) {
+  return callConversationRpc("staff_take_over", conversationId);
+}
+
+export async function returnConversationToAi(conversationId: string) {
+  return callConversationRpc("staff_return_to_ai", conversationId);
+}
+
+export async function closeConversation(conversationId: string) {
+  return callConversationRpc("staff_close_conversation", conversationId);
+}
+
+const staffMessageSchema = z.object({ conversationId: uuid, body: z.string().trim().min(1).max(2000) });
+
+export async function sendStaffMessage(input: { conversationId: string; body: string }): Promise<ActionResult> {
+  return guarded(async (ctx) => {
+    const parsed = staffMessageSchema.safeParse(input);
+    if (!parsed.success) return { ok: false, error: "Bitte eine Nachricht (max. 2000 Zeichen) eingeben." };
+    if (!limited(ctx, "staff-msg", 30)) return { ok: false, error: "Zu viele Nachrichten. Bitte kurz warten." };
+    const { error } = await ctx.db.rpc("staff_send_message", {
+      p_conversation_id: parsed.data.conversationId,
+      p_body: parsed.data.body,
+    });
+    if (error) return { ok: false, error: "Nachricht konnte nicht gesendet werden." };
+    // Versand über WhatsApp folgt mit dem Kanal-Adapter; im Simulator ist die Nachricht sofort sichtbar.
+    revalidatePath("/nachrichten");
+    return { ok: true };
+  });
+}
+
+const notesSchema = z.object({ contactId: uuid, notes: z.string().max(2000) });
+
+export async function updateContactNotes(input: { contactId: string; notes: string }): Promise<ActionResult> {
+  return guarded(async (ctx) => {
+    const parsed = notesSchema.safeParse(input);
+    if (!parsed.success) return { ok: false, error: "Notizen dürfen höchstens 2000 Zeichen haben." };
+    const { data, error } = await ctx.db
+      .from("contacts")
+      .update({ notes: parsed.data.notes })
+      .eq("studio_id", ctx.studioId)
+      .eq("id", parsed.data.contactId)
+      .select("id");
+    if (error || !data?.length) return { ok: false, error: "Kontakt nicht gefunden." };
+    revalidatePath("/nachrichten");
+    return { ok: true };
+  });
+}
+
+// ── Simulator ────────────────────────────────────────────────────────────
+
+function simulatorAllowed(ctx: StaffContext) {
+  return ctx.config.isDemo || process.env.NODE_ENV !== "production";
+}
+
+const simSchema = z.object({ conversationId: uuid, text: z.string().trim().min(1).max(1000) });
+
+/**
+ * Simuliert eine eingehende WhatsApp-Nachricht. Nach Prüfung von Sitzung und Studiozugehörigkeit
+ * läuft die Verarbeitung wie beim künftigen Webhook mit dem Service-Client – begrenzt auf ctx.studioId.
+ */
+export async function simulateCustomerMessage(input: { conversationId: string; text: string }): Promise<ActionResult<{ outcome: EngineOutcome }>> {
+  return guarded(async (ctx) => {
+    if (!simulatorAllowed(ctx)) return { ok: false, error: "Der Simulator ist in dieser Umgebung deaktiviert." };
+    const parsed = simSchema.safeParse(input);
+    if (!parsed.success) return { ok: false, error: "Bitte eine Nachricht (max. 1000 Zeichen) eingeben." };
+    if (!limited(ctx, "simulator", 30)) return { ok: false, error: "Zu viele Nachrichten. Bitte kurz warten." };
+
+    // Zugehörigkeit über RLS prüfen, bevor der Service-Client verwendet wird
+    const { data: conv } = await ctx.db
+      .from("conversations")
+      .select("id")
+      .eq("studio_id", ctx.studioId)
+      .eq("id", parsed.data.conversationId)
+      .maybeSingle();
+    if (!conv) return { ok: false, error: "Gespräch nicht gefunden." };
+
+    const outcome = await handleCustomerMessage(
+      { db: createServiceClient(), config: ctx.config },
+      {
+        studioId: ctx.studioId,
+        conversationId: conv.id,
+        text: parsed.data.text,
+        provider: "simulator",
+        externalId: `sim:${randomUUID()}`,
+      },
+    );
+    revalidatePath("/nachrichten");
+    revalidatePath("/");
+    return { ok: true, data: { outcome } };
+  });
+}
+
+const FIRST = ["Nina", "Lukas", "Hannah", "Moritz", "Clara", "Jan", "Mila", "Tim", "Lina", "Noah", "Ida", "Elias"];
+const LAST = ["Vogel", "Schulz", "Keller", "Brandt", "Lorenz", "Busch", "Seidel", "Kraus", "Frank", "Arnold"];
+const sourceSchema = z.enum(["website", "instagram_form", "import", "whatsapp_link"]);
+
+/** Legt einen fiktiven Testkontakt mit leerem Gespräch an (nur Simulator). */
+export async function createSimulatedConversation(source: string): Promise<ActionResult<{ conversationId: string }>> {
+  return guarded(async (ctx) => {
+    if (!simulatorAllowed(ctx)) return { ok: false, error: "Der Simulator ist in dieser Umgebung deaktiviert." };
+    const parsedSource = sourceSchema.safeParse(source);
+    if (!parsedSource.success) return { ok: false, error: "Ungültige Quelle." };
+    if (!limited(ctx, "sim-contact", 10)) return { ok: false, error: "Zu viele neue Kontakte. Bitte kurz warten." };
+
+    const db = createServiceClient();
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const name = `${FIRST[randomInt(FIRST.length)]} ${LAST[randomInt(LAST.length)]}`;
+      // Fiktiver Rufnummernbereich für Medienproduktionen (+49 30 23125 xxx)
+      const phone = `+493023125${String(randomInt(100, 1000)).padStart(3, "0")}`;
+      const { data: contact, error } = await db
+        .from("contacts")
+        .insert({ studio_id: ctx.studioId, display_name: name, phone, source: parsedSource.data, notes: "Simulierter Testkontakt" })
+        .select("id")
+        .single();
+      if (error) continue;
+      const { data: conv, error: convErr } = await db
+        .from("conversations")
+        .insert({ studio_id: ctx.studioId, contact_id: contact.id })
+        .select("id")
+        .single();
+      if (convErr) return { ok: false, error: "Gespräch konnte nicht angelegt werden." };
+      await db.from("audit_events").insert({
+        studio_id: ctx.studioId,
+        actor_type: "staff",
+        actor_user_id: ctx.userId,
+        action: "simulator.contact_created",
+        entity_type: "contact",
+        entity_id: contact.id,
+      });
+      revalidatePath("/nachrichten");
+      return { ok: true, data: { conversationId: conv.id } };
+    }
+    return { ok: false, error: "Kontakt konnte nicht angelegt werden." };
+  });
+}

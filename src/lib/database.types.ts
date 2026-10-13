@@ -421,7 +421,35 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "assistant_append_message":
+{ Args: { "p_body": string,"p_conversation_id": string,"p_expected_epoch": number,"p_meta"?: Json,"p_studio_id": string }; Returns: string
+                           },
+"assistant_handoff":
+{ Args: { "p_conversation_id": string,"p_customer_text": string,"p_expected_epoch": number,"p_reason": string,"p_studio_id": string }; Returns: boolean
+                           },
+"assistant_set_state":
+{ Args: { "p_conversation_id": string,"p_expected_epoch": number,"p_state": Json,"p_studio_id": string }; Returns: boolean
+                           },
+"channel_record_customer_message":
+{ Args: { "p_body": string,"p_conversation_id": string,"p_external_id": string,"p_provider": string,"p_studio_id": string }; Returns: {
+              "ai_epoch": number,"duplicate": boolean,"message_id": string,"status": string
+            }[]
+                           },
+"channel_record_opt_out":
+{ Args: { "p_contact_id": string,"p_conversation_id": string,"p_message_id": string,"p_studio_id": string }; Returns: boolean
+                           },
+"staff_close_conversation":
+{ Args: { "p_conversation_id": string }; Returns: undefined
+                           },
+"staff_return_to_ai":
+{ Args: { "p_conversation_id": string }; Returns: undefined
+                           },
+"staff_send_message":
+{ Args: { "p_body": string,"p_conversation_id": string }; Returns: string
+                           },
+"staff_take_over":
+{ Args: { "p_conversation_id": string }; Returns: undefined
+                           }
           }
           Enums: {
             [_ in never]: never
