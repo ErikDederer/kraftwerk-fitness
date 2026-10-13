@@ -9,6 +9,7 @@ import { berlinToUtc, berlinYmd, formatBerlin } from "@/lib/time";
 import type { AppConfig } from "@/server/config";
 import type { Db } from "@/server/supabase/clients";
 import { parseAssistantState } from "./state";
+import { createOpenAiModel } from "./openai-model";
 import { availableTools, createToolExecutor, HANDOFF_TEXT, type ToolContext } from "./tool-executors";
 
 export const OPT_OUT_CONFIRMATION =
@@ -55,8 +56,11 @@ export const CONSENT_DECLINED = "Kein Problem – ich melde mich nicht von selbs
 export const CONSENT_NOT_POSSIBLE = "Danke! Eine Erinnerung ist in deinem Fall nicht vorgesehen. Bei Fragen schreib einfach hier.";
 
 export function getModelAdapter(config: AppConfig): ModelAdapter {
-  if (config.assistant.provider === "openai") {
-    throw new Error("OpenAI-Adapter ist noch nicht freigeschaltet");
+  const a = config.assistant;
+  if (a.provider === "openai") {
+    // Die Konfigurationsprüfung stellt sicher: Connected-Modus, bestätigtes Modell, geprüfte Bedingungen
+    if (!a.openaiApiKey || !a.openaiModel) throw new Error("OpenAI ist nicht vollständig konfiguriert");
+    return createOpenAiModel({ apiKey: a.openaiApiKey, model: a.openaiModel, timeoutMs: a.timeoutMs });
   }
   return createMockModel();
 }
@@ -317,6 +321,17 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
     }
     case "reply": {
       const text = sanitizeAssistantText(result.text, [new URL(config.baseUrl).origin]);
+      if (!text) {
+        await audit("assistant.failed", { reason: "empty_reply" });
+        const handed = await db.rpc("assistant_handoff", {
+          p_studio_id: input.studioId,
+          p_conversation_id: input.conversationId,
+          p_expected_epoch: conv.ai_epoch,
+          p_reason: "Leere Antwort der Assistenz",
+          p_customer_text: withDisclosure(FAILURE_REPLY),
+        });
+        return handed.data ? "handed_off" : "discarded";
+      }
       const sent = await appendAssistant(text, result.awaiting ? { awaiting: result.awaiting } : {});
       if (!sent) {
         await audit("assistant.reply_discarded", { reason: "conversation_changed" });

@@ -1,17 +1,65 @@
 import type { Metadata } from "next";
-import { BookOpenText } from "lucide-react";
-import { EmptyState } from "@/components/empty-state";
+import { Bot, ShieldCheck } from "lucide-react";
+import { KnowledgeEditor } from "@/components/knowledge/knowledge-editor";
+import { SettingsForm } from "@/components/knowledge/settings-form";
 import { PageHeader } from "@/components/page-header";
+import { requireStaffPage } from "@/server/auth/context";
 
 export const metadata: Metadata = { title: "Wissen & Regeln" };
 
-export default function Page() {
+export default async function WissenPage() {
+  const ctx = await requireStaffPage();
+  const canEdit = ctx.role === "owner" || ctx.role === "admin";
+  const [{ data: items }, { data: studio }] = await Promise.all([
+    ctx.db.from("knowledge_items").select("key, title, content, updated_at").eq("studio_id", ctx.studioId).order("sort"),
+    ctx.db.from("studios").select("assistant_enabled, followup_enabled, booking_lead_minutes").eq("id", ctx.studioId).single(),
+  ]);
+  const a = ctx.config.assistant;
+  const modelLabel =
+    a.provider === "openai" ? `OpenAI ${a.openaiModel} (serverseitig)` : "Deterministischer Demo-Modus (kein externes Sprachmodell)";
+
   return (
     <div className="space-y-6">
-      <PageHeader title="Wissen & Regeln" description="Informationen und Regeln, auf die Mia zugreift" />
-      <EmptyState icon={BookOpenText} title="Noch keine Daten">
-        Diese Ansicht wird mit der Datenanbindung gefüllt.
-      </EmptyState>
+      <PageHeader title="Wissen & Regeln" description="Grundlage für Mias Antworten. Preise und Bedingungen nennt Mia nur, wenn sie hier stehen." />
+      {!canEdit && (
+        <p className="rounded-lg border bg-muted p-3 text-sm">Nur Inhaber·in oder Admin können Inhalte und Schalter ändern.</p>
+      )}
+
+      <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
+        <div className="space-y-4">
+          {(items ?? []).map((k) => (
+            <KnowledgeEditor key={k.key} itemKey={k.key} title={k.title} initial={k.content} updatedAt={k.updated_at} canEdit={canEdit} />
+          ))}
+        </div>
+        <aside className="space-y-4">
+          <h2 className="text-sm font-semibold">Schalter</h2>
+          {studio && <SettingsForm initial={studio} canEdit={canEdit} />}
+          <div className="space-y-2 rounded-xl border bg-card p-4 text-sm">
+            <h2 className="flex items-center gap-2 font-semibold">
+              <Bot className="size-4" aria-hidden /> Assistenz
+            </h2>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
+              <dt className="text-muted-foreground">Modell</dt>
+              <dd>{modelLabel}</dd>
+              <dt className="text-muted-foreground">Werkzeugaufrufe</dt>
+              <dd>max. {a.maxToolCalls} je Nachricht</dd>
+              <dt className="text-muted-foreground">Zeitlimit</dt>
+              <dd>{a.timeoutMs / 1000} s</dd>
+              <dt className="text-muted-foreground">Kontext</dt>
+              <dd>letzte {a.maxHistoryMessages} Nachrichten dieses Gesprächs</dd>
+              <dt className="text-muted-foreground">Tageslimit</dt>
+              <dd>{a.dailyModelCallLimit} Modellaufrufe (nur externes Modell)</dd>
+            </dl>
+          </div>
+          <div className="flex gap-2 rounded-xl border bg-card p-4 text-xs text-muted-foreground">
+            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+            <p>
+              Mia stellt sich in jedem Gespräch als KI vor. Buchungen, Einwilligungen, Abmeldungen und Versand entscheidet der Server –
+              nicht das Sprachmodell. Gesundheitsangaben werden nicht an das Modell weitergegeben.
+            </p>
+          </div>
+        </aside>
+      </div>
     </div>
   );
 }
