@@ -421,7 +421,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "assistant_append_message":
+            "apply_retention":
+{ Args: { "p_now": string,"p_studio_id": string }; Returns: number
+                           },
+"assistant_append_message":
 { Args: { "p_body": string,"p_conversation_id": string,"p_expected_epoch": number,"p_meta"?: Json,"p_studio_id": string }; Returns: string
                            },
 "assistant_handoff":
@@ -457,6 +460,9 @@ isOneToOne: false
 "process_due_followups":
 { Args: { "p_now": string,"p_reminder_text": string,"p_studio_id": string }; Returns: Json
                            },
+"staff_anonymize_contact":
+{ Args: { "p_contact_id": string }; Returns: undefined
+                           },
 "staff_cancel_appointment":
 { Args: { "p_appointment_id": string }; Returns: undefined
                            },
@@ -466,8 +472,14 @@ isOneToOne: false
 "staff_confirm_membership":
 { Args: { "p_flow_id": string }; Returns: undefined
                            },
+"staff_export_contact":
+{ Args: { "p_contact_id": string }; Returns: Json
+                           },
 "staff_return_to_ai":
 { Args: { "p_conversation_id": string }; Returns: undefined
+                           },
+"staff_revoke_permission":
+{ Args: { "p_contact_id": string,"p_kind": string }; Returns: undefined
                            },
 "staff_send_message":
 { Args: { "p_body": string,"p_conversation_id": string }; Returns: string
