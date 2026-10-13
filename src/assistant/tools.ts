@@ -1,0 +1,87 @@
+import { z } from "zod";
+import { SERVICE_CODES, type ToolSpecForModel } from "./types";
+
+/**
+ * Werkzeuge der Assistenz. Alle Schemas sind strikt (keine zusätzlichen Felder).
+ * Kunden-, Studio- und Gesprächs-IDs sind bewusst KEINE Argumente – sie stammen
+ * ausschließlich aus dem vertrauenswürdigen Serverkontext.
+ */
+
+const ymd = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format YYYY-MM-DD");
+const hm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Format HH:mm");
+
+export const KNOWLEDGE_TOPICS = [
+  "opening_hours",
+  "address",
+  "services",
+  "pricing",
+  "booking_rules",
+  "what_to_bring",
+  "handoff_rules",
+] as const;
+
+export const toolSchemas = {
+  get_studio_information: z
+    .object({ topic: z.enum(KNOWLEDGE_TOPICS).describe("Thema der Studio-Information") })
+    .strict(),
+  get_available_slots: z
+    .object({
+      service: z.enum(SERVICE_CODES),
+      date_from: ymd.describe("Erster Tag (Europe/Berlin)"),
+      date_to: ymd.describe("Letzter Tag (Europe/Berlin), höchstens 14 Tage nach date_from"),
+      time_of_day: z.enum(["morning", "midday", "afternoon", "evening", "any"]),
+      around: hm.optional().describe("Wunschuhrzeit, falls genannt"),
+      trainer_name: z.string().max(60).optional().describe("Nur falls ausdrücklich gewünscht"),
+    })
+    .strict(),
+  select_slot: z.object({ slot_id: z.string().regex(/^S[1-3]$/) }).strict(),
+  book_appointment: z.object({ slot_id: z.string().regex(/^S[1-3]$/) }).strict(),
+  get_membership_status: z.object({}).strict(),
+  get_membership_link: z.object({}).strict(),
+  handoff_to_staff: z.object({ reason: z.string().min(3).max(200) }).strict(),
+} as const;
+
+export type ToolName = keyof typeof toolSchemas;
+export type ToolArgs<N extends ToolName> = z.infer<(typeof toolSchemas)[N]>;
+
+export const toolDescriptions: Record<ToolName, string> = {
+  get_studio_information:
+    "Liefert die aktuell hinterlegte Studio-Information zu einem Thema. Nur diese Inhalte dürfen für Antworten zu Preisen, Zeiten, Adresse, Leistungen und Regeln verwendet werden.",
+  get_available_slots:
+    "Sucht freie Termine. Liefert höchstens drei Vorschläge mit slot_id (S1–S3). Vorher Tag und Tageszeit erfragen.",
+  select_slot:
+    "Merkt den vom Kunden gewählten Vorschlag vor und liefert die Details für die Bestätigungsrückfrage. Bucht noch nicht.",
+  book_appointment:
+    "Bucht den zuvor mit select_slot vorgemerkten Termin verbindlich. Nur nach ausdrücklicher Bestätigung des Kunden aufrufen. Erst nach Erfolg darf die Buchung bestätigt werden.",
+  get_membership_status: "Liefert den bekannten Status der Online-Anmeldung dieses Kontakts.",
+  get_membership_link:
+    "Sendet dem Kontakt den Link zur Online-Anmeldung als separate Nachricht. Der Link wird vom Server erzeugt.",
+  handoff_to_staff:
+    "Übergibt das Gespräch an das Team (z. B. Wunsch nach einem Menschen, fehlende Informationen, Vertrag, Zahlung, Gesundheit). Beendet die Antwort der Assistenz.",
+};
+
+export function toolSpecsForModel(names: readonly ToolName[]): ToolSpecForModel[] {
+  return names.map((name) => ({
+    name,
+    description: toolDescriptions[name],
+    parameters: z.toJSONSchema(toolSchemas[name], { target: "draft-7" }) as Record<string, unknown>,
+  }));
+}
+
+/** Validiert rohe Modell-Argumente (JSON-String) gegen das strikte Schema. */
+export function parseToolArgs(
+  name: string,
+  raw: string,
+): { ok: true; name: ToolName; args: unknown } | { ok: false; error: string } {
+  if (!(name in toolSchemas)) return { ok: false, error: "Unbekanntes Werkzeug" };
+  if (raw.length > 2000) return { ok: false, error: "Argumente zu lang" };
+  let json: unknown;
+  try {
+    json = raw.trim() === "" ? {} : JSON.parse(raw);
+  } catch {
+    return { ok: false, error: "Argumente sind kein gültiges JSON" };
+  }
+  const parsed = toolSchemas[name as ToolName].safeParse(json);
+  if (!parsed.success) return { ok: false, error: "Ungültige Argumente" };
+  return { ok: true, name: name as ToolName, args: parsed.data };
+}

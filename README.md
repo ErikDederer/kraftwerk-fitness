@@ -67,6 +67,27 @@ Das Seed-Skript läuft nur gegen lokale Supabase-URLs (sonst ausdrücklich `SEED
 | `pnpm db:types` | TypeScript-Typen aus dem Schema erzeugen |
 | `scripts/check-secrets.sh --staged` | Secret-Prüfung vor dem Commit |
 
+## Architektur (Kurzfassung)
+
+```
+Simulator / künftiger WhatsApp-Webhook
+        │  (Service-Client, studio_id aus vertrauenswürdigem Kontext)
+        ▼
+src/server/assistant/engine.ts
+  1. Deduplizierung + Speichern (channel_record_customer_message)
+  2. Abmeldung deterministisch (channel_record_opt_out) – nie durch das Modell
+  3. Zuständigkeit: nur Status „KI aktiv“ wird beantwortet
+  4. Gesundheitsangaben → feste Antwort, nicht an das Modell
+  5. Modell (Mock oder OpenAI) ↔ Werkzeuge mit strikten Schemas (src/assistant/tools.ts)
+  6. Antwort nur, wenn ai_epoch unverändert (assistant_append_message)
+Team-Oberfläche → Nutzer-Client (RLS) + staff_*-Funktionen (prüfen Mitgliedschaft)
+```
+
+- `src/domain/` – reine Fachlogik (Absichtserkennung, Datumsangaben, freie Slots)
+- `src/assistant/` – Modellprotokoll, Werkzeug-Schemas, Runner mit Limits, Mock-Modell, Ausgabefilter
+- `src/server/` – Konfiguration, Auth-Kontext, Engine, Server Actions, Abfragen
+- `supabase/migrations/` – Schema, RLS, Funktionen
+
 ## Projektorganisation
 
 Aufgaben, Status und PRs: [TASKS.md](TASKS.md). Branch-Modell: `main` bleibt auf dem Initial Commit, jede Aufgabe in eigenem Branch → PR nach `dev`.

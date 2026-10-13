@@ -1,0 +1,76 @@
+import "server-only";
+import type { ToolExecutor, ToolOutcome } from "@/assistant/runner";
+import type { ToolArgs, ToolName } from "@/assistant/tools";
+import type { AssistantState } from "@/assistant/types";
+import type { AppConfig } from "@/server/config";
+import type { Db } from "@/server/supabase/clients";
+
+/**
+ * Vertrauenswürdiger Kontext eines Assistenzlaufs. studioId, conversationId und contactId
+ * stammen aus der Datenbank (über den Kanal ermittelt) – nie aus Modellargumenten.
+ * `db` ist der Service-Client: Jede Abfrage MUSS auf studioId begrenzt sein.
+ */
+export type ToolContext = {
+  db: Db;
+  config: AppConfig;
+  studioId: string;
+  conversationId: string;
+  contactId: string;
+  epoch: number;
+  now: Date;
+  /** Wird von Werkzeugen fortgeschrieben und nach dem Lauf gespeichert */
+  state: AssistantState;
+  /** Fügt die KI-Offenlegung hinzu, falls dies die erste Assistenz-Nachricht ist */
+  withDisclosure: (text: string) => string;
+  /** Sendet eine zusätzliche Assistenz-Nachricht (gesichert über ai_epoch) */
+  appendAssistant: (body: string, meta?: Record<string, unknown>) => Promise<boolean>;
+};
+
+export type Handler<N extends ToolName> = (ctx: ToolContext, args: ToolArgs<N>) => Promise<ToolOutcome>;
+export type HandlerMap = { [N in ToolName]?: Handler<N> };
+
+export const HANDOFF_TEXT =
+  "Ich gebe dein Anliegen an unser Team weiter. Jemand meldet sich hier im Chat bei dir – in der Regel während unserer Öffnungszeiten.";
+
+const handlers: HandlerMap = {
+  async get_studio_information(ctx, { topic }) {
+    const { data, error } = await ctx.db
+      .from("knowledge_items")
+      .select("title, content")
+      .eq("studio_id", ctx.studioId)
+      .eq("key", topic)
+      .maybeSingle();
+    if (error) return { result: { error: "Information derzeit nicht verfügbar" } };
+    if (!data || !data.content.trim()) return { result: { topic, content: "" } };
+    return { result: { topic, title: data.title, content: data.content } };
+  },
+
+  async handoff_to_staff(ctx, { reason }) {
+    const { error } = await ctx.db.rpc("assistant_handoff", {
+      p_studio_id: ctx.studioId,
+      p_conversation_id: ctx.conversationId,
+      p_expected_epoch: ctx.epoch,
+      p_reason: reason,
+      p_customer_text: ctx.withDisclosure(HANDOFF_TEXT),
+    });
+    if (error) return { result: { error: "Übergabe fehlgeschlagen" } };
+    ctx.state = {};
+    return { result: { status: "handed_off" }, terminal: true };
+  },
+};
+
+export function availableTools(): ToolName[] {
+  return Object.keys(handlers) as ToolName[];
+}
+
+export function createToolExecutor(ctx: ToolContext): ToolExecutor {
+  return async (name, args) => {
+    const handler = handlers[name] as Handler<typeof name> | undefined;
+    if (!handler) return { result: { error: "Werkzeug nicht verfügbar" } };
+    try {
+      return await handler(ctx, args as never);
+    } catch {
+      return { result: { error: "Interner Fehler" } };
+    }
+  };
+}

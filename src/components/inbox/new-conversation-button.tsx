@@ -1,0 +1,41 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useTransition } from "react";
+import { Plus } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { SOURCE_LABELS, type ContactSource } from "@/domain/labels";
+import { createSimulatedConversation } from "@/server/actions/inbox";
+
+export function NewConversationButton() {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button size="sm" disabled={pending}>
+          <Plus aria-hidden /> Testkontakt
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuLabel>Fiktiven Kontakt anlegen – Quelle:</DropdownMenuLabel>
+        {(Object.keys(SOURCE_LABELS) as ContactSource[]).map((s) => (
+          <DropdownMenuItem
+            key={s}
+            onSelect={() =>
+              start(async () => {
+                const r = await createSimulatedConversation(s);
+                if (r.ok && r.data) router.push(`/nachrichten?c=${r.data.conversationId}`);
+                else if (!r.ok) toast.error(r.error);
+              })
+            }
+          >
+            {SOURCE_LABELS[s]}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
