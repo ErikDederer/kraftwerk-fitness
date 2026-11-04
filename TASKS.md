@@ -18,8 +18,8 @@ Status: ⏳ offen · 🚧 in Arbeit · ✅ in `dev` gemergt · ⛔ blockiert (si
 | 11 | `feat/chatwoot-channels` | Chatwoot-Webhook → Engine → Antwort, Outbox, Übergabe ans Team, Studio ↔ Account | ✅ | [#13](https://github.com/ErikDederer/kraftwerk-fitness/pull/13) |
 | 12 | `feat/tool-layer-mcp` | Tool-Layer `src/tools`, MCP-Endpunkt `/api/mcp`, `CrmProvider` (Magicline-Stub, intern), Claude-Adapter | ✅ | [#14](https://github.com/ErikDederer/kraftwerk-fitness/pull/14) |
 | 13 | `feat/campaigns-budgets` | Tarife, Budgets, Vorlagen, Excel-Import, Reaktivierung, Scheduler | ✅ | [#15](https://github.com/ErikDederer/kraftwerk-fitness/pull/15) |
-| 14 | `feat/self-service-onboarding` | Registrierung, Studio anlegen, Kanäle verbinden, Wissen, Testchat, Stripe-Abos | 🚧 | |
-| 15 | `feat/dashboard-landing` | Kennzahlen, WhatsApp-Ersparnis, Demo-Modus, Landingpage | ⏳ | |
+| 14 | `feat/self-service-onboarding` | Registrierung, Studio anlegen, Kanäle verbinden, Wissen, Testchat, Stripe-Abos | ✅ | [#16](https://github.com/ErikDederer/kraftwerk-fitness/pull/16) |
+| 15 | `feat/dashboard-landing` | Kennzahlen, WhatsApp-Ersparnis, Demo-Modus, Landingpage | 🚧 | |
 | 16 | `test/pilot-readiness` | E2E-Szenarien, Doku, Pilot-Checkliste | ⏳ | |
 
 ## Prototyp (abgeschlossen)

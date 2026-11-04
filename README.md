@@ -61,6 +61,17 @@ Das Seed-Skript läuft nur gegen lokale Supabase-URLs (sonst ausdrücklich `SEED
 - Lokal mit Chatwoot: `scripts/dev-up.sh` (Chatwoot auf http://localhost:3100)
 - Healthcheck: `GET /api/health`; Scheduler: `POST /api/cron/tick` (nur mit `CRON_SECRET`)
 
+## Seiten
+
+| Pfad | Inhalt |
+|---|---|
+| `/` | Öffentliche Landingpage (Tarife aus der DB) |
+| `/registrieren`, `/onboarding` | Self-Service: Konto, Studio, Kanäle, Wissen, Testchat, Abo |
+| `/uebersicht` | Dashboard: Kennzahlen, KI-Quote, Antwortzeit, Budget, WhatsApp-Ersparnis, Präsentationsmodus (`?praesentation=1`) |
+| `/nachrichten`, `/kalender`, `/mitgliedschaften` | Gesprächsprotokoll & Testchat, Termine, Anmeldungen |
+| `/kampagnen`, `/wissen`, `/kanaele`, `/datenschutz` | Verwaltung (Inhaber·in/Admin) |
+| `/impressum`, `/datenschutzerklaerung`, `/agb` | Platzhalter bis zu den juristisch geprüften Texten |
+
 ## Self-Service-Onboarding
 
 `/registrieren` → `/onboarding`: (1) Studio & Tarif, (2) Team-Inbox automatisch einrichten (Chatwoot Platform API;
