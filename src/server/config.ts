@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { DEFAULT_WHATSAPP_PRICES, type WhatsAppPrices } from "@/domain/kpis";
 
 /**
  * Zentrale, serverseitige Konfiguration.
@@ -47,10 +48,13 @@ const envSchema = z
     ASSISTANT_MAX_HISTORY_MESSAGES: z.coerce.number().int().min(2).max(40).default(12),
     ASSISTANT_DAILY_MODEL_CALL_LIMIT: z.coerce.number().int().min(0).default(500),
     COST_MODEL_EUR_PER_1K_TOKENS: optionalNumber,
-    COST_WHATSAPP_EUR_PER_CONVERSATION: optionalNumber,
-    COST_OTHER_EUR_PER_MONTH: optionalNumber,
-    // Meta-Preis je Marketing-Vorlage (Deutschland, Näherungswert – bei Preisänderungen anpassen)
-    COST_WHATSAPP_TEMPLATE_EUR: z.coerce.number().nonnegative().default(0.11),
+    // Meta-Preise WhatsApp (Deutschland, je Gespräch/Vorlage) – bei Preisänderungen hier anpassen, nicht im Code
+    META_PRICE_MARKETING_EUR: optionalNumber,
+    META_PRICE_UTILITY_EUR: optionalNumber,
+    META_PRICE_SERVICE_EUR: optionalNumber,
+    META_FREE_SERVICE_CONVERSATIONS: z.coerce.number().int().nonnegative().optional(),
+    // veraltet: früherer Name für den Marketing-Preis
+    COST_WHATSAPP_TEMPLATE_EUR: optionalNumber,
     CRON_SECRET: z.string().min(32, { error: "mindestens 32 Zeichen" }).optional(),
     APP_ENCRYPTION_KEY: z
       .string()
@@ -151,10 +155,10 @@ export type AppConfig = {
     platformToken?: string;
   };
   costs: {
+    /** Preis je Marketing-Vorlage (= whatsapp.marketingEur); wird beim Kampagnenversand gebucht */
     whatsappTemplateEur?: number;
     modelEurPer1kTokens?: number;
-    whatsappEurPerConversation?: number;
-    otherEurPerMonth?: number;
+    whatsapp?: WhatsAppPrices;
   };
 };
 
@@ -223,12 +227,15 @@ export function parseConfig(
         publicUrl: (env.CHATWOOT_PUBLIC_URL ?? env.CHATWOOT_BASE_URL)?.replace(/\/$/, ""),
         platformToken: env.CHATWOOT_PLATFORM_TOKEN,
       },
-      costs: {
-        whatsappTemplateEur: env.COST_WHATSAPP_TEMPLATE_EUR,
-        modelEurPer1kTokens: env.COST_MODEL_EUR_PER_1K_TOKENS,
-        whatsappEurPerConversation: env.COST_WHATSAPP_EUR_PER_CONVERSATION,
-        otherEurPerMonth: env.COST_OTHER_EUR_PER_MONTH,
-      },
+      costs: (() => {
+        const whatsapp: WhatsAppPrices = {
+          marketingEur: env.META_PRICE_MARKETING_EUR ?? env.COST_WHATSAPP_TEMPLATE_EUR ?? DEFAULT_WHATSAPP_PRICES.marketingEur,
+          utilityEur: env.META_PRICE_UTILITY_EUR ?? DEFAULT_WHATSAPP_PRICES.utilityEur,
+          serviceEur: env.META_PRICE_SERVICE_EUR ?? DEFAULT_WHATSAPP_PRICES.serviceEur,
+          freeServicePerMonth: env.META_FREE_SERVICE_CONVERSATIONS ?? DEFAULT_WHATSAPP_PRICES.freeServicePerMonth,
+        };
+        return { whatsappTemplateEur: whatsapp.marketingEur, modelEurPer1kTokens: env.COST_MODEL_EUR_PER_1K_TOKENS, whatsapp };
+      })(),
     },
   };
 }

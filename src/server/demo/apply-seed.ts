@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
+import { channelForSource } from "@/domain/labels";
 import { modelCallCostEur } from "@/domain/pricing";
 import { berlinToUtc } from "@/lib/time";
 
@@ -165,6 +166,7 @@ export async function applyDemoSeed(db: ServiceDb, opts: { now: Date; staffPassw
           .insert({
             studio_id: DEMO_STUDIO_ID,
             contact_id: contact.id,
+            channel: channelForSource(c.source),
             status: conv.status,
             assigned_user_id: conv.assignedTo ? staffIds.get(conv.assignedTo) : null,
             handoff_reason: conv.handoffReason ?? null,
@@ -323,6 +325,7 @@ async function seedSecondStudio(db: ServiceDb, now: Date) {
       .insert({
         studio_id: studioId,
         contact_id: contact.id,
+        channel: "web",
         status: "ai_active",
         last_message_at: new Date(started + 120_000).toISOString(),
         created_at: new Date(started).toISOString(),

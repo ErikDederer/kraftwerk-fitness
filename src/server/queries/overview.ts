@@ -1,6 +1,7 @@
 import "server-only";
 import { addDaysYmd, berlinToUtc, berlinYmd } from "@/lib/time";
-import { aiResolutionRate, medianResponseSeconds } from "@/domain/kpis";
+import { aiResolutionRate, countChannelStarts, medianResponseSeconds } from "@/domain/kpis";
+import { periodStartOf } from "@/domain/pricing";
 import type { StaffContext } from "@/server/auth/context";
 
 export async function getOverview(ctx: StaffContext, now = new Date()) {
@@ -8,6 +9,9 @@ export async function getOverview(ctx: StaffContext, now = new Date()) {
   const since7 = berlinToUtc(addDaysYmd(today, -6), "00:00").toISOString();
   const since30 = berlinToUtc(addDaysYmd(today, -29), "00:00").toISOString();
   const s = ctx.studioId;
+  // Ersparnis im selben Zeitraum wie das Budget (Kalendermonat, Europe/Berlin)
+  const periodStart = periodStartOf(now);
+  const sinceMonth = berlinToUtc(periodStart as typeof today, "00:00").toISOString();
   const count = async (q: PromiseLike<{ count: number | null }>) => (await q).count ?? 0;
 
   const [newConversations, waiting, teamActive, trialsBooked, completed, upcoming, events, usage] = await Promise.all([
@@ -66,6 +70,28 @@ export async function getOverview(ctx: StaffContext, now = new Date()) {
     ctx.db.from("studios").select("savings_minutes_per_reply, savings_hourly_rate_eur, onboarding_completed_at").eq("id", s).single(),
   ]);
 
+  const [monthConversations, monthReplies, monthTemplates] = await Promise.all([
+    ctx.db.from("conversations").select("id, channel").eq("studio_id", s).gte("created_at", sinceMonth).limit(5000),
+    count(ctx.db.from("messages").select("id", { count: "exact", head: true }).eq("studio_id", s).eq("role", "assistant").gte("created_at", sinceMonth)),
+    ctx.db.from("usage_events").select("units").eq("studio_id", s).eq("kind", "whatsapp_template").gte("created_at", sinceMonth).limit(100_000),
+  ]);
+  const convIds = (monthConversations.data ?? []).map((c) => c.id);
+  const firstRole = new Map<string, string>();
+  for (let i = 0; i < convIds.length; i += 200) {
+    const { data } = await ctx.db
+      .from("messages")
+      .select("conversation_id, role, created_at")
+      .eq("studio_id", s)
+      .in("conversation_id", convIds.slice(i, i + 200))
+      .in("role", ["customer", "assistant", "staff"])
+      .order("created_at", { ascending: true })
+      .limit(10_000);
+    for (const m of data ?? []) if (!firstRole.has(m.conversation_id)) firstRole.set(m.conversation_id, m.role);
+  }
+  const channelCounts = countChannelStarts(monthConversations.data ?? [], firstRole);
+  // Marketing-Gespräche zählen über gebuchte Vorlagen (Kampagnen laufen über Chatwoot, nicht über lokale Gespräche)
+  channelCounts.whatsappMarketing = (monthTemplates.data ?? []).reduce((a, u) => a + (u.units ?? 1), 0);
+
   const usageTotals = { modelCalls: 0, modelTokens: 0, whatsappOutbound: 0, whatsappInbound: 0 };
   for (const u of usage.data ?? []) {
     if (u.kind === "model_call") {
@@ -108,5 +134,6 @@ export async function getOverview(ctx: StaffContext, now = new Date()) {
       hourlyRateEur: Number(studio.data?.savings_hourly_rate_eur ?? 18),
     },
     onboardingDone: Boolean(studio.data?.onboarding_completed_at),
+    month: { periodStart, replies: monthReplies, channels: channelCounts },
   };
 }

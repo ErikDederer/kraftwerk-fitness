@@ -15,8 +15,8 @@ Leitprinzip: so einfach wie möglich, eine klare Aktion pro Bildschirm, Details 
 
 | # | Branch | Inhalt | Status | PR |
 |---|--------|--------|--------|----|
-| 17 | `fix/review-bugs` | Demo-Modell (Terminauswahl, Zustimmung, mehrere Themen), Gesprächskopf, konsistente Kennzahlen, Texte | 🚧 | |
-| 18 | `feat/whatsapp-savings` | Echte WhatsApp-Ersparnis (Service- vs. Marketing-Gespräche, Meta-Preise konfigurierbar) | ⏳ | |
+| 17 | `fix/review-bugs` | Demo-Modell (Terminauswahl, Zustimmung, mehrere Themen), Gesprächskopf, konsistente Kennzahlen, Texte | ✅ | [#20](https://github.com/ErikDederer/kraftwerk-fitness/pull/20) |
+| 18 | `feat/whatsapp-savings` | Echte WhatsApp-Ersparnis (Service- vs. Marketing-Gespräche, Meta-Preise konfigurierbar) | 🚧 | |
 | 19 | `feat/simplified-navigation` | „du“ überall, neue Navigation (7 Punkte) mit Weiterleitungen, Start, Kontakte, Kunden zurückholen, Assistentin, Einstellungen | ⏳ | |
 | 20 | `feat/channels-wizard` | Kanal-Karten mit einem „Verbinden“-Button, automatische Einrichtung, Website-Chat-Code | ⏳ | |
 | 21 | `feat/ui-calm` | Weniger Rauschen (Texte, Farben, Badges), Demo-Menü, leere Zustände, Onboarding in 4 Schritten, mobil 375 px | ⏳ | |

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aiResolutionRate, maskName, medianResponseSeconds, savings } from "@/domain/kpis";
+import { aiResolutionRate, countChannelStarts, maskName, medianResponseSeconds, savings, whatsappSavings } from "@/domain/kpis";
 
 describe("Kennzahlen", () => {
   it("Anteil von der KI gelöst", () => {
@@ -33,5 +33,35 @@ describe("Kennzahlen", () => {
   it("Präsentationsmodus maskiert Namen", () => {
     expect(maskName("Lea Schneider", 0)).toBe("Kontakt A");
     expect(maskName("x", 2)).toBe("Kontakt C");
+  });
+});
+
+describe("WhatsApp-Ersparnis", () => {
+  const prices = { marketingEur: 0.1131, utilityEur: 0.0456, serviceEur: 0.0456, freeServicePerMonth: 1000 };
+  it("Service-Gespräche im Freikontingent kosten nichts und sparen den Marketing-Preis", () => {
+    const r = whatsappSavings({ whatsappCustomerStarted: 40, whatsappMarketing: 10, freeChannels: 7 }, prices);
+    expect(r).toMatchObject({ serviceCostEur: 0, avoidedMarketingEur: 4.52, savedEur: 4.52, marketingCostEur: 1.13, freeServiceLeft: 960 });
+  });
+  it("über dem Freikontingent wird der Service-Preis abgezogen", () => {
+    const r = whatsappSavings({ whatsappCustomerStarted: 1100, whatsappMarketing: 0, freeChannels: 0 }, prices);
+    expect(r.serviceCostEur).toBe(4.56);
+    expect(r.avoidedMarketingEur).toBe(124.41);
+    expect(r.savedEur).toBe(119.85);
+    expect(r.freeServiceLeft).toBe(0);
+  });
+  it("Preise kommen aus der Konfiguration", () => {
+    const r = whatsappSavings({ whatsappCustomerStarted: 10, whatsappMarketing: 0, freeChannels: 0 }, { ...prices, marketingEur: 0.2, freeServicePerMonth: 0, serviceEur: 0.05 });
+    expect(r.savedEur).toBe(1.5);
+  });
+  it("ordnet Gespräche nach Kanal und erster Nachricht", () => {
+    const convs = [
+      { id: "a", channel: "whatsapp" },
+      { id: "b", channel: "whatsapp" },
+      { id: "c", channel: "instagram" },
+      { id: "d", channel: "web" },
+      { id: "e", channel: "whatsapp" },
+    ];
+    const first = new Map([["a", "customer"], ["b", "assistant"], ["c", "customer"], ["d", "customer"]]);
+    expect(countChannelStarts(convs, first)).toEqual({ whatsappCustomerStarted: 1, whatsappMarketing: 1, freeChannels: 2 });
   });
 });

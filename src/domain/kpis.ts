@@ -45,3 +45,70 @@ export function maskName(name: string, index: number): string {
   void name;
   return `Kontakt ${String.fromCharCode(65 + (index % 26))}`;
 }
+
+/** Meta-Preise für WhatsApp (je Gespräch bzw. Vorlage). Konfigurierbar über META_PRICE_* – hier nur Standardwerte. */
+export type WhatsAppPrices = {
+  /** Marketing-Vorlage (vom Studio begonnen) */
+  marketingEur: number;
+  /** Utility-Vorlage (z. B. Terminbestätigung außerhalb des Service-Fensters) */
+  utilityEur: number;
+  /** Service-Gespräch (von Kund·innen begonnen) nach dem Freikontingent */
+  serviceEur: number;
+  /** Kostenlose Service-Gespräche je Monat */
+  freeServicePerMonth: number;
+};
+
+/** Standard: Meta-Preisliste Deutschland (Stand der Produktplanung). */
+export const DEFAULT_WHATSAPP_PRICES: WhatsAppPrices = {
+  marketingEur: 0.1131,
+  utilityEur: 0.0456,
+  serviceEur: 0.0456,
+  freeServicePerMonth: 1000,
+};
+
+export type ChannelCounts = {
+  /** WhatsApp-Gespräche, die Kund·innen selbst begonnen haben (Service-Fenster) */
+  whatsappCustomerStarted: number;
+  /** Vom Studio mit Marketing-Vorlage begonnene WhatsApp-Gespräche */
+  whatsappMarketing: number;
+  /** Instagram, Messenger, Website-Chat: von Meta nicht berechnet */
+  freeChannels: number;
+};
+
+/**
+ * Was Kund·innen-Gespräche im Service-Fenster gegenüber Marketing-Vorlagen sparen.
+ * Vergleich: hätte das Studio jedes dieser Gespräche selbst mit einer Marketing-Vorlage begonnen.
+ */
+export function whatsappSavings(c: ChannelCounts, p: WhatsAppPrices) {
+  const round = (v: number) => Math.round(v * 100) / 100;
+  const billableService = Math.max(0, c.whatsappCustomerStarted - p.freeServicePerMonth);
+  const serviceCostEur = round(billableService * p.serviceEur);
+  const avoidedMarketingEur = round(c.whatsappCustomerStarted * p.marketingEur);
+  return {
+    serviceCostEur,
+    freeServiceUsed: Math.min(c.whatsappCustomerStarted, p.freeServicePerMonth),
+    freeServiceLeft: Math.max(0, p.freeServicePerMonth - c.whatsappCustomerStarted),
+    avoidedMarketingEur,
+    savedEur: round(avoidedMarketingEur - serviceCostEur),
+    marketingCostEur: round(c.whatsappMarketing * p.marketingEur),
+  };
+}
+
+/** Ordnet Gespräche nach Kanal und Starter (erste Nachricht) für die Ersparnis. */
+export function countChannelStarts(
+  conversations: { id: string; channel: string }[],
+  firstRoleByConversation: Map<string, string>,
+): ChannelCounts {
+  const counts: ChannelCounts = { whatsappCustomerStarted: 0, whatsappMarketing: 0, freeChannels: 0 };
+  for (const c of conversations) {
+    const first = firstRoleByConversation.get(c.id);
+    if (!first) continue;
+    if (c.channel === "whatsapp") {
+      if (first === "customer") counts.whatsappCustomerStarted += 1;
+      else counts.whatsappMarketing += 1;
+    } else if (c.channel === "instagram" || c.channel === "facebook" || c.channel === "web") {
+      counts.freeChannels += 1;
+    }
+  }
+  return counts;
+}
