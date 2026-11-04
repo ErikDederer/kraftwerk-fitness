@@ -39,3 +39,7 @@ playwright/.auth/
 # Deploy-Konfiguration mit echten Werten (nie versionieren)
 deploy/*.env
 deploy/backups/
+
+# Konfliktkopien von iCloud/macOS (z. B. "datei 2.ts") nie versionieren
+* 2
+* 2.*

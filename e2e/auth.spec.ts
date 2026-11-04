@@ -44,3 +44,47 @@ test("Team eines Studios sieht keine Daten eines anderen Studios", async ({ page
   await expect(page.getByText("Lea Schneider")).toHaveCount(0);
   await expect(page.getByLabel("Studio")).toHaveCount(0);
 });
+
+test("Self-Service: registrieren, Studio anlegen, Inbox einrichten, Wissen eintragen", async ({ page }) => {
+  const email = `neu-${Date.now()}@studio-e2e.test`;
+  await page.goto("/registrieren");
+  await page.getByLabel("E-Mail").fill(email);
+  await page.getByLabel(/Passwort/).fill("e2e-passwort-sicher-123");
+  await page.getByLabel(/AGB/).check();
+  await page.getByRole("button", { name: "Konto anlegen" }).click();
+  await expect(page).toHaveURL(/\/onboarding/);
+
+  await page.getByLabel("Name des Studios").fill("E2E Studio Mitte");
+  await page.getByLabel("Ihr Name").fill("Pat Tester");
+  await page.getByText("Start · 249 €/Monat").click();
+  await page.getByRole("button", { name: "Studio anlegen" }).click();
+  await expect(page.getByRole("heading", { name: "Einrichtung – E2E Studio Mitte" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Kanäle verbinden" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Team-Inbox automatisch einrichten" }).click();
+  await expect(page.getByText("Demo: Die Verbindung wurde simuliert")).toBeVisible();
+
+  await page.getByRole("link", { name: "Weiter" }).click();
+  await expect(page.getByRole("heading", { name: "Wissen ausfüllen" })).toBeVisible();
+  const editor = page.getByRole("textbox").first();
+  await editor.fill("Mo–Fr 7–22 Uhr (E2E)");
+  await page.getByRole("button", { name: "Speichern" }).first().click();
+  await expect(page.getByText(/gespeichert/i).first()).toBeVisible();
+
+  await page.goto("/onboarding?schritt=abo");
+  await expect(page.getByText("Die Online-Zahlung wird gerade eingerichtet")).toBeVisible();
+  await page.getByRole("button", { name: "Einrichtung abschließen" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Übersicht" })).toBeVisible();
+});
+
+test("Angemeldet ohne Studio → Einrichtung", async ({ page }) => {
+  const email = `ohne-${Date.now()}@studio-e2e.test`;
+  await page.goto("/registrieren");
+  await page.getByLabel("E-Mail").fill(email);
+  await page.getByLabel(/Passwort/).fill("e2e-passwort-sicher-123");
+  await page.getByLabel(/AGB/).check();
+  await page.getByRole("button", { name: "Konto anlegen" }).click();
+  await expect(page).toHaveURL(/\/onboarding/);
+  await page.goto("/nachrichten");
+  await expect(page).toHaveURL(/\/onboarding/);
+});

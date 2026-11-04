@@ -61,6 +61,13 @@ Das Seed-Skript läuft nur gegen lokale Supabase-URLs (sonst ausdrücklich `SEED
 - Lokal mit Chatwoot: `scripts/dev-up.sh` (Chatwoot auf http://localhost:3100)
 - Healthcheck: `GET /api/health`; Scheduler: `POST /api/cron/tick` (nur mit `CRON_SECRET`)
 
+## Self-Service-Onboarding
+
+`/registrieren` → `/onboarding`: (1) Studio & Tarif, (2) Team-Inbox automatisch einrichten (Chatwoot Platform API;
+Demo: simuliert) und Kanäle per Embedded Signup verbinden, (3) Wissen ausfüllen, (4) Testchat (nur lokale Testgespräche),
+(5) Abo per Stripe Checkout, Verwaltung im Stripe-Kundenportal. Webhook: `POST /api/stripe/webhook`.
+Weitere Studios derselben Person = Kette (−20 % per Coupon).
+
 ## Tarife, Budgets, Kampagnen
 
 - Tarife in der Tabelle `plans` (Start 249 €/Budget 60 €, Pro 449 €/Budget 150 €, Ketten −20 % je weiterem Studio)

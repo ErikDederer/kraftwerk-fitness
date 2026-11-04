@@ -35,7 +35,7 @@ export default async function NachrichtenPage({ searchParams }: PageProps<"/nach
     selectedId ? getConversationDetail(ctx, selectedId) : Promise.resolve(null),
   ]);
   const allowedOrigin = new URL(ctx.config.baseUrl).origin;
-  const simulatorEnabled = ctx.config.isDemo || process.env.NODE_ENV !== "production";
+  const simulatorEnabled = ctx.config.isDemo || process.env.NODE_ENV !== "production" || ctx.role === "owner" || ctx.role === "admin";
   // Link in die Team-Inbox (Account-ID ist nicht geheim; Lesen studio-gebunden über den Server)
   const inboxBase = ctx.config.chatwoot.publicUrl;
   const { data: cwLink } = inboxBase
@@ -93,7 +93,7 @@ export default async function NachrichtenPage({ searchParams }: PageProps<"/nach
                     </a>
                   </Button>
                 )}
-                {simulatorEnabled && (
+                {simulatorEnabled && !detail.conversation.chatwootConversationId && (
                   <Simulator
                     conversationId={detail.conversation.id}
                     contactName={detail.contact.display_name}

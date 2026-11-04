@@ -60,6 +60,15 @@ const envSchema = z
     CHATWOOT_PUBLIC_URL: z.url().optional(),
     MAGICLINE_API_BASE_URL: z.url().optional(),
     MAGICLINE_API_KEY: z.string().optional(),
+    CHATWOOT_PLATFORM_TOKEN: z.string().min(10).optional(),
+    // Self-Service-Registrierung (Standard: an)
+    SIGNUP_ENABLED: z.enum(["true", "false"]).default("true").transform((v) => v === "true"),
+    STRIPE_SECRET_KEY: z.string().regex(/^(sk|rk)_(test|live)_/, { error: "muss mit sk_/rk_ beginnen" }).optional(),
+    STRIPE_WEBHOOK_SECRET: z.string().startsWith("whsec_").optional(),
+    STRIPE_CHAIN_COUPON_ID: z.string().max(100).optional(),
+    STRIPE_AUTOMATIC_TAX: booleanFlag,
+    META_APP_ID: z.string().regex(/^\d{5,30}$/).optional(),
+    META_EMBEDDED_SIGNUP_CONFIG_ID: z.string().regex(/^\d{5,30}$/).optional(),
   })
   .superRefine((env, ctx) => {
     if (env.ASSISTANT_PROVIDER === "anthropic") {
@@ -130,11 +139,16 @@ export type AppConfig = {
   /** Schlüssel für gespeicherte Zugangsdaten (AES-256-GCM); ohne Wert keine Kanalanbindung */
   encryptionKey?: string;
   magicline?: { baseUrl?: string; apiKey?: string };
+  signupEnabled?: boolean;
+  stripe?: { secretKey?: string; webhookSecret?: string; chainCouponId?: string; automaticTax: boolean };
+  meta?: { appId?: string; embeddedSignupConfigId?: string };
   chatwoot: {
     /** Interne Basis-URL für API-Aufrufe (z. B. http://chatwoot-rails:3000) */
     baseUrl?: string;
     /** Öffentliche URL der Team-Inbox (Links für Menschen) */
     publicUrl?: string;
+    /** Platform-App-Token (Kontoanlage beim Onboarding) */
+    platformToken?: string;
   };
   costs: {
     whatsappTemplateEur?: number;
@@ -196,9 +210,18 @@ export function parseConfig(
       cronSecret: env.CRON_SECRET,
       encryptionKey: env.APP_ENCRYPTION_KEY,
       magicline: { baseUrl: env.MAGICLINE_API_BASE_URL, apiKey: env.MAGICLINE_API_KEY },
+      signupEnabled: env.SIGNUP_ENABLED,
+      stripe: {
+        secretKey: env.STRIPE_SECRET_KEY,
+        webhookSecret: env.STRIPE_WEBHOOK_SECRET,
+        chainCouponId: env.STRIPE_CHAIN_COUPON_ID,
+        automaticTax: env.STRIPE_AUTOMATIC_TAX,
+      },
+      meta: { appId: env.META_APP_ID, embeddedSignupConfigId: env.META_EMBEDDED_SIGNUP_CONFIG_ID },
       chatwoot: {
         baseUrl: env.CHATWOOT_BASE_URL?.replace(/\/$/, ""),
         publicUrl: (env.CHATWOOT_PUBLIC_URL ?? env.CHATWOOT_BASE_URL)?.replace(/\/$/, ""),
+        platformToken: env.CHATWOOT_PLATFORM_TOKEN,
       },
       costs: {
         whatsappTemplateEur: env.COST_WHATSAPP_TEMPLATE_EUR,
