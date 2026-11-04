@@ -86,12 +86,16 @@ Das Skript legt in Chatwoot (lokal, fiktiv) Account, API-Inbox, Team und Agent B
 Inbox-API und prüft Antwort, Übergabe (Status „open“, Label, Team, private Notiz) und HMAC-Signatur.
 Lokal erlaubt `SAFE_FETCH_ALLOW_PRIVATE_NETWORK=true` Webhooks an `host.docker.internal` – **in Produktion nicht setzen**.
 
-### Studio in Produktion verbinden (bis zur Automatisierung in Aufgabe 14)
+### Studio in Produktion verbinden (manuell – nur für Altfälle)
+
+Seit Aufgabe 20 legt die App beim Anlegen eines Studios alles automatisch an (Account, Inhaber·in, Agent Bot,
+Einrichtungs-Nutzer, Team „Empfang“) und weist neuen Inboxen die Assistenz selbst zu – Voraussetzung ist
+`CHATWOOT_PLATFORM_TOKEN`. Manuell nur, wenn das nicht möglich war:
 
 1. Chatwoot-Super-Admin: Account für das Studio anlegen, Inhaber·in als Administrator einladen.
 2. Im Account: Kanal anlegen (WhatsApp/Instagram/Messenger/Website), Team „Empfang“ anlegen.
 3. Agent Bot anlegen (Super-Admin → Agent Bots oder per Platform-API), Outgoing-URL zunächst leer, Bot der Inbox zuweisen.
-4. In der App unter **Kanäle**: Account-ID, Team-ID, Bot-Token (und Bot-Secret als Webhook-Secret) eintragen →
+4. In der App unter **Einstellungen → Erweitert → Team-Inbox**: Account-ID, Team-ID, Bot-Token (und Bot-Secret als Webhook-Secret) eintragen →
    angezeigte Webhook-URL `https://app.<domain>/api/channels/chatwoot/<token>` als Outgoing-URL des Bots speichern.
 
 ## Sicherheit

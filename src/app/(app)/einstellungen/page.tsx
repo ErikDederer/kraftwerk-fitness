@@ -170,7 +170,7 @@ export default async function EinstellungenPage({ searchParams }: PageProps<"/ei
           )}
 
           <section className="space-y-2">
-            <h3 className="text-sm font-semibold">Team-Inbox (Chatwoot)</h3>
+            <h3 className="text-sm font-semibold">Team-Inbox (technische Verbindung)</h3>
             <p className="text-xs text-muted-foreground">Wird bei der Registrierung automatisch angelegt. Nur ändern, wenn der Support dich darum bittet.</p>
             <ChatwootLinkForm
               webhookBase={`${c.baseUrl}/api/channels/chatwoot/`}

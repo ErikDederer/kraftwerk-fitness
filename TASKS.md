@@ -7,7 +7,7 @@ Was menschliches Handeln braucht, steht in [HANDOFF.md](HANDOFF.md); die Zielarc
 
 Status: ⏳ offen · 🚧 in Arbeit · ✅ in `dev` gemergt · ⛔ blockiert (siehe HANDOFF.md)
 
-**Stand:** Produktplan 9–16 vollständig in `dev`. Review-Runde 17–22 (Fehler, Vereinfachung für Studio-Inhaber·innen) in Arbeit. Menschliche Schritte stehen in HANDOFF.md → „Go-Live-Reihenfolge“.
+**Stand:** Produktplan 9–16 und Review-Runde 17–22 (Fehler, Vereinfachung für Studio-Inhaber·innen) vollständig in `dev`. Offen sind nur menschliche Schritte – HANDOFF.md → „Go-Live-Reihenfolge“.
 
 ## Review-Runde: Fehler & einfache Bedienung
 
@@ -19,8 +19,8 @@ Leitprinzip: so einfach wie möglich, eine klare Aktion pro Bildschirm, Details 
 | 18 | `feat/whatsapp-savings` | Echte WhatsApp-Ersparnis (Service- vs. Marketing-Gespräche, Meta-Preise konfigurierbar) | ✅ | [#21](https://github.com/ErikDederer/kraftwerk-fitness/pull/21) |
 | 19 | `feat/simplified-navigation` | „du“ überall, neue Navigation (7 Punkte) mit Weiterleitungen, Start, Kontakte, Kunden zurückholen, Assistentin, Einstellungen | ✅ | [#22](https://github.com/ErikDederer/kraftwerk-fitness/pull/22) |
 | 20 | `feat/channels-wizard` | Kanal-Karten mit einem „Verbinden“-Button, automatische Einrichtung, Website-Chat-Code | ✅ | [#23](https://github.com/ErikDederer/kraftwerk-fitness/pull/23) |
-| 21 | `feat/ui-calm` | Weniger Rauschen (Texte, Farben, Badges), Demo-Menü, leere Zustände, Onboarding in 4 Schritten, mobil 375 px | 🚧 | |
-| 22 | `docs/readme-refresh` | README auf Ist-Stand (Selbstregistrierung, Architektur, „Simuliert vs. angebunden“) | ⏳ | |
+| 21 | `feat/ui-calm` | Weniger Rauschen (Texte, Farben, Badges), Demo-Menü, leere Zustände, Onboarding in 4 Schritten, mobil 375 px | ✅ | [#24](https://github.com/ErikDederer/kraftwerk-fitness/pull/24) |
+| 22 | `docs/readme-refresh` | README auf Ist-Stand (Selbstregistrierung, Architektur, „Simuliert vs. angebunden“) | ✅ | [#25](https://github.com/ErikDederer/kraftwerk-fitness/pull/25) |
 
 ## Produktplan
 

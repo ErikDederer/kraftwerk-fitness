@@ -4,14 +4,14 @@ Mandantenfähige SaaS-Anwendung (tresen.ai): Eine digitale Assistenz beantwortet
 
 Funktionsumfang:
 
-- **Kanäle** WhatsApp, Instagram, Messenger, Website-Chat über die Team-Inbox (Chatwoot CE, unverändertes Image) – Webhook → Assistenz → Antwort im selben Kanal, Übergabe an das Team
-- **Assistenz** mit Studio-Stimme (Name, du/Sie), antwortet nur aus *Wissen & Regeln*, bucht Probetrainings, sendet Anmeldelinks, genau eine Erinnerung mit Einwilligung, Abmeldung jederzeit; Modell: Mock oder Claude Haiku (OpenAI als Alternative)
+- **Für Studio-Inhaber·innen ohne Technikkenntnisse**: Abo auf der Website, alles selbst einrichten, eine klare Aktion pro Bildschirm, überall „du“
+- **Kanäle** WhatsApp, Instagram, Messenger, Website-Chat über die Team-Inbox (Chatwoot CE, unverändertes Image) – eine Karte je Kanal mit einem „Verbinden“-Knopf; Account, Bot, Team und Webhook legt die App automatisch an
+- **Assistentin** mit Studio-Stimme (Name, du/Sie), antwortet nur aus dem Fragebogen „Über dein Studio“, bucht Probetrainings, sendet Anmeldelinks, genau eine Erinnerung mit Einwilligung, Abmeldung jederzeit; Modell: Mock oder Claude Haiku (OpenAI als Alternative)
+- **Kunden zurückholen**: Schritt-Assistent (Wen? → Text → pro Tag → Vorschau mit Anzahl und Kosten → Starten), nur mit Einwilligung, max. 1 Nachricht pro Person und Quartal
+- **Start** mit vier Kennzahlen, „Braucht deine Aufmerksamkeit“, Checkliste „Noch offen“, WhatsApp-Ersparnis nach Meta-Preisen
 - **Mandantenfähig**: Studios, Ketten, Rollen, RLS je `studio_id`, Studio-Wechsel
-- **Kampagnen**: Excel/CSV-Import mit Einwilligung, Reaktivierung, WhatsApp-Vorlagen, max. 1 Nachricht pro Person und Quartal
 - **Tarife & Budgets** als Daten, Budgetwarnungen; Antworten an Kund·innen werden nie gestoppt
-- **Self-Service**: Registrierung, Einrichtungsassistent, automatische Inbox-Einrichtung, Stripe-Abos
 - **Tool-Layer & MCP-Endpunkt** für externe KI-Agenten, **CRM-Adapter** (intern, Magicline-Stub)
-- **Dashboard** mit KI-Quote, Antwortzeit, WhatsApp-Ersparnis, Präsentationsmodus; öffentliche Landingpage
 - **Betrieb**: Docker Compose (Chatwoot, App, Caddy, Cron, Backup) auf einem Server in Deutschland
 
 ## Stack
@@ -24,7 +24,7 @@ Next.js 16 (App Router, TypeScript) · Tailwind CSS 4 · shadcn/ui (Radix) · Su
 |---|---|---|
 | Daten | fiktive Seed-Daten in lokalem Supabase | Supabase (lokal oder EU-Projekt) |
 | Login | Supabase Auth (Demo-Konten) | Supabase Auth |
-| Kanäle | Simulator/Testchat, Chatwoot-Mock (kein Versand) | Chatwoot-API (echte Zustellung) |
+| Kanäle | Testchat, Kanal-Karten simuliert, Chatwoot-Mock (kein Versand) | Chatwoot-API (echte Zustellung), automatische Einrichtung per Platform API |
 | Assistenz | deterministischer Mock | Mock, Claude Haiku oder OpenAI (nur nach Freigabe) |
 | Mitgliedschaft | lokale Simulation | Adapter für externen Anbieter |
 | Kampagnen | Demo-Sender (nur im Verlauf sichtbar) | WhatsApp-Vorlagen über Chatwoot |
@@ -55,7 +55,7 @@ Demo-Zugänge (fiktiv, nur lokal; Passwort = `SEED_STAFF_PASSWORD`, Standard `tr
 | `team@studio-nord.test` | Team „Nord“ (keine Einstellungen, kein Export/Löschen) |
 | `team@studio-sued.test` | Team „Süd“ (sieht nur Studio Süd) |
 
-Das Seed-Skript läuft nur gegen lokale Supabase-URLs (sonst ausdrücklich `SEED_ALLOW_REMOTE=true`). Es gibt keine Selbstregistrierung; Konten legt die Studio-Verwaltung an.
+Das Seed-Skript läuft nur gegen lokale Supabase-URLs (sonst ausdrücklich `SEED_ALLOW_REMOTE=true`). Neue Studios registrieren sich selbst unter `/registrieren` (abschaltbar mit `SIGNUP_ENABLED=false`).
 
 ## Deployment & lokales Gesamtsetup
 
@@ -65,34 +65,44 @@ Das Seed-Skript läuft nur gegen lokale Supabase-URLs (sonst ausdrücklich `SEED
 
 ## Seiten
 
-| Pfad | Inhalt |
-|---|---|
-| `/` | Öffentliche Landingpage (Tarife aus der DB) |
-| `/registrieren`, `/onboarding` | Self-Service: Konto, Studio, Kanäle, Wissen, Testchat, Abo |
-| `/uebersicht` | Dashboard: Kennzahlen, KI-Quote, Antwortzeit, Budget, WhatsApp-Ersparnis, Präsentationsmodus (`?praesentation=1`) |
-| `/nachrichten`, `/kalender`, `/mitgliedschaften` | Gesprächsprotokoll & Testchat, Termine, Anmeldungen |
-| `/kampagnen`, `/wissen`, `/kanaele`, `/datenschutz` | Verwaltung (Inhaber·in/Admin) |
-| `/impressum`, `/datenschutzerklaerung`, `/agb` | Platzhalter bis zu den juristisch geprüften Texten |
+Navigation mit sieben Punkten (alte Pfade leiten weiter, Parameter bleiben erhalten):
+
+| Pfad | Inhalt | früher |
+|---|---|---|
+| `/start` | 4 Kennzahlen, „Braucht deine Aufmerksamkeit“ (max. 5), Checkliste „Noch offen“, „Mehr Details“ (KI-Quote, Antwortzeit, Ersparnis, Termine, Verbrauch), Präsentationsmodus `?praesentation=1` | `/uebersicht` |
+| `/gespraeche` | Gesprächsprotokoll, Übernehmen/Abschließen, Testchat je Kanal | `/nachrichten` |
+| `/termine` | Wochenkalender, Zeiten der Trainer·innen | `/kalender` |
+| `/kontakte` | eine Liste mit Filtern; Kontaktkarte mit Anmeldung, Erinnerungen/Werbung + Widerspruch, Export, Anonymisieren | `/mitgliedschaften`, `/datenschutz` |
+| `/zurueckholen` | Kunden zurückholen (Schritt-Assistent, Import und Texte als Schritte) | `/kampagnen` |
+| `/assistentin` | Fragebogen „Über dein Studio“ mit Beispielen + Testchat | `/wissen` |
+| `/einstellungen` | Kanäle, Tarif & Budget, Team, Datenaufbewahrung, „Erweitert“ (Team-Inbox-Felder, MCP, Modell) | `/kanaele` |
+| `/`, `/registrieren`, `/onboarding` | Landingpage (Tarife aus der DB), Registrierung, Einrichtung in 4 Schritten | |
+| `/impressum`, `/datenschutzerklaerung`, `/agb` | Platzhalter bis zu den juristisch geprüften Texten (`LEGAL_CONTACT_EMAIL`) | |
 
 ## Self-Service-Onboarding
 
-`/registrieren` → `/onboarding`: (1) Studio & Tarif, (2) Team-Inbox automatisch einrichten (Chatwoot Platform API;
-Demo: simuliert) und Kanäle per Embedded Signup verbinden, (3) Wissen ausfüllen, (4) Testchat (nur lokale Testgespräche),
-(5) Abo per Stripe Checkout, Verwaltung im Stripe-Kundenportal. Webhook: `POST /api/stripe/webhook`.
+`/registrieren` → `/onboarding` in vier Schritten, jederzeit unterbrechbar („Später weitermachen“):
+(1) Studio & Tarif – dabei legt die App die Team-Inbox automatisch an (Chatwoot Platform API: Account, Inhaber·in,
+Agent Bot, Einrichtungs-Nutzer, Team „Empfang“; Demo: simuliert), (2) Kanäle verbinden (Karten), (3) Über dein Studio,
+(4) Ausprobieren im Testchat. Danach zeigt „Start“ die Checkliste „Noch offen“ (u. a. Abo per Stripe Checkout unter
+Einstellungen → Tarif & Budget, Verwaltung im Stripe-Kundenportal). Webhook: `POST /api/stripe/webhook`.
 Weitere Studios derselben Person = Kette (−20 % per Coupon).
 
-## Tarife, Budgets, Kampagnen
+## Tarife, Budgets, Kunden zurückholen
 
 - Tarife in der Tabelle `plans` (Start 249 €/Budget 60 €, Pro 449 €/Budget 150 €, Ketten −20 % je weiterem Studio)
-- **Kampagnen** (Inhaber·in/Admin): WhatsApp-Vorlagen, Excel/CSV-Import mit Einwilligungsspalte, Reaktivierung
-  (letzter Besuch älter als X Tage) – nur mit Einwilligung, nie nach Abmeldung, max. 1 Nachricht pro Person und Quartal,
-  Versand in Paketen alle 5 Minuten
+- **Kunden zurückholen** (Inhaber·in/Admin, Tarif Pro): Wen? (inaktiv seit X Tagen oder Excel/CSV-Import mit
+  Einwilligungsspalte) → Text (freigegebene WhatsApp-Vorlage oder neu schreiben) → Nachrichten pro Tag → Vorschau mit
+  Anzahl, geschätzten Kosten und Dauer → Starten. Nur mit Einwilligung, nie nach Abmeldung, max. 1 Nachricht pro Person
+  und Quartal (DB-Constraint), Versand in kleinen Paketen bis zum Tageslimit (`campaigns.daily_limit`)
+- WhatsApp-Preise (Meta, DE) konfigurierbar: `META_PRICE_MARKETING_EUR` (0,1131), `META_PRICE_UTILITY_EUR` und
+  `META_PRICE_SERVICE_EUR` (0,0456), `META_FREE_SERVICE_CONVERSATIONS` (1000/Monat); Instagram, Messenger, Website-Chat kostenlos
 - Budget: Warnung bei 80 %/100 %; danach „Marketing stoppen“ oder „nach Verbrauch abrechnen“.
   **Antworten an Kund·innen werden nie gestoppt.**
 
 ## MCP-Endpunkt (KI-Agenten)
 
-`POST /api/mcp` – Model Context Protocol (Streamable HTTP, zustandslos). Zugang pro Studio unter **Kanäle → KI-Agenten**
+`POST /api/mcp` – Model Context Protocol (Streamable HTTP, zustandslos). Zugang pro Studio unter **Einstellungen → Erweitert → KI-Agenten**
 (Token `tr_mcp_…`, nur lesen oder lesen + schreiben, jederzeit widerrufbar). Werkzeuge: `knowledge_get`,
 `crm_find_contacts`, `crm_get_contact`, `crm_list_visits`, `crm_available_slots`, `crm_book_appointment`,
 `consent_status`, `consent_record_opt_out`, `conversations_list`, `chatwoot_reply`, `chatwoot_label`,
@@ -119,40 +129,47 @@ curl -s https://app.tresen.ai/api/mcp -H "Authorization: Bearer tr_mcp_…" -H "
 ## Architektur (Kurzfassung)
 
 ```
-Simulator / künftiger WhatsApp-Webhook
-        │  (Service-Client, studio_id aus vertrauenswürdigem Kontext)
-        ▼
-src/server/assistant/engine.ts
-  1. Deduplizierung + Speichern (channel_record_customer_message)
-  2. Abmeldung deterministisch (channel_record_opt_out) – nie durch das Modell
-  3. Zuständigkeit: nur Status „KI aktiv“ wird beantwortet
-  4. Gesundheitsangaben → feste Antwort, nicht an das Modell
-  5. Modell (Mock, Claude Haiku oder OpenAI) ↔ Werkzeuge mit strikten Schemas (src/tools/)
-  6. Antwort nur, wenn ai_epoch unverändert (assistant_append_message)
-Team-Oberfläche → Nutzer-Client (RLS) + staff_*-Funktionen (prüfen Mitgliedschaft)
+Kund·in (WhatsApp · Instagram · Messenger · Website-Chat)
+   │
+   ▼
+Chatwoot CE (Team-Inbox, je Studio ein Account) ──Agent-Bot-Webhook──►  POST /api/channels/chatwoot/<token>
+                                                                            │ Token → Studio, Account-Abgleich, optional HMAC,
+                                                                            │ Deduplizierung, Antwort 200 sofort
+                                                                            ▼
+                                                    src/server/assistant/engine.ts (im Hintergrund)
+                                                      Abmeldung → Zuständigkeit → Einwilligung → Gesundheitsfilter
+                                                      → Modell (Mock · Claude Haiku · OpenAI) ↔ Werkzeuge (src/tools/)
+                                                      → Antwort nur bei unverändertem ai_epoch
+                                                                            │
+                                                                            ▼
+                                                    Outbox → Chatwoot-API → Kanal   (Übergabe: Status „open“, Label, Team „Empfang“)
+Inhaber·in → Next.js-App (Supabase Auth, RLS je studio_id) · Scheduler /api/cron/tick · MCP /api/mcp · Stripe-Webhook
 ```
 
-- `src/domain/` – reine Fachlogik (Absichtserkennung, Datumsangaben, freie Slots)
-- `src/assistant/` – Modellprotokoll, Werkzeug-Schemas, Runner mit Limits, Mock-Modell, Ausgabefilter
-- `src/server/` – Konfiguration, Auth-Kontext, Engine, Server Actions, Abfragen
+- `src/domain/` – reine Fachlogik (Absichten, Datumsangaben, Slots, Preise/Ersparnis, Kanäle, Fragebogen)
+- `src/assistant/` – Modellprotokoll, Runner mit Limits, Mock-Modell, Ausgabefilter
+- `src/server/` – Konfiguration, Auth-Kontext, Engine, Chatwoot (Webhook, Outbox, Platform-Einrichtung, Kanal-Abgleich), Kampagnen, Abrechnung, Server Actions, Abfragen
 - `supabase/migrations/` – Schema, RLS, Funktionen
+- Ausführlich: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 
 ## Demo
 
-Ablauf für eine 5–7-minütige Vorführung: [DEMO.md](DEMO.md). In der Demo setzt „Demo zurücksetzen“ (Sidebar, nur Inhaber·in) alle fiktiven Daten zurück.
+Ablauf für eine Vorführung: [DEMO.md](DEMO.md). Demo-Aktionen („24 Stunden simulieren“, „Demo zurücksetzen“) liegen im **Demo-Menü** der Seitenleiste – nur im Demo-Modus.
 
 ## Simuliert vs. angebunden
 
-| Bereich | Stand im Prototyp | Für Production nötig |
-|---|---|---|
-| WhatsApp | Simulator in der App; Webhook-Endpunkt mit Signaturprüfung vorbereitet (503/501) | Meta Business-Konto, Cloud API, Studio-Zuordnung je Telefonnummern-ID, Versand-Outbox mit Wiederholung, Zustellstatus, 24-h-Fenster/Vorlagen |
-| Sprachmodell | deterministischer Mock (gleicher Werkzeug-Ablauf) | Modellwahl `gpt-4o-mini` vs. `gpt-4.1-mini` bestätigen, OpenAI-Projekt mit EU-Datenresidenz + DPA, dann `ASSISTANT_PROVIDER=openai` |
-| Mitgliedschaftsabschluss | lokale Demo-Seite „Abschluss simulieren“ (keine Zahlung, kein Vertrag) | Anmeldeanbieter + signierter Webhook auf `membership_record_event` |
-| Terminquelle | Supabase (Kalender dieser App) hinter `SchedulingProvider` | ggf. Adapter für die Studiosoftware |
-| Erinnerungsjob | Knopf „24 Stunden simulieren“ (Demo) | Scheduler (z. B. pg_cron/Supabase Cron) für `process_due_followups` und `apply_retention` |
-| Rate-Limits | In-Memory je Instanz | geteilter Speicher |
-| Team-Verwaltung | Konten per Seed/Service-Rolle | Einladung/Rollenverwaltung mit Audit, MFA |
-| Kosten | Zähler + Beispielpreise | echte Preise konfigurieren; Abrechnung bleibt beim Anbieter |
+| Bereich | Demo (heute lokal) | Angebunden (Connected) | Offen (HANDOFF.md) |
+|---|---|---|---|
+| Kanäle & Team-Inbox | Kanal-Karten und Team-Inbox simuliert, Chatwoot-Mock, Testchat | **Chatwoot CE**: automatische Einrichtung per Platform API (Account, Bot, Einrichtungs-Nutzer, Team), Webhook → Engine → Outbox, Übergabe; Website-Chat per Klick; lokal gegen Chatwoot 4.19.1 geprüft | Server/Domain (H1, H2, H8), Meta-App für WhatsApp/Instagram/Messenger (H4) |
+| Sprachmodell | deterministischer Mock (gleicher Werkzeugablauf) | **Claude Haiku** (Anthropic, Standard) oder OpenAI – nur mit `*_PROCESSING_TERMS_CONFIRMED=true` | API-Key + DPA (H5) |
+| Abos & Zahlung | Hinweis „Online-Zahlung wird eingerichtet“ | **Stripe** Checkout, Kundenportal, Webhook mit Signaturprüfung → `studio_subscriptions` | Konto, Produkte, Webhook, Steuern (H7) |
+| Kunden zurückholen | Demo-Sender (nur im Verlauf sichtbar) | WhatsApp-Vorlagen über Chatwoot mit dem Token des Einrichtungs-Nutzers | Vorlagen bei Meta freigeben, Testversand (T1, T2) |
+| Mitgliedschaftsabschluss | lokale Demo-Seite „Abschluss simulieren“ | signierter Anbieter-Webhook auf `membership_record_event` | Anmeldeanbieter je Studio |
+| Termine/CRM | eigener Kalender (Supabase) | intern; Magicline-Adapter als Stub | Magicline-API (H6) |
+| Scheduler | Demo-Menü „24 Stunden simulieren“ | Cron-Container → `/api/cron/tick` (Erinnerungen, Outbox, Kampagnen, Budget) | – |
+| Kosten/Ersparnis | Beispielwerte | Meta- und Modellpreise per Env | Preise pflegen (T4) |
+| Rate-Limits | In-Memory je Instanz | In-Memory je Instanz | geteilter Speicher bei mehreren Instanzen |
+| Team-Einladung | Seed-Konten | Team-Liste; Einladung per Pilot-Support | Self-Service-Einladung (T6) |
 
 ## Datenschutz & Sicherheit
 
