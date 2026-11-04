@@ -1,10 +1,16 @@
 import "server-only";
+import { defaultClientFactory, findLinkByStudio } from "@/server/chatwoot/links";
+import { deliverOutbox } from "@/server/chatwoot/outbox";
+import type { AppConfig } from "@/server/config";
 import { processDueFollowups } from "@/server/followups";
 import type { Db } from "@/server/supabase/clients";
 
 export type JobResult = { job: string; ok: boolean; detail?: Record<string, number> };
 
-export type SchedulerJob = { name: string; run: (db: Db, now: Date) => Promise<Record<string, number>> };
+export type SchedulerJob = {
+  name: string;
+  run: (db: Db, now: Date, config: AppConfig) => Promise<Record<string, number>>;
+};
 
 /** Fällige Erinnerungen aller Studios (je Studio atomar in der Datenbank geprüft). */
 const followupsJob: SchedulerJob = {
@@ -29,14 +35,43 @@ const followupsJob: SchedulerJob = {
   },
 };
 
-export const SCHEDULER_JOBS: SchedulerJob[] = [followupsJob];
+/** Zustellung ausstehender/fehlgeschlagener Antworten und Aktionen über Chatwoot (mit Backoff). */
+const outboxJob: SchedulerJob = {
+  name: "outbox",
+  async run(db, _now, config) {
+    const [{ data: msgs }, { data: acts }] = await Promise.all([
+      db.from("messages").select("studio_id").in("delivery_status", ["pending", "sending", "failed"]).lt("delivery_attempts", 5).limit(500),
+      db.from("outbound_actions").select("studio_id").in("status", ["pending", "sending", "failed"]).lt("attempts", 5).limit(500),
+    ]);
+    const studios = [...new Set([...(msgs ?? []), ...(acts ?? [])].map((r) => r.studio_id))];
+    const factory = defaultClientFactory(config);
+    const total = { studios: studios.length, sent: 0, failed: 0, actions: 0, actionsFailed: 0 };
+    for (const studioId of studios) {
+      const link = await findLinkByStudio(db, studioId);
+      if (!link) continue;
+      const r = await deliverOutbox(db, link, factory(link));
+      total.sent += r.sent;
+      total.failed += r.failed;
+      total.actions += r.actions;
+      total.actionsFailed += r.actionsFailed;
+    }
+    return total;
+  },
+};
+
+export const SCHEDULER_JOBS: SchedulerJob[] = [followupsJob, outboxJob];
 
 /** Führt alle Jobs nacheinander aus; ein Fehler in einem Job stoppt die anderen nicht. */
-export async function runSchedulerTick(db: Db, now: Date, jobs: SchedulerJob[] = SCHEDULER_JOBS): Promise<JobResult[]> {
+export async function runSchedulerTick(
+  db: Db,
+  now: Date,
+  config: AppConfig,
+  jobs: SchedulerJob[] = SCHEDULER_JOBS,
+): Promise<JobResult[]> {
   const results: JobResult[] = [];
   for (const job of jobs) {
     try {
-      results.push({ job: job.name, ok: true, detail: await job.run(db, now) });
+      results.push({ job: job.name, ok: true, detail: await job.run(db, now, config) });
     } catch {
       results.push({ job: job.name, ok: false });
     }

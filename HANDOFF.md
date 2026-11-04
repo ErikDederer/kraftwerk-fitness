@@ -55,7 +55,9 @@ Format je Eintrag: **Was** · **Wo** · **Env-Variablen danach** · **Abhängige
 ### H8 Chatwoot-Instanz (nach H1/H2)
 - **Was:** Super-Admin anlegen, Platform-App erzeugen (Token für die Kontoanlage), Installationsname/Logo setzen, Registrierung deaktivieren.
 - **Wo:** `https://inbox.tresen.ai/super_admin`
-- **Env:** `CHATWOOT_BASE_URL`, `CHATWOOT_PLATFORM_TOKEN`, `CHATWOOT_TOKEN_ENCRYPTION_KEY` (32 Byte, base64, selbst erzeugen)
+- **Env:** `CHATWOOT_PLATFORM_TOKEN` (für die automatische Kontoanlage, Aufgabe 14), `APP_ENCRYPTION_KEY` (32 Byte, base64, `openssl rand -base64 32`, sicher aufbewahren); `CHATWOOT_BASE_URL`/`CHATWOOT_PUBLIC_URL` setzt docker-compose
+- **Pro Studio (bis Aufgabe 14 automatisiert):** Account, Kanal, Team „Empfang“, Agent Bot anlegen und in der App unter „Kanäle“ verbinden – Schritt-für-Schritt in deploy/README.md
+- **Nicht setzen:** `SAFE_FETCH_ALLOW_PRIVATE_NETWORK` (nur lokal)
 - **Abhängig:** 11, 14
 
 ### H9 Offsite-Backup

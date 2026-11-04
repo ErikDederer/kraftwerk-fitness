@@ -73,10 +73,26 @@ scripts/dev-up.sh down       # Chatwoot stoppen
 
 Lokal gibt es kein Caddy – eigene Logos erscheinen daher erst in der Produktion.
 
-### Lokal verbinden (Studio ↔ Chatwoot)
+### Lokal verbinden (Studio ↔ Chatwoot) – End-to-End-Test
 
-Siehe Abschnitt „Kanäle“ in der Verwaltung der App (ab Aufgabe 11): Chatwoot-Account-ID, Agent-Bot-Token und
-Webhook-URL `http://host.docker.internal:3000/api/channels/chatwoot/<token>` eintragen.
+```bash
+pnpm build
+APP_MODE=connected APP_BASE_URL=http://localhost:3005 pnpm exec next start -p 3005 &
+APP_URL=http://localhost:3005 pnpm exec tsx scripts/chatwoot-smoke.ts
+```
+
+Das Skript legt in Chatwoot (lokal, fiktiv) Account, API-Inbox, Team und Agent Bot an
+(`deploy/chatwoot/local-setup.rb`), verknüpft „Demo-Studio Nord“, schreibt als Kundin über die öffentliche
+Inbox-API und prüft Antwort, Übergabe (Status „open“, Label, Team, private Notiz) und HMAC-Signatur.
+Lokal erlaubt `SAFE_FETCH_ALLOW_PRIVATE_NETWORK=true` Webhooks an `host.docker.internal` – **in Produktion nicht setzen**.
+
+### Studio in Produktion verbinden (bis zur Automatisierung in Aufgabe 14)
+
+1. Chatwoot-Super-Admin: Account für das Studio anlegen, Inhaber·in als Administrator einladen.
+2. Im Account: Kanal anlegen (WhatsApp/Instagram/Messenger/Website), Team „Empfang“ anlegen.
+3. Agent Bot anlegen (Super-Admin → Agent Bots oder per Platform-API), Outgoing-URL zunächst leer, Bot der Inbox zuweisen.
+4. In der App unter **Kanäle**: Account-ID, Team-ID, Bot-Token (und Bot-Secret als Webhook-Secret) eintragen →
+   angezeigte Webhook-URL `https://app.<domain>/api/channels/chatwoot/<token>` als Outgoing-URL des Bots speichern.
 
 ## Sicherheit
 

@@ -87,6 +87,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"chatwoot_links": {
+                  Row: {
+                    "account_id": number,"agent_bot_id": number | null,"bot_token_ciphertext": string | null,"created_at": string,"handoff_label": string,"handoff_team_id": number | null,"last_event_at": string | null,"status": string,"studio_id": string,"updated_at": string,"webhook_secret_ciphertext": string | null,"webhook_token_hash": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_id": number,"agent_bot_id"?: number | null,"bot_token_ciphertext"?: string | null,"created_at"?: string,"handoff_label"?: string,"handoff_team_id"?: number | null,"last_event_at"?: string | null,"status"?: string,"studio_id": string,"updated_at"?: string,"webhook_secret_ciphertext"?: string | null,"webhook_token_hash": string
+                  }
+                  Update: {
+                    "account_id"?: number,"agent_bot_id"?: number | null,"bot_token_ciphertext"?: string | null,"created_at"?: string,"handoff_label"?: string,"handoff_team_id"?: number | null,"last_event_at"?: string | null,"status"?: string,"studio_id"?: string,"updated_at"?: string,"webhook_secret_ciphertext"?: string | null,"webhook_token_hash"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "chatwoot_links_studio_id_fkey"
+      columns: ["studio_id"]
+isOneToOne: true
+      referencedRelation: "studios"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"communication_permissions": {
                   Row: {
                     "contact_id": string,"evidence_message_id": string | null,"id": string,"kind": string,"source": string,"status": string,"studio_id": string,"updated_at": string,"updated_by": string | null
@@ -121,14 +141,14 @@ isOneToOne: false
                   ]
                 },"contacts": {
                   Row: {
-                    "anonymized_at": string | null,"created_at": string,"display_name": string,"id": string,"lifecycle": string,"notes": string,"phone": string | null,"source": string,"studio_id": string,"updated_at": string
+                    "anonymized_at": string | null,"chatwoot_contact_id": number | null,"created_at": string,"display_name": string,"id": string,"lifecycle": string,"notes": string,"phone": string | null,"source": string,"studio_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "anonymized_at"?: string | null,"created_at"?: string,"display_name": string,"id"?: string,"lifecycle"?: string,"notes"?: string,"phone"?: string | null,"source": string,"studio_id": string,"updated_at"?: string
+                    "anonymized_at"?: string | null,"chatwoot_contact_id"?: number | null,"created_at"?: string,"display_name": string,"id"?: string,"lifecycle"?: string,"notes"?: string,"phone"?: string | null,"source": string,"studio_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "anonymized_at"?: string | null,"created_at"?: string,"display_name"?: string,"id"?: string,"lifecycle"?: string,"notes"?: string,"phone"?: string | null,"source"?: string,"studio_id"?: string,"updated_at"?: string
+                    "anonymized_at"?: string | null,"chatwoot_contact_id"?: number | null,"created_at"?: string,"display_name"?: string,"id"?: string,"lifecycle"?: string,"notes"?: string,"phone"?: string | null,"source"?: string,"studio_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -141,14 +161,14 @@ isOneToOne: false
                   ]
                 },"conversations": {
                   Row: {
-                    "ai_epoch": number,"assigned_user_id": string | null,"assistant_state": NonNullable<Json>,"channel": string,"contact_id": string,"created_at": string,"handoff_reason": string | null,"id": string,"last_message_at": string,"status": string,"studio_id": string
+                    "ai_epoch": number,"assigned_user_id": string | null,"assistant_state": NonNullable<Json>,"channel": string,"chatwoot_conversation_id": number | null,"contact_id": string,"created_at": string,"handoff_reason": string | null,"id": string,"last_message_at": string,"status": string,"studio_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "ai_epoch"?: number,"assigned_user_id"?: string | null,"assistant_state"?: NonNullable<Json>,"channel"?: string,"contact_id": string,"created_at"?: string,"handoff_reason"?: string | null,"id"?: string,"last_message_at"?: string,"status"?: string,"studio_id": string
+                    "ai_epoch"?: number,"assigned_user_id"?: string | null,"assistant_state"?: NonNullable<Json>,"channel"?: string,"chatwoot_conversation_id"?: number | null,"contact_id": string,"created_at"?: string,"handoff_reason"?: string | null,"id"?: string,"last_message_at"?: string,"status"?: string,"studio_id": string
                   }
                   Update: {
-                    "ai_epoch"?: number,"assigned_user_id"?: string | null,"assistant_state"?: NonNullable<Json>,"channel"?: string,"contact_id"?: string,"created_at"?: string,"handoff_reason"?: string | null,"id"?: string,"last_message_at"?: string,"status"?: string,"studio_id"?: string
+                    "ai_epoch"?: number,"assigned_user_id"?: string | null,"assistant_state"?: NonNullable<Json>,"channel"?: string,"chatwoot_conversation_id"?: number | null,"contact_id"?: string,"created_at"?: string,"handoff_reason"?: string | null,"id"?: string,"last_message_at"?: string,"status"?: string,"studio_id"?: string
                   }
                   Relationships: [
                     {
@@ -239,14 +259,14 @@ isOneToOne: false
                   ]
                 },"messages": {
                   Row: {
-                    "author_user_id": string | null,"body": string,"conversation_id": string,"created_at": string,"id": string,"meta": NonNullable<Json>,"role": string,"studio_id": string
+                    "author_user_id": string | null,"body": string,"conversation_id": string,"created_at": string,"delivery_attempts": number,"delivery_error": string | null,"delivery_status": string,"delivery_updated_at": string | null,"external_id": string | null,"id": string,"meta": NonNullable<Json>,"role": string,"studio_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "author_user_id"?: string | null,"body": string,"conversation_id": string,"created_at"?: string,"id"?: string,"meta"?: NonNullable<Json>,"role": string,"studio_id": string
+                    "author_user_id"?: string | null,"body": string,"conversation_id": string,"created_at"?: string,"delivery_attempts"?: number,"delivery_error"?: string | null,"delivery_status"?: string,"delivery_updated_at"?: string | null,"external_id"?: string | null,"id"?: string,"meta"?: NonNullable<Json>,"role": string,"studio_id": string
                   }
                   Update: {
-                    "author_user_id"?: string | null,"body"?: string,"conversation_id"?: string,"created_at"?: string,"id"?: string,"meta"?: NonNullable<Json>,"role"?: string,"studio_id"?: string
+                    "author_user_id"?: string | null,"body"?: string,"conversation_id"?: string,"created_at"?: string,"delivery_attempts"?: number,"delivery_error"?: string | null,"delivery_status"?: string,"delivery_updated_at"?: string | null,"external_id"?: string | null,"id"?: string,"meta"?: NonNullable<Json>,"role"?: string,"studio_id"?: string
                   }
                   Relationships: [
                     {
@@ -257,6 +277,32 @@ isOneToOne: false
       referencedColumns: ["studio_id","id"]
     },{
       foreignKeyName: "messages_studio_id_fkey"
+      columns: ["studio_id"]
+isOneToOne: false
+      referencedRelation: "studios"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"outbound_actions": {
+                  Row: {
+                    "attempts": number,"conversation_id": string,"created_at": string,"id": string,"kind": string,"last_error": string | null,"payload": NonNullable<Json>,"status": string,"studio_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"conversation_id": string,"created_at"?: string,"id"?: string,"kind": string,"last_error"?: string | null,"payload"?: NonNullable<Json>,"status"?: string,"studio_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "attempts"?: number,"conversation_id"?: string,"created_at"?: string,"id"?: string,"kind"?: string,"last_error"?: string | null,"payload"?: NonNullable<Json>,"status"?: string,"studio_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "outbound_actions_studio_id_conversation_id_fkey"
+      columns: ["studio_id","conversation_id"]
+isOneToOne: false
+      referencedRelation: "conversations"
+      referencedColumns: ["studio_id","id"]
+    },{
+      foreignKeyName: "outbound_actions_studio_id_fkey"
       columns: ["studio_id"]
 isOneToOne: false
       referencedRelation: "studios"
@@ -438,6 +484,9 @@ isOneToOne: false
               "appointment_id": string,"status": string
             }[]
                            },
+"channel_apply_chatwoot_status":
+{ Args: { "p_chatwoot_status": string,"p_conversation_id": string,"p_studio_id": string }; Returns: string
+                           },
 "channel_prepare_membership_link":
 { Args: { "p_contact_id": string,"p_conversation_id": string,"p_studio_id": string }; Returns: {
               "status": string,"token": string
@@ -451,11 +500,35 @@ isOneToOne: false
 "channel_record_opt_out":
 { Args: { "p_contact_id": string,"p_conversation_id": string,"p_message_id": string,"p_studio_id": string }; Returns: boolean
                            },
+"channel_record_staff_message":
+{ Args: { "p_author_name": string,"p_body": string,"p_conversation_id": string,"p_external_id": string,"p_studio_id": string }; Returns: boolean
+                           },
+"channel_upsert_chatwoot_conversation":
+{ Args: { "p_channel": string,"p_chatwoot_contact_id": number,"p_chatwoot_conversation_id": number,"p_display_name": string,"p_phone": string,"p_studio_id": string }; Returns: {
+              "contact_id": string,"conversation_id": string,"created": boolean
+            }[]
+                           },
 "followup_grant_consent":
 { Args: { "p_contact_id": string,"p_conversation_id": string,"p_due_at": string,"p_message_id": string,"p_studio_id": string }; Returns: boolean
                            },
 "membership_record_event":
 { Args: { "p_event": string,"p_external_id": string,"p_token": string }; Returns: string
+                           },
+"outbox_claim_actions":
+{ Args: { "p_limit"?: number,"p_studio_id": string }; Returns: {
+              "action_id": string,"attempts": number,"chatwoot_conversation_id": number,"conversation_id": string,"kind": string,"payload": Json
+            }[]
+                           },
+"outbox_claim_messages":
+{ Args: { "p_limit"?: number,"p_studio_id": string }; Returns: {
+              "attempts": number,"body": string,"chatwoot_conversation_id": number,"conversation_id": string,"message_id": string,"meta": Json,"role": string
+            }[]
+                           },
+"outbox_complete_action":
+{ Args: { "p_action_id": string,"p_error": string,"p_ok": boolean,"p_studio_id": string }; Returns: undefined
+                           },
+"outbox_complete_message":
+{ Args: { "p_error": string,"p_external_id": string,"p_message_id": string,"p_ok": boolean,"p_studio_id": string }; Returns: undefined
                            },
 "process_due_followups":
 { Args: { "p_now": string,"p_reminder_text": string,"p_studio_id": string }; Returns: Json

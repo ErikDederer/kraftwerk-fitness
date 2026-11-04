@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { runSchedulerTick } from "@/server/scheduler/tick";
+import { testConfig } from "../support/engine";
 import { cleanupFixtures, createStudioFixture, serviceDb, type StudioFixture } from "../support/db";
 
 let a: StudioFixture;
@@ -23,7 +24,7 @@ describe("Scheduler-Takt (Erinnerungen)", () => {
       })
       .throwOnError();
 
-    const [first] = await runSchedulerTick(db as never, new Date());
+    const [first] = await runSchedulerTick(db as never, new Date(), testConfig());
     expect(first.job).toBe("followups");
     expect(first.ok).toBe(true);
     const d = first.detail!;

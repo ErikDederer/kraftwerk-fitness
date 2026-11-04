@@ -22,6 +22,7 @@ export function testConfig(overrides: Partial<AppConfig["assistant"]> = {}): App
       dailyModelCallLimit: 100,
       ...overrides,
     },
+    chatwoot: {},
     costs: {},
   };
 }

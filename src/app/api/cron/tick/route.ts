@@ -19,6 +19,6 @@ export async function POST(request: Request) {
   if (!isAuthorizedBearer(request.headers.get("authorization"), result.config.cronSecret)) {
     return Response.json({ error: "Nicht autorisiert" }, { status: 401 });
   }
-  const jobs = await runSchedulerTick(createServiceClient(), new Date());
+  const jobs = await runSchedulerTick(createServiceClient(), new Date(), result.config);
   return Response.json({ ok: jobs.every((j) => j.ok), jobs }, { headers: { "Cache-Control": "no-store" } });
 }
