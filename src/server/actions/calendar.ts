@@ -14,7 +14,7 @@ export async function cancelAppointment(appointmentId: string): Promise<ActionRe
     if (!rateLimit(`cancel:${ctx.userId}`, 30, 60_000).ok) return { ok: false, error: "Zu viele Aktionen." };
     const { error } = await ctx.db.rpc("staff_cancel_appointment", { p_appointment_id: id.data });
     if (error) return { ok: false, error: "Termin nicht gefunden oder keine Berechtigung." };
-    revalidatePath("/kalender");
+    revalidatePath("/termine");
     revalidatePath("/");
     return { ok: true };
   } catch (e) {

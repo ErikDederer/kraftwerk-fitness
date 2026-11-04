@@ -23,7 +23,7 @@ export async function updateKnowledge(input: { key: string; content: string }): 
       .eq("key", parsed.data.key)
       .select("id");
     if (error || !data?.length) return { ok: false, error: "Speichern nicht möglich." };
-    revalidatePath("/wissen");
+    revalidatePath("/assistentin");
     return { ok: true };
   } catch (e) {
     if (e instanceof AuthorizationError) return { ok: false, error: e.message };
@@ -44,7 +44,7 @@ export async function updateStudioSettings(input: z.infer<typeof settingsSchema>
     if (!parsed.success) return { ok: false, error: "Ungültige Einstellungen." };
     const { data, error } = await ctx.db.from("studios").update(parsed.data).eq("id", ctx.studioId).select("id");
     if (error || !data?.length) return { ok: false, error: "Speichern nicht möglich." };
-    revalidatePath("/wissen");
+    revalidatePath("/assistentin");
     revalidatePath("/");
     return { ok: true };
   } catch (e) {
@@ -93,7 +93,7 @@ export async function updateSavingsAssumptions(input: { minutes: number; rate: n
     if (!parsed.success) return { ok: false, error: "Bitte Minuten (0–60) und Stundensatz (0–200 €) angeben." };
     const { data, error } = await ctx.db.from("studios").update(parsed.data).eq("id", ctx.studioId).select("id");
     if (error || !data?.length) return { ok: false, error: "Speichern nicht möglich." };
-    revalidatePath("/uebersicht");
+    revalidatePath("/start");
     return { ok: true };
   } catch (e) {
     if (e instanceof AuthorizationError) return { ok: false, error: e.message };

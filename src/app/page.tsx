@@ -12,7 +12,7 @@ import { createUserClient } from "@/server/supabase/clients";
 export const metadata: Metadata = {
   title: { absolute: "Tresen AI – Die KI-Rezeption für Fitnessstudios" },
   description:
-    "Tresen AI beantwortet Anfragen über WhatsApp, Instagram, Messenger und die Website, bucht Probetrainings und übergibt an Ihr Team – DSGVO-orientiert, gehostet in Deutschland.",
+    "Tresen AI beantwortet Anfragen über WhatsApp, Instagram, Messenger und die Website, bucht Probetrainings und übergibt an dein Team – DSGVO-orientiert, gehostet in Deutschland.",
   robots: { index: true, follow: true },
 };
 export const dynamic = "force-dynamic";
@@ -33,9 +33,9 @@ const eur = (cents: number) => (cents / 100).toLocaleString("de-DE", { style: "c
 
 const FEATURES = [
   { icon: MessagesSquare, title: "Alle Kanäle, eine Inbox", text: "WhatsApp, Instagram, Messenger und Website-Chat landen in einer Team-Inbox – mit Rollen und Übergabe." },
-  { icon: Bot, title: "Antwortet sofort – ehrlich", text: "Die Assistenz stellt sich als KI vor und antwortet ausschließlich mit Ihren hinterlegten Informationen." },
+  { icon: Bot, title: "Antwortet sofort – ehrlich", text: "Die Assistenz stellt sich als KI vor und antwortet ausschließlich mit deinen hinterlegten Informationen." },
   { icon: CalendarCheck, title: "Bucht Probetrainings", text: "Freie Termine vorschlagen, nachfragen, verbindlich buchen – ohne Doppelbuchungen." },
-  { icon: Hand, title: "Ihr Team behält die Kontrolle", text: "Bei Vertrag, Zahlung, Beschwerden oder Gesundheit übergibt die Assistenz – und schweigt, sobald Sie übernehmen." },
+  { icon: Hand, title: "Dein Team behält die Kontrolle", text: "Bei Vertrag, Zahlung, Beschwerden oder Gesundheit übergibt die Assistenz – und schweigt, sobald du übernimmst." },
   { icon: Megaphone, title: "Reaktivierung mit Augenmaß", text: "Nur mit Einwilligung, nie nach Abmeldung, höchstens eine Nachricht pro Person und Quartal." },
   { icon: ShieldCheck, title: "Datenschutz eingebaut", text: "Hosting in Deutschland/EU, Abmeldung jederzeit, Export und Löschung pro Kontakt, Budgetgrenzen." },
 ];
@@ -43,7 +43,7 @@ const FEATURES = [
 export default async function LandingPage() {
   const cfg = getConfigResult();
   const user = cfg.ok ? await getSessionUser() : null;
-  if (user) redirect("/uebersicht");
+  if (user) redirect("/start");
   const plans = user === null && cfg.ok ? await loadPlans() : [];
 
   return (
@@ -62,10 +62,10 @@ export default async function LandingPage() {
 
       <main id="inhalt">
         <section className="mx-auto max-w-6xl px-4 py-16 text-center sm:py-24">
-          <h1 className="mx-auto max-w-3xl text-4xl font-bold tracking-tight sm:text-5xl">Die KI-Rezeption für Ihr Fitnessstudio</h1>
+          <h1 className="mx-auto max-w-3xl text-4xl font-bold tracking-tight sm:text-5xl">Die KI-Rezeption für dein Fitnessstudio</h1>
           <p className="mx-auto mt-5 max-w-2xl text-lg text-muted-foreground">
             Tresen AI beantwortet Anfragen in Sekunden, bucht Probetrainings und holt inaktive Mitglieder zurück – über WhatsApp,
-            Instagram, Messenger und Ihre Website. Ihr Team übernimmt, wann immer es zählt.
+            Instagram, Messenger und deine Website. Dein Team übernimmt, wann immer es zählt.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Button size="lg" asChild>
@@ -79,7 +79,7 @@ export default async function LandingPage() {
 
         <section aria-labelledby="funktionen" className="border-y bg-muted/30">
           <div className="mx-auto max-w-6xl px-4 py-16">
-            <h2 id="funktionen" className="text-center text-2xl font-semibold">Was Tresen AI für Sie erledigt</h2>
+            <h2 id="funktionen" className="text-center text-2xl font-semibold">Was Tresen AI für dich erledigt</h2>
             <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {FEATURES.map((f) => (
                 <div key={f.title} className="rounded-xl border bg-card p-5">
@@ -113,7 +113,7 @@ export default async function LandingPage() {
           <div className="mx-auto max-w-6xl px-4 py-16">
             <h2 id="preise-titel" className="text-center text-2xl font-semibold">Preise</h2>
             <p className="mt-2 text-center text-sm text-muted-foreground">
-              Monatlich kündbar, zzgl. USt. Inklusive Nutzungsbudget für WhatsApp und KI – Antworten an Ihre Kund·innen werden nie gestoppt.
+              Monatlich kündbar, zzgl. USt. Inklusive Nutzungsbudget für WhatsApp und KI – Antworten an deine Kund·innen werden nie gestoppt.
             </p>
             <div className="mx-auto mt-10 grid max-w-4xl gap-6 md:grid-cols-2">
               {plans.map((p) => (

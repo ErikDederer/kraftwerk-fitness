@@ -10,12 +10,12 @@ export async function login(page: Page, email = OWNER.email) {
   await page.getByLabel("E-Mail").fill(email);
   await page.getByLabel("Passwort").fill(PASSWORD);
   await page.getByRole("button", { name: "Anmelden" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Übersicht" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Start" })).toBeVisible();
 }
 
 /** Legt über die UI einen fiktiven Testkontakt an und öffnet den Simulator. */
 export async function newTestConversation(page: Page, source = "Website") {
-  await page.goto("/nachrichten");
+  await page.goto("/gespraeche");
   await page.getByRole("button", { name: "Testkontakt" }).click();
   await page.getByRole("menuitem", { name: source }).click();
   await page.waitForURL(/c=/);

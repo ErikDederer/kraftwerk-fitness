@@ -19,7 +19,7 @@ function fail(e: unknown): { ok: false; error: string } {
 }
 
 function revalidateAll() {
-  for (const p of ["/mitgliedschaften", "/nachrichten", "/"]) revalidatePath(p);
+  for (const p of ["/kontakte", "/gespraeche", "/"]) revalidatePath(p);
 }
 
 /** Nur Demo: verarbeitet Erinnerungen so, als wären 24 Stunden vergangen. Mehrfaches Drücken sendet nichts erneut. */

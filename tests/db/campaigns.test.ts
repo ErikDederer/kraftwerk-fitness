@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { quarterOf } from "@/domain/pricing";
 import { getStudioBilling, recordBudgetAlerts } from "@/server/billing/budget";
-import { persistImport, queueReactivationRecipients } from "@/server/campaigns/import";
+import { countAudience, persistImport, queueReactivationRecipients } from "@/server/campaigns/import";
 import { runCampaignBatch } from "@/server/campaigns/runner";
 import type { CampaignSender, TemplateMessage } from "@/server/campaigns/sender";
 import { anonDb, cleanupFixtures, createStudioFixture, serviceDb, userDb, type StudioFixture } from "../support/db";
@@ -65,6 +65,46 @@ beforeAll(async () => {
   templateId = data!.id;
 });
 afterAll(cleanupFixtures);
+
+describe("Kunden zurückholen: Tageslimit und Vorschau", () => {
+  it("Vorschau zählt nur Berechtigte; Tageslimit begrenzt den Versand je Tag", async () => {
+    const c = await createStudioFixture("camp-c");
+    const db = serviceDb();
+    await db.from("studio_subscriptions").insert({ studio_id: c.studioId, plan_code: "pro", status: "active" }).throwOnError();
+    const { data: tpl } = await db
+      .from("message_templates")
+      .insert({ studio_id: c.studioId, name: "zurueck", body: "Hallo {{1}}! STOPP = keine Nachrichten.", status: "approved" })
+      .select("id")
+      .single()
+      .throwOnError();
+    for (const [i, name] of ["Kai", "Lou", "Mo"].entries()) await contact(c.studioId, name, `+49170000010${i}`, 90, "granted");
+    await contact(c.studioId, "Ohne Einwilligung", "+491700000109", 90);
+    const quarter = quarterOf(now);
+
+    expect(await countAudience(db as never, c.studioId, { kind: "reactivation", inactiveDays: 60, quarter }, now)).toEqual({ eligible: 3, blockedThisQuarter: 0, withoutConsent: 1 });
+
+    const { data: camp } = await db
+      .from("campaigns")
+      .insert({ studio_id: c.studioId, name: "Limit", kind: "reactivation", template_id: tpl!.id, inactive_days: 60, batch_size: 20, daily_limit: 2, status: "running" })
+      .select("id")
+      .single()
+      .throwOnError();
+    expect(await queueReactivationRecipients(db as never, c.studioId, camp!.id, 60, now)).toBe(3);
+    const log: TemplateMessage[] = [];
+    expect((await runCampaignBatch(db as never, config, c.studioId, camp!.id, now, sender(log))).sent).toBe(2);
+    // Gleicher Tag: Limit erreicht, nichts mehr – Kampagne läuft morgen weiter
+    expect((await runCampaignBatch(db as never, config, c.studioId, camp!.id, now, sender(log))).sent).toBe(0);
+    expect(await status(camp!.id)).toBe("running");
+    expect(await countAudience(db as never, c.studioId, { kind: "reactivation", inactiveDays: 60, quarter }, now)).toMatchObject({ eligible: 1, blockedThisQuarter: 2 });
+  });
+
+  it("Tageslimit außerhalb 1–1000 wird von der Datenbank abgelehnt", async () => {
+    const { error } = await serviceDb()
+      .from("campaigns")
+      .insert({ studio_id: a.studioId, name: "x", kind: "reactivation", template_id: templateId, daily_limit: 0 });
+    expect(error?.code).toBe("23514");
+  });
+});
 
 describe("Reaktivierung", () => {
   it("nur Einwilligung + inaktiv + Telefonnummer; kleine Pakete; Abmeldung wird übersprungen", async () => {

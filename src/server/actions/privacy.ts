@@ -38,7 +38,7 @@ export async function anonymizeContact(input: { contactId: string; confirmName: 
     if (input.confirmName.trim() !== contact.display_name) return { ok: false, error: "Der eingegebene Name stimmt nicht überein." };
     const { error } = await ctx.db.rpc("staff_anonymize_contact", { p_contact_id: id.data });
     if (error) return { ok: false, error: "Anonymisierung nicht möglich." };
-    for (const p of ["/datenschutz", "/nachrichten", "/kalender", "/mitgliedschaften", "/"]) revalidatePath(p);
+    for (const p of ["/kontakte", "/gespraeche", "/termine", "/kontakte", "/"]) revalidatePath(p);
     return { ok: true };
   } catch (e) {
     return fail(e);
@@ -53,8 +53,8 @@ export async function revokePermission(input: { contactId: string; kind: "follow
     if (!parsed.success) return { ok: false, error: "Ungültige Eingabe." };
     const { error } = await ctx.db.rpc("staff_revoke_permission", { p_contact_id: parsed.data.contactId, p_kind: parsed.data.kind });
     if (error) return { ok: false, error: "Kontakt nicht gefunden." };
-    revalidatePath("/nachrichten");
-    revalidatePath("/mitgliedschaften");
+    revalidatePath("/gespraeche");
+    revalidatePath("/kontakte");
     return { ok: true };
   } catch (e) {
     return fail(e);
@@ -68,7 +68,7 @@ export async function setRetention(days: number | null): Promise<ActionResult> {
     if (!parsed.success) return { ok: false, error: "Bitte 1 bis 3650 Tage angeben oder leer lassen." };
     const { data, error } = await ctx.db.from("studios").update({ retention_days_closed_conversations: parsed.data }).eq("id", ctx.studioId).select("id");
     if (error || !data?.length) return { ok: false, error: "Speichern nicht möglich." };
-    revalidatePath("/datenschutz");
+    revalidatePath("/kontakte");
     return { ok: true };
   } catch (e) {
     return fail(e);
@@ -81,7 +81,7 @@ export async function applyRetentionNow(): Promise<ActionResult<{ messages: numb
     const ctx = await requireStaff(["owner", "admin"]);
     const { data, error } = await createServiceClient().rpc("apply_retention", { p_studio_id: ctx.studioId, p_now: new Date().toISOString() });
     if (error) return { ok: false, error: "Aufbewahrung konnte nicht angewendet werden." };
-    revalidatePath("/datenschutz");
+    revalidatePath("/kontakte");
     return { ok: true, data: { messages: data ?? 0 } };
   } catch (e) {
     return fail(e);

@@ -71,7 +71,7 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
       <header className="flex items-center justify-between border-b bg-card px-4 py-3 sm:px-8">
         <Brand />
         {staff && (
-          <Link href="/uebersicht" className="text-sm underline">
+          <Link href="/start" className="text-sm underline">
             Zur Übersicht
           </Link>
         )}
@@ -79,7 +79,7 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
       <main id="inhalt" className="mx-auto w-full max-w-4xl flex-1 space-y-6 px-4 py-8">
         <div>
           <h1 className="text-2xl font-semibold">Einrichtung{staff ? ` – ${staff.studioName}` : ""}</h1>
-          <p className="text-sm text-muted-foreground">Fünf Schritte bis zur ersten Antwort Ihrer digitalen Assistenz.</p>
+          <p className="text-sm text-muted-foreground">Fünf Schritte bis zur ersten Antwort deiner digitalen Assistentin.</p>
         </div>
 
         <nav aria-label="Schritte der Einrichtung">
@@ -113,7 +113,7 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
           {step === "studio" &&
             (staff ? (
               <p className="text-sm">
-                Studio „{staff.studioName}“ ist angelegt. Weitere Studios Ihrer Kette erhalten 20 % Rabatt –{" "}
+                Studio „{staff.studioName}“ ist angelegt. Weitere Studios deiner Kette erhalten 20 % Rabatt –{" "}
                 <span className="text-muted-foreground">neues Studio anlegen:</span>
               </p>
             ) : null)}
@@ -132,7 +132,7 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
           {step === "kanaele" && staff && (
             <div className="space-y-4 text-sm">
               <p>
-                Alle Kanäle laufen über Ihre Team-Inbox. Dort sehen Sie jedes Gespräch, übernehmen bei Bedarf und geben an die Assistenz zurück.
+                Alle Kanäle laufen über deine Team-Inbox. Dort siehst du jedes Gespräch, übernehmen bei Bedarf und geben an die Assistenz zurück.
               </p>
               {isOwner ? (
                 <InboxStep connected={done.kanaele} inboxBase={config.chatwoot.publicUrl ?? null} accountId={link?.account_id ?? null} />
@@ -143,7 +143,7 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
                 <li>
                   <strong>WhatsApp:</strong>{" "}
                   {config.meta?.appId && config.meta.embeddedSignupConfigId
-                    ? "In der Team-Inbox „Kanal hinzufügen → WhatsApp“ wählen und mit Ihrem Meta-Konto verbinden (Embedded Signup)."
+                    ? "In der Team-Inbox „Kanal hinzufügen → WhatsApp“ wählen und mit deinem Meta-Konto verbinden (Embedded Signup)."
                     : "Die Verbindung per Meta-Anmeldung (Embedded Signup) wird gerade freigeschaltet – wir melden uns."}
                 </li>
                 <li>
@@ -172,10 +172,10 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
           {step === "testchat" && staff && (
             <div className="space-y-3 text-sm">
               <p>
-                Schreiben Sie Ihrer Assistenz wie eine Kundin – mit einem fiktiven Testkontakt. Es verlässt dabei keine Nachricht das System.
+                Schreib deiner Assistentin wie eine Kundin – mit einem fiktiven Testkontakt. Es verlässt dabei keine Nachricht das System.
               </p>
               <Button asChild>
-                <Link href="/nachrichten">Zum Testchat (Nachrichten → „Testkontakt“ → „Simulator öffnen“)</Link>
+                <Link href="/assistentin">Zum Testchat</Link>
               </Button>
               <p className="text-muted-foreground">{done.testchat ? "✓ Die Assistenz hat bereits geantwortet." : "Noch keine Antwort der Assistenz."}</p>
               <NextLink to={nextOf("testchat")} />

@@ -1,7 +1,10 @@
 import { expect, test } from "@playwright/test";
 
 test("Dashboard: Kennzahlen, Ersparnis mit einstellbaren Annahmen, Präsentationsmodus", async ({ page }) => {
-  await page.goto("/uebersicht");
+  await page.goto("/start");
+  await expect(page.getByText("Braucht deine Aufmerksamkeit")).toBeVisible();
+  await expect(page.getByRole("link", { name: /wartet auf eine Antwort/ }).first()).toBeVisible();
+  await page.getByText("Mehr Details").click();
   await expect(page.getByText("Von der KI gelöst")).toBeVisible();
   await expect(page.getByText("Antwortzeit (Median)")).toBeVisible();
   await expect(page.getByRole("heading", { name: /Ersparnis seit/ })).toBeVisible();

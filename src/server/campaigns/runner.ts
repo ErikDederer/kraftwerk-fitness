@@ -1,5 +1,6 @@
 import "server-only";
 import { firstName, hasFeature, quarterOf, renderTemplate } from "@/domain/pricing";
+import { berlinToUtc, berlinYmd } from "@/lib/time";
 import { getStudioBilling, recordBudgetAlerts } from "@/server/billing/budget";
 import type { AppConfig } from "@/server/config";
 import type { Db } from "@/server/supabase/clients";
@@ -23,7 +24,7 @@ export async function runCampaignBatch(
   const result: BatchResult = { sent: 0, failed: 0, skipped: 0, status: "running" };
   const { data: c } = await db
     .from("campaigns")
-    .select("id, status, batch_size, message_templates(name, language, category, body, status)")
+    .select("id, status, batch_size, daily_limit, message_templates(name, language, category, body, status)")
     .eq("studio_id", studioId)
     .eq("id", campaignId)
     .single();
@@ -54,12 +55,27 @@ export async function runCampaignBatch(
     return result;
   }
 
+  // Tageslimit („Wie viele pro Tag?“): nur so viele, wie heute (Berliner Kalendertag) noch frei sind
+  let limit = c.batch_size;
+  if (c.daily_limit) {
+    const dayStart = berlinToUtc(berlinYmd(now), "00:00").toISOString();
+    const { count: sentToday } = await db
+      .from("campaign_recipients")
+      .select("id", { count: "exact", head: true })
+      .eq("studio_id", studioId)
+      .eq("campaign_id", c.id)
+      .in("status", ["sent", "sending"])
+      .gte("sent_at", dayStart);
+    limit = Math.min(limit, c.daily_limit - (sentToday ?? 0));
+    if (limit <= 0) return result;
+  }
+
   const quarter = quarterOf(now);
   const { data: batch, error } = await db.rpc("campaign_claim_batch", {
     p_studio_id: studioId,
     p_campaign_id: c.id,
     p_quarter: quarter,
-    p_limit: c.batch_size,
+    p_limit: limit,
   });
   if (error) throw new Error("Paket konnte nicht reserviert werden");
 

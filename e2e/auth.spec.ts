@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { login, OWNER } from "./helpers";
 
 test("ohne Anmeldung wird zum Login umgeleitet", async ({ page }) => {
-  await page.goto("/nachrichten");
+  await page.goto("/gespraeche");
   await expect(page).toHaveURL(/\/login/);
   await expect(page.getByText("Demo · Keine echten Nachrichten, Verträge oder Zahlungen")).toBeVisible();
 });
@@ -21,26 +21,26 @@ test("Anmeldung und Abmeldung", async ({ page }) => {
   await expect(page.getByText(OWNER.name).first()).toBeVisible();
   await page.getByRole("button", { name: "Abmelden" }).first().click();
   await expect(page).toHaveURL(/\/login/);
-  await page.goto("/uebersicht");
+  await page.goto("/start");
   await expect(page).toHaveURL(/\/login/);
 });
 
 test("Kette: Inhaber·in wechselt das Studio und sieht nur dessen Daten", async ({ page }) => {
   await login(page);
-  await page.goto("/nachrichten");
+  await page.goto("/gespraeche");
   await expect(page.getByText("Lea Schneider").first()).toBeVisible();
   await page.getByLabel("Studio").first().selectOption({ label: "Demo-Studio Süd" });
-  await expect(page.getByRole("heading", { level: 1, name: "Übersicht" })).toBeVisible();
-  await page.goto("/nachrichten");
+  await expect(page.getByRole("heading", { level: 1, name: "Start" })).toBeVisible();
+  await page.goto("/gespraeche");
   await expect(page.getByText("Mara Vogt").first()).toBeVisible();
   await expect(page.getByText("Lea Schneider")).toHaveCount(0);
   await page.getByLabel("Studio").first().selectOption({ label: "Demo-Studio Nord" });
-  await expect(page.getByRole("heading", { level: 1, name: "Übersicht" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Start" })).toBeVisible();
 });
 
 test("Team eines Studios sieht keine Daten eines anderen Studios", async ({ page }) => {
   await login(page, "team@studio-sued.test");
-  await page.goto("/nachrichten");
+  await page.goto("/gespraeche");
   await expect(page.getByText("Mara Vogt").first()).toBeVisible();
   await expect(page.getByText("Lea Schneider")).toHaveCount(0);
   await expect(page.getByLabel("Studio")).toHaveCount(0);
@@ -56,7 +56,7 @@ test("Self-Service: registrieren, Studio anlegen, Inbox einrichten, Wissen eintr
   await expect(page).toHaveURL(/\/onboarding/);
 
   await page.getByLabel("Name des Studios").fill("E2E Studio Mitte");
-  await page.getByLabel("Ihr Name").fill("Pat Tester");
+  await page.getByLabel("Dein Name").fill("Pat Tester");
   await page.getByText("Start · 249 €/Monat").click();
   await page.getByRole("button", { name: "Studio anlegen" }).click();
   await expect(page.getByRole("heading", { name: "Einrichtung – E2E Studio Mitte" })).toBeVisible();
@@ -75,7 +75,7 @@ test("Self-Service: registrieren, Studio anlegen, Inbox einrichten, Wissen eintr
   await page.goto("/onboarding?schritt=abo");
   await expect(page.getByText("Die Online-Zahlung wird gerade eingerichtet")).toBeVisible();
   await page.getByRole("button", { name: "Einrichtung abschließen" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Übersicht" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Start" })).toBeVisible();
 });
 
 test("Angemeldet ohne Studio → Einrichtung", async ({ page }) => {
@@ -86,13 +86,13 @@ test("Angemeldet ohne Studio → Einrichtung", async ({ page }) => {
   await page.getByLabel(/AGB/).check();
   await page.getByRole("button", { name: "Konto anlegen" }).click();
   await expect(page).toHaveURL(/\/onboarding/);
-  await page.goto("/nachrichten");
+  await page.goto("/gespraeche");
   await expect(page).toHaveURL(/\/onboarding/);
 });
 
 test("Landingpage ist öffentlich und zeigt die Tarife aus der Datenbank", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Die KI-Rezeption für Ihr Fitnessstudio" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Die KI-Rezeption für dein Fitnessstudio" })).toBeVisible();
   await expect(page.getByText("249 €").first()).toBeVisible();
   await expect(page.getByText("449 €").first()).toBeVisible();
   await expect(page.getByText(/Ketten: jedes weitere Studio −20 %/).first()).toBeVisible();

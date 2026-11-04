@@ -14,7 +14,7 @@ export function RegisterForm() {
     return (
       <Alert role="status">
         <MailCheck aria-hidden />
-        <AlertDescription>Fast geschafft! Bitte bestätigen Sie Ihre E-Mail-Adresse über den Link, den wir Ihnen gesendet haben.</AlertDescription>
+        <AlertDescription>Fast geschafft! Bitte bestätige deine E-Mail-Adresse über den Link, den wir dir geschickt haben.</AlertDescription>
       </Alert>
     );
   }

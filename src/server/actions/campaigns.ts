@@ -2,10 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { hasFeature } from "@/domain/pricing";
+import { hasFeature, quarterOf } from "@/domain/pricing";
 import { AuthorizationError, requireStaff, type StaffContext } from "@/server/auth/context";
 import { getStudioBilling } from "@/server/billing/budget";
-import { persistImport, queueReactivationRecipients, readContactFile, type ImportSummary } from "@/server/campaigns/import";
+import { countAudience, persistImport, queueReactivationRecipients, readContactFile, type ImportSummary } from "@/server/campaigns/import";
 import { runCampaignBatch } from "@/server/campaigns/runner";
 import { rateLimit } from "@/server/rate-limit";
 import { createServiceClient } from "@/server/supabase/clients";
@@ -27,7 +27,7 @@ async function admin<T>(key: string, fn: (ctx: StaffContext) => Promise<ActionRe
 }
 
 const done = <T>(data?: T): ActionResult<T> => {
-  revalidatePath("/kampagnen");
+  revalidatePath("/zurueckholen");
   return { ok: true, data };
 };
 
@@ -107,7 +107,7 @@ export async function importContacts(formData: FormData): Promise<ActionResult<I
       if (read.error || !read.rows) return { ok: false, error: read.error ?? "Datei nicht lesbar." };
       const summary = await persistImport(createServiceClient(), ctx.studioId, read.rows, file.name, ctx.userId);
       summary.issues = (read.issues ?? []).slice(0, 50);
-      revalidatePath("/nachrichten");
+      revalidatePath("/gespraeche");
       return done(summary);
     },
     5,
@@ -121,10 +121,11 @@ const campaignSchema = z.object({
   templateId: z.uuid(),
   inactiveDays: z.coerce.number().int().min(14).max(730).optional(),
   batchSize: z.coerce.number().int().min(1).max(50).default(20),
+  dailyLimit: z.coerce.number().int().min(1).max(1000).optional(),
 });
 
 /** Legt eine Kampagne an und stellt die Empfänger zusammen (noch kein Versand). */
-export async function createCampaign(input: z.input<typeof campaignSchema>): Promise<ActionResult<{ queued: number }>> {
+export async function createCampaign(input: z.input<typeof campaignSchema>): Promise<ActionResult<{ queued: number; id: string }>> {
   return admin("campaigns", async (ctx) => {
     const feature = await requireCampaignFeature(ctx);
     if (feature) return { ok: false, error: feature };
@@ -143,7 +144,8 @@ export async function createCampaign(input: z.input<typeof campaignSchema>): Pro
         kind: v.kind,
         template_id: v.templateId,
         inactive_days: v.kind === "reactivation" ? v.inactiveDays : null,
-        batch_size: v.batchSize,
+        batch_size: v.dailyLimit ? Math.min(v.batchSize, v.dailyLimit) : v.batchSize,
+        daily_limit: v.dailyLimit ?? null,
         created_by: ctx.userId,
       })
       .select("id")
@@ -165,7 +167,46 @@ export async function createCampaign(input: z.input<typeof campaignSchema>): Pro
       }
     }
     await db.from("audit_events").insert({ studio_id: ctx.studioId, actor_type: "staff", actor_user_id: ctx.userId, action: "campaign.created", entity_type: "campaign", entity_id: campaign.id, details: { kind: v.kind, queued } });
-    return done({ queued });
+    return done({ queued, id: campaign.id });
+  });
+}
+
+const previewSchema = z.object({
+  kind: z.enum(["reactivation", "import"]),
+  inactiveDays: z.coerce.number().int().min(14).max(730).optional(),
+  dailyLimit: z.coerce.number().int().min(1).max(1000).default(25),
+});
+
+export type AudiencePreview = {
+  eligible: number;
+  blockedThisQuarter: number;
+  withoutConsent: number;
+  costEur: number;
+  pricePerMessageEur: number;
+  budgetLeftEur: number;
+  days: number;
+};
+
+/** Vorschau für „Kunden zurückholen“: Anzahl, geschätzte Kosten, Dauer – ohne etwas anzulegen. */
+export async function previewAudience(input: z.input<typeof previewSchema>): Promise<ActionResult<AudiencePreview>> {
+  return admin("campaigns", async (ctx) => {
+    const parsed = previewSchema.safeParse(input);
+    if (!parsed.success) return { ok: false, error: "Ungültige Angaben." };
+    const v = parsed.data;
+    const db = createServiceClient();
+    const now = new Date();
+    const [counts, billing] = await Promise.all([
+      countAudience(db, ctx.studioId, { kind: v.kind, inactiveDays: v.inactiveDays, quarter: quarterOf(now) }, now),
+      getStudioBilling(db, ctx.studioId, now),
+    ]);
+    const price = ctx.config.costs.whatsappTemplateEur ?? 0;
+    return done({
+      ...counts,
+      pricePerMessageEur: price,
+      costEur: Math.round(counts.eligible * price * 100) / 100,
+      budgetLeftEur: Math.max(0, Math.round((billing.budget.budgetEur - billing.budget.spentEur) * 100) / 100),
+      days: counts.eligible === 0 ? 0 : Math.ceil(counts.eligible / v.dailyLimit),
+    });
   });
 }
 

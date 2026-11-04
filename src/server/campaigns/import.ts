@@ -139,3 +139,52 @@ export async function queueReactivationRecipients(db: Db, studioId: string, camp
   }
   return queued;
 }
+
+export type AudienceKind = "reactivation" | "import";
+
+/**
+ * Vorschau „Kunden zurückholen“: wer würde eine Nachricht bekommen?
+ * Dieselben Regeln wie beim Versand – Einwilligung, keine Abmeldung, Telefonnummer, nicht anonymisiert,
+ * in diesem Quartal noch nicht angeschrieben. Gezählt wird nur; angelegt wird nichts.
+ */
+export async function countAudience(
+  db: Db,
+  studioId: string,
+  opts: { kind: AudienceKind; inactiveDays?: number; quarter: string },
+  now: Date,
+): Promise<{ eligible: number; blockedThisQuarter: number; withoutConsent: number }> {
+  let perms = db
+    .from("communication_permissions")
+    .select("contact_id")
+    .eq("studio_id", studioId)
+    .eq("kind", "marketing")
+    .eq("status", "granted")
+    .limit(10_000);
+  if (opts.kind === "import") perms = perms.eq("source", "import");
+  const { data: granted } = await perms;
+  const consenting = new Set((granted ?? []).map((p) => p.contact_id));
+
+  let contacts = db.from("contacts").select("id").eq("studio_id", studioId).is("anonymized_at", null).not("phone", "is", null).limit(10_000);
+  if (opts.kind === "reactivation") {
+    const cutoff = new Date(now.getTime() - (opts.inactiveDays ?? 60) * 86_400_000).toISOString();
+    contacts = contacts.lt("last_visit_at", cutoff);
+  }
+  const [{ data: candidates }, { data: sends }] = await Promise.all([
+    contacts,
+    db.from("marketing_sends").select("contact_id").eq("studio_id", studioId).eq("quarter", opts.quarter).limit(10_000),
+  ]);
+  const contacted = new Set((sends ?? []).map((s) => s.contact_id));
+  let eligible = 0;
+  let blockedThisQuarter = 0;
+  let withoutConsent = 0;
+  for (const c of candidates ?? []) {
+    // Import: nur Personen mit Einwilligung aus dem Import kommen überhaupt in Frage
+    if (!consenting.has(c.id)) {
+      if (opts.kind === "reactivation") withoutConsent++;
+      continue;
+    }
+    if (contacted.has(c.id)) blockedThisQuarter++;
+    else eligible++;
+  }
+  return { eligible, blockedThisQuarter, withoutConsent };
+}

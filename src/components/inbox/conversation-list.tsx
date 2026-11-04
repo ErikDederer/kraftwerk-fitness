@@ -15,7 +15,7 @@ function href(params: { c?: string; q?: string; status?: string }) {
   if (params.status && params.status !== "all") sp.set("status", params.status);
   if (params.c) sp.set("c", params.c);
   const s = sp.toString();
-  return `/nachrichten${s ? `?${s}` : ""}`;
+  return `/gespraeche${s ? `?${s}` : ""}`;
 }
 
 export function ConversationList({
@@ -31,7 +31,7 @@ export function ConversationList({
 }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <form action="/nachrichten" role="search" className="space-y-2 border-b p-3">
+      <form action="/gespraeche" role="search" className="space-y-2 border-b p-3">
         <label htmlFor="inbox-search" className="sr-only">
           Gespräche durchsuchen
         </label>

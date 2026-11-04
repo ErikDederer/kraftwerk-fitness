@@ -6,8 +6,9 @@ test("Export und Anonymisierung eines Kontakts", async ({ page }) => {
   await simSay(page, "Wann habt ihr geöffnet?");
   await page.keyboard.press("Escape");
 
-  await page.goto(`/datenschutz?q=${encodeURIComponent(contactName)}`);
-  const row = page.getByRole("row", { name: contactName });
+  await page.goto(`/kontakte?q=${encodeURIComponent(contactName)}`);
+  await page.getByRole("list", { name: "Kontakte" }).getByRole("link").first().click();
+  const row = page.getByRole("complementary", { name: "Kontaktkarte" });
   const download = page.waitForEvent("download");
   await row.getByRole("button", { name: "Export" }).click();
   const file = await download;
@@ -20,6 +21,6 @@ test("Export und Anonymisierung eines Kontakts", async ({ page }) => {
   await dialog.getByRole("textbox").fill(contactName);
   await confirm.click();
   await expect(page.getByText("Kontakt anonymisiert.")).toBeVisible();
-  await page.goto(`/datenschutz?q=${encodeURIComponent(contactName)}`);
-  await expect(page.getByRole("row", { name: contactName })).toHaveCount(0);
+  await page.goto(`/kontakte?q=${encodeURIComponent(contactName)}`);
+  await expect(page.getByRole("list", { name: "Kontakte" })).toHaveCount(0);
 });

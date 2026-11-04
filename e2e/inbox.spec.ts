@@ -55,7 +55,7 @@ test("E: Unbekannte Frage → ehrlicher Hinweis", async ({ page }) => {
 
 test("Gesprächskopf bei 1280 px: voller Name, Status daneben, keine Rückgabe bei abgeschlossenen Gesprächen", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/nachrichten?status=closed");
+  await page.goto("/gespraeche?status=closed");
   await page.getByRole("list", { name: "Gespräche" }).getByRole("link").first().click();
   const thread = page.getByRole("region", { name: "Gesprächsverlauf" });
   const name = thread.getByRole("heading", { level: 2 });

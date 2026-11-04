@@ -87,7 +87,7 @@ export function AppointmentBlock({
         <DialogFooter className="gap-2 sm:justify-between">
           {appt.conversationId ? (
             <Button variant="outline" asChild>
-              <Link href={`/nachrichten?c=${appt.conversationId}`}>
+              <Link href={`/gespraeche?c=${appt.conversationId}`}>
                 <MessagesSquare aria-hidden /> Zum Gespräch
               </Link>
             </Button>

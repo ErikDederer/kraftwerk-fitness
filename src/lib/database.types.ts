@@ -155,14 +155,14 @@ isOneToOne: false
                   ]
                 },"campaigns": {
                   Row: {
-                    "batch_size": number,"completed_at": string | null,"created_at": string,"created_by": string | null,"id": string,"inactive_days": number | null,"kind": string,"name": string,"started_at": string | null,"status": string,"studio_id": string,"template_id": string,"updated_at": string
+                    "batch_size": number,"completed_at": string | null,"created_at": string,"created_by": string | null,"daily_limit": number | null,"id": string,"inactive_days": number | null,"kind": string,"name": string,"started_at": string | null,"status": string,"studio_id": string,"template_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "batch_size"?: number,"completed_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"inactive_days"?: number | null,"kind": string,"name": string,"started_at"?: string | null,"status"?: string,"studio_id": string,"template_id": string,"updated_at"?: string
+                    "batch_size"?: number,"completed_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"daily_limit"?: number | null,"id"?: string,"inactive_days"?: number | null,"kind": string,"name": string,"started_at"?: string | null,"status"?: string,"studio_id": string,"template_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "batch_size"?: number,"completed_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"inactive_days"?: number | null,"kind"?: string,"name"?: string,"started_at"?: string | null,"status"?: string,"studio_id"?: string,"template_id"?: string,"updated_at"?: string
+                    "batch_size"?: number,"completed_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"daily_limit"?: number | null,"id"?: string,"inactive_days"?: number | null,"kind"?: string,"name"?: string,"started_at"?: string | null,"status"?: string,"studio_id"?: string,"template_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {

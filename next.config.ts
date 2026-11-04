@@ -37,6 +37,20 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // Alte Pfade (bis Aufgabe 18) leiten auf die neue Navigation weiter; Query-Parameter bleiben erhalten.
+  // Bewusst temporär (307): Pfade können sich in der Pilotphase noch ändern, Browser sollen nichts dauerhaft cachen.
+  async redirects() {
+    return [
+      ["/uebersicht", "/start"],
+      ["/nachrichten", "/gespraeche"],
+      ["/kalender", "/termine"],
+      ["/mitgliedschaften", "/kontakte"],
+      ["/datenschutz", "/kontakte"],
+      ["/kampagnen", "/zurueckholen"],
+      ["/wissen", "/assistentin"],
+      ["/kanaele", "/einstellungen"],
+    ].map(([source, destination]) => ({ source, destination, permanent: false }));
+  },
   async headers() {
     return [
       {

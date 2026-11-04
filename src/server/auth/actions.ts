@@ -34,7 +34,7 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
   const { error } = await db.auth.signInWithPassword({ email, password: parsed.data.password });
   // Einheitliche Meldung – verrät nicht, ob das Konto existiert
   if (error) return { error: "Anmeldung fehlgeschlagen. Bitte Zugangsdaten prüfen." };
-  redirect("/uebersicht");
+  redirect("/start");
 }
 
 export async function logout() {
@@ -66,5 +66,5 @@ export async function switchStudio(formData: FormData) {
     path: "/",
     maxAge: 60 * 60 * 24 * 180,
   });
-  redirect("/uebersicht");
+  redirect("/start");
 }

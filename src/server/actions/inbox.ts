@@ -38,7 +38,7 @@ async function callConversationRpc(
     if (!limited(ctx, "conv-action", 60)) return { ok: false, error: "Zu viele Aktionen. Bitte kurz warten." };
     const { error } = await ctx.db.rpc(name, { p_conversation_id: id.data });
     if (error) return { ok: false, error: "Gespräch nicht gefunden oder keine Berechtigung." };
-    revalidatePath("/nachrichten");
+    revalidatePath("/gespraeche");
     revalidatePath("/");
     return { ok: true };
   });
@@ -69,7 +69,7 @@ export async function sendStaffMessage(input: { conversationId: string; body: st
     });
     if (error) return { ok: false, error: "Nachricht konnte nicht gesendet werden." };
     // Versand über WhatsApp folgt mit dem Kanal-Adapter; im Simulator ist die Nachricht sofort sichtbar.
-    revalidatePath("/nachrichten");
+    revalidatePath("/gespraeche");
     return { ok: true };
   });
 }
@@ -87,7 +87,7 @@ export async function updateContactNotes(input: { contactId: string; notes: stri
       .eq("id", parsed.data.contactId)
       .select("id");
     if (error || !data?.length) return { ok: false, error: "Kontakt nicht gefunden." };
-    revalidatePath("/nachrichten");
+    revalidatePath("/gespraeche");
     return { ok: true };
   });
 }
@@ -135,7 +135,7 @@ export async function simulateCustomerMessage(input: { conversationId: string; t
         externalId: `sim:${randomUUID()}`,
       },
     );
-    revalidatePath("/nachrichten");
+    revalidatePath("/gespraeche");
     revalidatePath("/");
     return { ok: true, data: { outcome } };
   });
@@ -178,7 +178,7 @@ export async function createSimulatedConversation(source: string): Promise<Actio
         entity_type: "contact",
         entity_id: contact.id,
       });
-      revalidatePath("/nachrichten");
+      revalidatePath("/gespraeche");
       return { ok: true, data: { conversationId: conv.id } };
     }
     return { ok: false, error: "Kontakt konnte nicht angelegt werden." };

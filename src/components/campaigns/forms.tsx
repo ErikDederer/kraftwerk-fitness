@@ -23,6 +23,7 @@ export function OveragePolicyForm({ initial, disabled }: { initial: string; disa
   return (
     <div className="space-y-1">
       <Label htmlFor="overage">Wenn das Budget aufgebraucht ist</Label>
+      <p className="text-xs text-muted-foreground">Antworten an Kund·innen laufen immer weiter.</p>
       <select
         id="overage"
         className={selectClass}
@@ -36,8 +37,8 @@ export function OveragePolicyForm({ initial, disabled }: { initial: string; disa
           })
         }
       >
-        <option value="stop_marketing">Marketing stoppen (Antworten an Kund·innen laufen weiter)</option>
-        <option value="pay_as_you_go">Weiter senden und nach Verbrauch abrechnen</option>
+        <option value="stop_marketing">Werbung pausieren</option>
+        <option value="pay_as_you_go">Weiter senden, Mehrverbrauch zahlen</option>
       </select>
     </div>
   );
