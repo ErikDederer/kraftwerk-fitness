@@ -1,0 +1,99 @@
+import "server-only";
+import { createHash } from "node:crypto";
+import { addDaysYmd, berlinToUtc, berlinYmd } from "@/lib/time";
+import type { SchedulingProvider } from "@/server/scheduling/provider";
+import { CrmNotConfiguredError, maskPhone, type CrmContact, type CrmProvider } from "./types";
+
+/**
+ * Magicline-Adapter – STUB. Bis ein API-Zugang vorliegt (HANDOFF.md H6), liefert er im Demo-Modus
+ * deterministische, fiktive Daten. Im Connected-Modus wirft er CrmNotConfiguredError, damit niemals
+ * erfundene Daten als echt erscheinen.
+ */
+const FAKE_MEMBERS = ["Alex Sommer", "Bea Winter", "Can Herbst", "Dana Frühling", "Eli Morgen", "Fritzi Abend"];
+
+function seeded(studioId: string, salt: string): number {
+  return createHash("sha256").update(`${studioId}:${salt}`).digest().readUInt32BE(0);
+}
+
+function fakeContacts(studioId: string): CrmContact[] {
+  return FAKE_MEMBERS.map((name, i) => ({
+    id: `ml-${i + 1}`,
+    name: `${name} (fiktiv)`,
+    lifecycle: (i % 3 === 0 ? "lead" : "member") as CrmContact["lifecycle"],
+    source: "magicline",
+    phoneMasked: maskPhone(`+49302312520${i}`),
+  })).filter((_, i) => seeded(studioId, `c${i}`) % 7 !== 0);
+}
+
+const stubScheduling: SchedulingProvider = {
+  name: "magicline-stub",
+  async getService(_studioId, code) {
+    const names: Record<string, string> = { probetraining: "Probetraining", trainingsberatung: "Trainingsberatung" };
+    return names[code] ? { id: "00000000-0000-4000-8000-0000000000a1", name: names[code], durationMinutes: 30 } : null;
+  },
+  async getTrainers() {
+    return [{ id: "00000000-0000-4000-8000-0000000000b1", name: "Magicline-Team (fiktiv)" }];
+  },
+  async getBookingLeadMinutes() {
+    return 120;
+  },
+  async getAvailability(_studioId, trainerIds) {
+    return {
+      rules: trainerIds.flatMap((trainerId) => [1, 2, 3, 4, 5, 6].map((weekday) => ({ trainerId, weekday, start: "09:00:00", end: "19:00:00" }))),
+      busy: [],
+    };
+  },
+  async book() {
+    // Keine echte Buchung im Stub – nur Demo
+    return { status: "booked", appointmentId: undefined };
+  },
+};
+
+export type MagiclineConfig = { baseUrl?: string; apiKey?: string; isDemo: boolean };
+
+export function createMagiclineCrm(cfg: MagiclineConfig): CrmProvider {
+  const guard = () => {
+    if (!cfg.isDemo) throw new CrmNotConfiguredError("magicline");
+  };
+  return {
+    name: "magicline",
+    simulated: true,
+    scheduling: {
+      ...stubScheduling,
+      async book(r) {
+        guard();
+        return stubScheduling.book(r);
+      },
+    },
+    async findContacts(studioId, query, limit = 10) {
+      guard();
+      const q = query.trim().toLowerCase();
+      return fakeContacts(studioId)
+        .filter((c) => !q || c.name.toLowerCase().includes(q))
+        .slice(0, limit);
+    },
+    async getContact(studioId, contactId) {
+      guard();
+      const c = fakeContacts(studioId).find((x) => x.id === contactId);
+      if (!c) return null;
+      const visits = seeded(studioId, contactId) % 25;
+      const daysAgo = seeded(studioId, `${contactId}:last`) % 120;
+      return {
+        ...c,
+        membershipStatus: "external",
+        lastVisitAt: berlinToUtc(addDaysYmd(berlinYmd(new Date()), -daysAgo), "18:00").toISOString(),
+        visitsLast90Days: visits,
+        upcomingAppointments: [],
+      };
+    },
+    async listVisits(studioId, contactId, limit = 10) {
+      guard();
+      const n = Math.min(seeded(studioId, contactId) % 12, limit);
+      const today = berlinYmd(new Date());
+      return Array.from({ length: n }, (_, i) => ({
+        at: berlinToUtc(addDaysYmd(today, -(i * 6 + 2)), "18:30").toISOString(),
+        kind: "checkin" as const,
+      }));
+    },
+  };
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createOpenAiModel } from "@/server/assistant/openai-model";
-import { toolSpecsForModel } from "@/assistant/tools";
+import { toolSpecsForModel } from "@/tools/schemas";
 
 function fakeFetch(responseBody: unknown, capture: { body?: Record<string, unknown> }) {
   return (async (_url: RequestInfo | URL, init?: RequestInit) => {

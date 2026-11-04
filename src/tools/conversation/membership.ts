@@ -1,5 +1,5 @@
 import "server-only";
-import type { HandlerMap } from "./tool-executors";
+import type { HandlerMap } from ".";
 
 export const membershipHandlers: HandlerMap = {
   async get_membership_status(ctx) {

@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { updateStudioProfile } from "@/server/actions/knowledge";
 
-type Profile = { name: string; assistant_name: string; address_form: "du" | "sie" };
+type Profile = { name: string; assistant_name: string; address_form: "du" | "sie"; crm_provider: "internal" | "magicline" };
 
 /** Studio-spezifische Stimme: Name des Studios, Name der Assistenz, Anrede. */
 export function ProfileForm({ initial, canEdit }: { initial: Profile; canEdit: boolean }) {
@@ -23,6 +23,7 @@ export function ProfileForm({ initial, canEdit }: { initial: Profile; canEdit: b
             name: String(f.get("name") ?? ""),
             assistant_name: String(f.get("assistant_name") ?? ""),
             address_form: f.get("address_form") === "sie" ? "sie" : "du",
+            crm_provider: f.get("crm_provider") === "magicline" ? "magicline" : "internal",
           });
           if (r.ok) toast.success("Studio-Profil gespeichert.");
           else toast.error(r.error);
@@ -49,6 +50,19 @@ export function ProfileForm({ initial, canEdit }: { initial: Profile; canEdit: b
           </label>
         </div>
       </fieldset>
+      <div className="space-y-1">
+        <Label htmlFor="crm-provider">Studiosoftware (CRM)</Label>
+        <select
+          id="crm-provider"
+          name="crm_provider"
+          defaultValue={initial.crm_provider}
+          disabled={!canEdit}
+          className="h-9 w-full rounded-md border bg-card px-2 text-sm"
+        >
+          <option value="internal">Eigener Kalender (Tresen AI)</option>
+          <option value="magicline">Magicline (Vorschau – nur Demo-Daten)</option>
+        </select>
+      </div>
       {canEdit && (
         <Button size="sm" type="submit" disabled={pending}>
           Profil speichern

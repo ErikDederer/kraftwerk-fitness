@@ -225,6 +225,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"mcp_tokens": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"id": string,"last_used_at": string | null,"name": string,"revoked_at": string | null,"scopes": (string)[],"studio_id": string,"token_hash": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"last_used_at"?: string | null,"name": string,"revoked_at"?: string | null,"scopes"?: (string)[],"studio_id": string,"token_hash": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"last_used_at"?: string | null,"name"?: string,"revoked_at"?: string | null,"scopes"?: (string)[],"studio_id"?: string,"token_hash"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "mcp_tokens_studio_id_fkey"
+      columns: ["studio_id"]
+isOneToOne: false
+      referencedRelation: "studios"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"membership_flows": {
                   Row: {
                     "completed_at": string | null,"contact_id": string,"conversation_id": string | null,"created_at": string,"id": string,"link_sent_at": string | null,"opened_at": string | null,"plan_code": string | null,"status": string,"studio_id": string,"token": string,"updated_at": string
@@ -383,14 +403,14 @@ isOneToOne: false
                   ]
                 },"studios": {
                   Row: {
-                    "address_form": string,"assistant_enabled": boolean,"assistant_name": string,"booking_lead_minutes": number,"created_at": string,"followup_enabled": boolean,"id": string,"marketing_broadcasts_enabled": boolean,"name": string,"retention_days_closed_conversations": number | null,"slug": string | null,"timezone": string
+                    "address_form": string,"assistant_enabled": boolean,"assistant_name": string,"booking_lead_minutes": number,"created_at": string,"crm_provider": string,"followup_enabled": boolean,"id": string,"marketing_broadcasts_enabled": boolean,"name": string,"retention_days_closed_conversations": number | null,"slug": string | null,"timezone": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address_form"?: string,"assistant_enabled"?: boolean,"assistant_name"?: string,"booking_lead_minutes"?: number,"created_at"?: string,"followup_enabled"?: boolean,"id"?: string,"marketing_broadcasts_enabled"?: boolean,"name": string,"retention_days_closed_conversations"?: number | null,"slug"?: string | null,"timezone"?: string
+                    "address_form"?: string,"assistant_enabled"?: boolean,"assistant_name"?: string,"booking_lead_minutes"?: number,"created_at"?: string,"crm_provider"?: string,"followup_enabled"?: boolean,"id"?: string,"marketing_broadcasts_enabled"?: boolean,"name": string,"retention_days_closed_conversations"?: number | null,"slug"?: string | null,"timezone"?: string
                   }
                   Update: {
-                    "address_form"?: string,"assistant_enabled"?: boolean,"assistant_name"?: string,"booking_lead_minutes"?: number,"created_at"?: string,"followup_enabled"?: boolean,"id"?: string,"marketing_broadcasts_enabled"?: boolean,"name"?: string,"retention_days_closed_conversations"?: number | null,"slug"?: string | null,"timezone"?: string
+                    "address_form"?: string,"assistant_enabled"?: boolean,"assistant_name"?: string,"booking_lead_minutes"?: number,"created_at"?: string,"crm_provider"?: string,"followup_enabled"?: boolean,"id"?: string,"marketing_broadcasts_enabled"?: boolean,"name"?: string,"retention_days_closed_conversations"?: number | null,"slug"?: string | null,"timezone"?: string
                   }
                   Relationships: [
                     

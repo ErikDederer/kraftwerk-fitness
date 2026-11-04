@@ -61,6 +61,19 @@ Das Seed-Skript läuft nur gegen lokale Supabase-URLs (sonst ausdrücklich `SEED
 - Lokal mit Chatwoot: `scripts/dev-up.sh` (Chatwoot auf http://localhost:3100)
 - Healthcheck: `GET /api/health`; Scheduler: `POST /api/cron/tick` (nur mit `CRON_SECRET`)
 
+## MCP-Endpunkt (KI-Agenten)
+
+`POST /api/mcp` – Model Context Protocol (Streamable HTTP, zustandslos). Zugang pro Studio unter **Kanäle → KI-Agenten**
+(Token `tr_mcp_…`, nur lesen oder lesen + schreiben, jederzeit widerrufbar). Werkzeuge: `knowledge_get`,
+`crm_find_contacts`, `crm_get_contact`, `crm_list_visits`, `crm_available_slots`, `crm_book_appointment`,
+`consent_status`, `consent_record_opt_out`, `conversations_list`, `chatwoot_reply`, `chatwoot_label`,
+`chatwoot_handoff`, `budget_status`. Dieselben Werkzeugschichten nutzt die eigene Assistenz (`src/tools/`).
+
+```bash
+curl -s https://app.tresen.ai/api/mcp -H "Authorization: Bearer tr_mcp_…" -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```
+
 ## Skripte
 
 | Befehl | Zweck |
@@ -85,7 +98,7 @@ src/server/assistant/engine.ts
   2. Abmeldung deterministisch (channel_record_opt_out) – nie durch das Modell
   3. Zuständigkeit: nur Status „KI aktiv“ wird beantwortet
   4. Gesundheitsangaben → feste Antwort, nicht an das Modell
-  5. Modell (Mock oder OpenAI) ↔ Werkzeuge mit strikten Schemas (src/assistant/tools.ts)
+  5. Modell (Mock, Claude Haiku oder OpenAI) ↔ Werkzeuge mit strikten Schemas (src/tools/)
   6. Antwort nur, wenn ai_epoch unverändert (assistant_append_message)
 Team-Oberfläche → Nutzer-Client (RLS) + staff_*-Funktionen (prüfen Mitgliedschaft)
 ```

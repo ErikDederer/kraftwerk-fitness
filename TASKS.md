@@ -15,8 +15,8 @@ Status: ⏳ offen · 🚧 in Arbeit · ✅ in `dev` gemergt · ⛔ blockiert (si
 | – | `fix/next-security-upgrade` | Next.js 16.4.5 (kritische RCE-Advisories), transitive Sicherheitsupdates | ✅ | [#10](https://github.com/ErikDederer/kraftwerk-fitness/pull/10) |
 | 9 | `feat/rebrand-multitenancy` | Rebranding Tresen AI, Studio-Einstellungen, generische Seed-Daten, Studio-Wechsel | ✅ | [#11](https://github.com/ErikDederer/kraftwerk-fitness/pull/11) |
 | 10 | `chore/infrastructure` | docker-compose (Chatwoot CE, App, Caddy, Cron, Backup), lokales Setup | ✅ | [#12](https://github.com/ErikDederer/kraftwerk-fitness/pull/12) |
-| 11 | `feat/chatwoot-channels` | Chatwoot-Webhook → Engine → Antwort, Outbox, Übergabe ans Team, Studio ↔ Account | 🚧 | |
-| 12 | `feat/tool-layer-mcp` | Tool-Layer `src/tools`, MCP-Endpunkt `/api/mcp`, `CrmProvider` (Magicline-Stub, intern), Claude-Adapter | ⏳ | |
+| 11 | `feat/chatwoot-channels` | Chatwoot-Webhook → Engine → Antwort, Outbox, Übergabe ans Team, Studio ↔ Account | ✅ | [#13](https://github.com/ErikDederer/kraftwerk-fitness/pull/13) |
+| 12 | `feat/tool-layer-mcp` | Tool-Layer `src/tools`, MCP-Endpunkt `/api/mcp`, `CrmProvider` (Magicline-Stub, intern), Claude-Adapter | 🚧 | |
 | 13 | `feat/campaigns-budgets` | Tarife, Budgets, Vorlagen, Excel-Import, Reaktivierung, Scheduler | ⏳ | |
 | 14 | `feat/self-service-onboarding` | Registrierung, Studio anlegen, Kanäle verbinden, Wissen, Testchat, Stripe-Abos | ⏳ | |
 | 15 | `feat/dashboard-landing` | Kennzahlen, WhatsApp-Ersparnis, Demo-Modus, Landingpage | ⏳ | |

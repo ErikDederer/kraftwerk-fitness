@@ -40,13 +40,19 @@ export type ToolCall = { id: string; name: string; arguments: string };
 export type ModelMessage =
   | { role: "system"; content: string }
   | { role: "user"; content: string }
-  | { role: "assistant"; content: string; toolCalls?: ToolCall[] }
+  | {
+      role: "assistant";
+      content: string;
+      toolCalls?: ToolCall[];
+      /** Unveränderte Provider-Inhalte (z. B. Thinking-Blöcke), die beim nächsten Aufruf zurückgehen müssen */
+      raw?: unknown;
+    }
   | { role: "tool"; toolCallId: string; name: string; content: string };
 
 export type ModelUsage = { inputTokens: number; outputTokens: number };
 
 export type ModelResponse =
-  | { type: "tool_calls"; calls: ToolCall[]; usage?: ModelUsage }
+  | { type: "tool_calls"; calls: ToolCall[]; usage?: ModelUsage; raw?: unknown }
   | {
       type: "text";
       text: string;

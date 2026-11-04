@@ -5,7 +5,8 @@ import { z } from "zod";
 import { defaultClientFactory, findLinkByStudio } from "@/server/chatwoot/links";
 import { deliverOutbox } from "@/server/chatwoot/outbox";
 import { AuthorizationError, requireStaff, type StaffContext } from "@/server/auth/context";
-import { encryptSecret, newToken, parseEncryptionKey } from "@/server/crypto/secretbox";
+import { encryptSecret, newToken, parseEncryptionKey, sha256Hex } from "@/server/crypto/secretbox";
+import { MCP_TOKEN_PREFIX } from "@/server/mcp/auth";
 import { rateLimit } from "@/server/rate-limit";
 import { createServiceClient } from "@/server/supabase/clients";
 import type { ActionResult } from "./inbox";
@@ -120,5 +121,50 @@ export async function deliverPendingNow(): Promise<ActionResult<{ sent: number; 
     const r = await deliverOutbox(db, link, client);
     revalidatePath("/kanaele");
     return { ok: true, data: { sent: r.sent, failed: r.failed + r.actionsFailed } };
+  });
+}
+
+// ── MCP-Zugänge ──────────────────────────────────────────────────────────
+const mcpTokenSchema = z.object({ name: z.string().trim().min(1).max(60), write: z.boolean() });
+
+/** Erzeugt ein MCP-Token für das aktive Studio; das Token wird nur jetzt einmal angezeigt. */
+export async function createMcpToken(input: { name: string; write: boolean }): Promise<ActionResult<{ token: string }>> {
+  return admin(async (ctx) => {
+    const parsed = mcpTokenSchema.safeParse(input);
+    if (!parsed.success) return { ok: false, error: "Bitte einen Namen (max. 60 Zeichen) angeben." };
+    const db = createServiceClient();
+    const { count } = await db.from("mcp_tokens").select("id", { count: "exact", head: true }).eq("studio_id", ctx.studioId).is("revoked_at", null);
+    if ((count ?? 0) >= 10) return { ok: false, error: "Höchstens 10 aktive Zugänge je Studio." };
+    const t = newToken();
+    const token = `${MCP_TOKEN_PREFIX}${t.token}`;
+    const { error } = await db.from("mcp_tokens").insert({
+      studio_id: ctx.studioId,
+      name: parsed.data.name,
+      token_hash: sha256Hex(token),
+      scopes: parsed.data.write ? ["read", "write"] : ["read"],
+      created_by: ctx.userId,
+    });
+    if (error) return { ok: false, error: "Zugang konnte nicht angelegt werden." };
+    await db.from("audit_events").insert({ studio_id: ctx.studioId, actor_type: "staff", actor_user_id: ctx.userId, action: "mcp.token_created", details: { write: parsed.data.write } });
+    revalidatePath("/kanaele");
+    return { ok: true, data: { token } };
+  });
+}
+
+export async function revokeMcpToken(tokenId: string): Promise<ActionResult> {
+  return admin(async (ctx) => {
+    if (!z.uuid().safeParse(tokenId).success) return { ok: false, error: "Ungültiger Zugang." };
+    const db = createServiceClient();
+    const { data } = await db
+      .from("mcp_tokens")
+      .update({ revoked_at: new Date().toISOString() })
+      .eq("studio_id", ctx.studioId)
+      .eq("id", tokenId)
+      .is("revoked_at", null)
+      .select("id");
+    if (!data?.length) return { ok: false, error: "Zugang nicht gefunden." };
+    await db.from("audit_events").insert({ studio_id: ctx.studioId, actor_type: "staff", actor_user_id: ctx.userId, action: "mcp.token_revoked", entity_type: "mcp_token", entity_id: tokenId });
+    revalidatePath("/kanaele");
+    return { ok: true };
   });
 }

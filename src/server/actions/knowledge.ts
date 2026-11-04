@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { KNOWLEDGE_TOPICS } from "@/assistant/tools";
+import { KNOWLEDGE_TOPICS } from "@/tools/schemas";
 import { AuthorizationError, requireStaff } from "@/server/auth/context";
 import { rateLimit } from "@/server/rate-limit";
 import type { ActionResult } from "./inbox";
@@ -60,6 +60,7 @@ const profileSchema = z.object({
     .trim()
     .regex(/^\p{L}[\p{L} .'-]{0,39}$/u, "Name der Assistenz: 1–40 Buchstaben"),
   address_form: z.enum(["du", "sie"]),
+  crm_provider: z.enum(["internal", "magicline"]),
 });
 
 /** Studio-Profil (Name, Assistenz, Anrede) – nur Inhaber·in/Admin, zusätzlich RLS + Spaltenrechte. */

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { SERVICE_CODES, type ToolSpecForModel } from "./types";
+import { SERVICE_CODES, type ToolSpecForModel } from "@/assistant/types";
 
 /**
  * Werkzeuge der Assistenz. Alle Schemas sind strikt (keine zusätzlichen Felder).

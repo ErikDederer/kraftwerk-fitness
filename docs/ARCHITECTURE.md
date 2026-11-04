@@ -107,6 +107,9 @@ Marketing (Kampagnen/Reaktivierung). Das technische Tageslimit für Modellaufruf
   Einwilligungen/Abmeldungen, Budget.
 - Schreibende MCP-Werkzeuge, die Nachrichten auslösen, respektieren dieselben Regeln wie die Engine
   (Abmeldung, Einwilligung, Demo-Modus = kein echter Versand).
+- Umsetzung: `src/tools/schemas.ts` + `src/tools/conversation/` (Engine), `src/tools/studio/` (MCP),
+  `src/server/mcp/` (JSON-RPC, Token-Auth), Tabelle `mcp_tokens` (Hash, Scopes `read`/`write`, Widerruf).
+  Eigene schlanke MCP-Implementierung (initialize, ping, tools/list, tools/call), da zustandslos.
 
 ## 5. CRM-Adapter
 

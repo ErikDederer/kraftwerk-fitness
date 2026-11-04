@@ -13,11 +13,15 @@ export default async function WissenPage() {
   const canEdit = ctx.role === "owner" || ctx.role === "admin";
   const [{ data: items }, { data: studio }] = await Promise.all([
     ctx.db.from("knowledge_items").select("key, title, content, updated_at").eq("studio_id", ctx.studioId).order("sort"),
-    ctx.db.from("studios").select("name, assistant_name, address_form, assistant_enabled, followup_enabled, booking_lead_minutes").eq("id", ctx.studioId).single(),
+    ctx.db.from("studios").select("name, assistant_name, address_form, crm_provider, assistant_enabled, followup_enabled, booking_lead_minutes").eq("id", ctx.studioId).single(),
   ]);
   const a = ctx.config.assistant;
   const modelLabel =
-    a.provider === "openai" ? `OpenAI ${a.openaiModel} (serverseitig)` : "Deterministischer Demo-Modus (kein externes Sprachmodell)";
+    a.provider === "anthropic"
+      ? `Anthropic ${a.anthropicModel} (serverseitig)`
+      : a.provider === "openai"
+        ? `OpenAI ${a.openaiModel} (serverseitig)`
+        : "Deterministischer Demo-Modus (kein externes Sprachmodell)";
 
   return (
     <div className="space-y-6">
@@ -36,7 +40,7 @@ export default async function WissenPage() {
           <h2 className="text-sm font-semibold">Studio-Profil</h2>
           {studio && (
             <ProfileForm
-              initial={{ name: studio.name, assistant_name: studio.assistant_name, address_form: studio.address_form === "sie" ? "sie" : "du" }}
+              initial={{ name: studio.name, assistant_name: studio.assistant_name, address_form: studio.address_form === "sie" ? "sie" : "du", crm_provider: studio.crm_provider === "magicline" ? "magicline" : "internal" }}
               canEdit={canEdit}
             />
           )}

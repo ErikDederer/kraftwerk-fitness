@@ -1,6 +1,6 @@
 import { parseDateHint } from "@/domain/date-hints";
 import { isAffirmative, isGreetingOnly, isNegative, normalize, u, wantsHuman } from "@/domain/intents";
-import type { KNOWLEDGE_TOPICS } from "./tools";
+import type { KNOWLEDGE_TOPICS } from "@/tools/schemas";
 import type { ModelAdapter, ModelContext, ModelMessage, ModelResponse, ServiceCode, ToolCall } from "./types";
 
 /**

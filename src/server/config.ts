@@ -14,6 +14,9 @@ import { z } from "zod";
  */
 
 export const ALLOWED_OPENAI_MODELS = ["gpt-4o-mini", "gpt-4.1-mini"] as const;
+/** Standard für den Echtbetrieb: Claude Haiku (Anthropic) */
+export const ALLOWED_ANTHROPIC_MODELS = ["claude-haiku-5-5"] as const;
+export const DEFAULT_ANTHROPIC_MODEL = "claude-haiku-5-5";
 
 const booleanFlag = z
   .enum(["true", "false"])
@@ -32,7 +35,10 @@ const envSchema = z
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().min(20),
     SUPABASE_SECRET_KEY: z.string().min(20),
     DEMO_ALLOW_PRODUCTION: booleanFlag,
-    ASSISTANT_PROVIDER: z.enum(["mock", "openai"]).default("mock"),
+    ASSISTANT_PROVIDER: z.enum(["mock", "anthropic", "openai"]).default("mock"),
+    ANTHROPIC_API_KEY: z.string().optional(),
+    ANTHROPIC_MODEL: z.string().default(DEFAULT_ANTHROPIC_MODEL),
+    ANTHROPIC_PROCESSING_TERMS_CONFIRMED: booleanFlag,
     OPENAI_API_KEY: z.string().optional(),
     OPENAI_MODEL: z.string().optional(),
     OPENAI_PROCESSING_TERMS_CONFIRMED: booleanFlag,
@@ -50,8 +56,26 @@ const envSchema = z
       .optional(),
     CHATWOOT_BASE_URL: z.url().optional(),
     CHATWOOT_PUBLIC_URL: z.url().optional(),
+    MAGICLINE_API_BASE_URL: z.url().optional(),
+    MAGICLINE_API_KEY: z.string().optional(),
   })
   .superRefine((env, ctx) => {
+    if (env.ASSISTANT_PROVIDER === "anthropic") {
+      if (env.APP_MODE !== "connected") {
+        ctx.addIssue({ code: "custom", path: ["ASSISTANT_PROVIDER"], message: "Ein echtes Modell ist im Demo-Modus nicht erlaubt" });
+      }
+      if (!env.ANTHROPIC_API_KEY) ctx.addIssue({ code: "custom", path: ["ANTHROPIC_API_KEY"], message: "fehlt" });
+      if (!(ALLOWED_ANTHROPIC_MODELS as readonly string[]).includes(env.ANTHROPIC_MODEL)) {
+        ctx.addIssue({ code: "custom", path: ["ANTHROPIC_MODEL"], message: `erlaubt: ${ALLOWED_ANTHROPIC_MODELS.join(", ")}` });
+      }
+      if (!env.ANTHROPIC_PROCESSING_TERMS_CONFIRMED) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["ANTHROPIC_PROCESSING_TERMS_CONFIRMED"],
+          message: "Verarbeitungsbedingungen (DPA, Aufbewahrung) müssen bestätigt sein",
+        });
+      }
+    }
     if (env.ASSISTANT_PROVIDER === "openai") {
       if (env.APP_MODE !== "connected") {
         ctx.addIssue({
@@ -89,7 +113,9 @@ export type AppConfig = {
   baseUrl: string;
   supabase: { url: string; publishableKey: string; secretKey: string };
   assistant: {
-    provider: "mock" | "openai";
+    provider: "mock" | "anthropic" | "openai";
+    anthropicApiKey?: string;
+    anthropicModel?: string;
     openaiApiKey?: string;
     openaiModel?: string;
     maxToolCalls: number;
@@ -101,6 +127,7 @@ export type AppConfig = {
   cronSecret?: string;
   /** Schlüssel für gespeicherte Zugangsdaten (AES-256-GCM); ohne Wert keine Kanalanbindung */
   encryptionKey?: string;
+  magicline?: { baseUrl?: string; apiKey?: string };
   chatwoot: {
     /** Interne Basis-URL für API-Aufrufe (z. B. http://chatwoot-rails:3000) */
     baseUrl?: string;
@@ -154,6 +181,8 @@ export function parseConfig(
       },
       assistant: {
         provider: env.ASSISTANT_PROVIDER,
+        anthropicApiKey: env.ANTHROPIC_API_KEY,
+        anthropicModel: env.ANTHROPIC_MODEL,
         openaiApiKey: env.OPENAI_API_KEY,
         openaiModel: env.OPENAI_MODEL,
         maxToolCalls: env.ASSISTANT_MAX_TOOL_CALLS,
@@ -163,6 +192,7 @@ export function parseConfig(
       },
       cronSecret: env.CRON_SECRET,
       encryptionKey: env.APP_ENCRYPTION_KEY,
+      magicline: { baseUrl: env.MAGICLINE_API_BASE_URL, apiKey: env.MAGICLINE_API_KEY },
       chatwoot: {
         baseUrl: env.CHATWOOT_BASE_URL?.replace(/\/$/, ""),
         publicUrl: (env.CHATWOOT_PUBLIC_URL ?? env.CHATWOOT_BASE_URL)?.replace(/\/$/, ""),

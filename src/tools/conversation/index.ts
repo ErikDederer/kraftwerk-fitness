@@ -1,12 +1,12 @@
 import "server-only";
 import type { ToolExecutor, ToolOutcome } from "@/assistant/runner";
-import type { ToolArgs, ToolName } from "@/assistant/tools";
+import type { ToolArgs, ToolName } from "@/tools/schemas";
 import type { AssistantState, Awaiting } from "@/assistant/types";
 import type { CustomerTexts, StudioVoice } from "@/domain/voice";
 import type { AppConfig } from "@/server/config";
 import type { Db } from "@/server/supabase/clients";
-import { bookingHandlers } from "./booking-tools";
-import { membershipHandlers } from "./membership-tools";
+import { bookingHandlers } from "./booking";
+import { membershipHandlers } from "./membership";
 
 /**
  * Vertrauenswürdiger Kontext eines Assistenzlaufs. studioId, conversationId und contactId
