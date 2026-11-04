@@ -4,8 +4,8 @@ import { TIME_OF_DAY_WINDOWS } from "@/domain/date-hints";
 import { isAffirmative } from "@/domain/intents";
 import { computeSlots, pickSuggestions } from "@/domain/slots";
 import { addDaysYmd, berlinToUtc, berlinYmd, formatSlotLong } from "@/lib/time";
-import { createSupabaseSchedulingProvider } from "@/server/scheduling/provider";
-import type { HandlerMap } from "./tool-executors";
+import { getCrmProvider } from "@/server/crm";
+import type { HandlerMap } from ".";
 
 const MAX_RANGE_DAYS = 14;
 const OFFER_TTL_MS = 2 * 60 * 60 * 1000;
@@ -18,7 +18,7 @@ export const bookingHandlers: HandlerMap = {
     if (from > addDaysYmd(today, 90)) return { result: { error: "Datum zu weit in der Zukunft" } };
     if (to > addDaysYmd(from, MAX_RANGE_DAYS)) to = addDaysYmd(from, MAX_RANGE_DAYS);
 
-    const scheduling = createSupabaseSchedulingProvider(ctx.db);
+    const scheduling = (await getCrmProvider(ctx.db, ctx.config, ctx.studioId)).scheduling;
     const [service, trainers, leadMinutes] = await Promise.all([
       scheduling.getService(ctx.studioId, args.service),
       scheduling.getTrainers(ctx.studioId),
@@ -101,7 +101,7 @@ export const bookingHandlers: HandlerMap = {
     const offer = validOffer(ctx.state.offers, ctx.state.offersCreatedAt, ctx.now, slot_id);
     if (!offer) return { result: { status: "invalid", error: "Vorschlag abgelaufen – bitte neue Termine suchen" } };
 
-    const { status } = await createSupabaseSchedulingProvider(ctx.db).book({
+    const { status } = await (await getCrmProvider(ctx.db, ctx.config, ctx.studioId)).scheduling.book({
       studioId: ctx.studioId,
       contactId: ctx.contactId,
       conversationId: ctx.conversationId,

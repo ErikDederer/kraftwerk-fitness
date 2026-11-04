@@ -16,3 +16,40 @@ test("Kanäle: Studio mit der Team-Inbox verbinden und Webhook-URL einmalig sehe
   await expect(page.getByRole("button", { name: "Webhook-URL neu erzeugen" })).toBeVisible();
   await expect(page.getByText("aktiv", { exact: true })).toBeVisible();
 });
+
+test("MCP: Zugang erzeugen und Werkzeuge über /api/mcp abrufen", async ({ page, request }) => {
+  await page.goto("/kanaele");
+  await page.getByLabel("Name des Zugangs").fill("E2E-Agent");
+  await page.getByRole("button", { name: "Zugang erzeugen" }).click();
+  const code = page.locator("code", { hasText: "tr_mcp_" });
+  await expect(code).toBeVisible();
+  const token = (await code.textContent())!.trim();
+
+  const unauth = await request.post("/api/mcp", { data: { jsonrpc: "2.0", id: 1, method: "tools/list" } });
+  expect(unauth.status()).toBe(401);
+
+  const headers = { Authorization: `Bearer ${token}`, Accept: "application/json, text/event-stream" };
+  const init = await request.post("/api/mcp", {
+    headers,
+    data: { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "e2e", version: "1" } } },
+  });
+  expect((await init.json()).result.serverInfo.name).toBe("tresen-ai");
+  const notif = await request.post("/api/mcp", { headers, data: { jsonrpc: "2.0", method: "notifications/initialized" } });
+  expect(notif.status()).toBe(202);
+
+  const list = await (await request.post("/api/mcp", { headers, data: { jsonrpc: "2.0", id: 2, method: "tools/list" } })).json();
+  const names = list.result.tools.map((t: { name: string }) => t.name);
+  expect(names).toContain("knowledge_get");
+  expect(names).not.toContain("chatwoot_reply");
+
+  const call = await (
+    await request.post("/api/mcp", { headers, data: { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "knowledge_get", arguments: { topic: "opening_hours" } } } })
+  ).json();
+  expect(call.result.isError).toBe(false);
+  expect(call.result.structuredContent.studio.name).toBe("Demo-Studio Nord");
+
+  await page.getByRole("button", { name: "Widerrufen" }).first().click();
+  await expect(page.getByText("widerrufen", { exact: true }).first()).toBeVisible();
+  const after = await request.post("/api/mcp", { headers, data: { jsonrpc: "2.0", id: 4, method: "tools/list" } });
+  expect(after.status()).toBe(401);
+});

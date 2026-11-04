@@ -16,7 +16,9 @@ Stand der geprüften Quellen: 13.10.2026 (siehe Abschnitt 13).
 | Entwickler/Betreiber der Anwendung (falls extern) | Auftragsverarbeiter (Art. 28) | AVV mit dem Studio erforderlich **[Studio]** |
 | Supabase (Datenbank, Auth) | Unterauftragsverarbeiter | DPA + Subprocessor-Liste prüfen **[Anbieter]** |
 | Hosting der Next.js-App (z. B. Vercel o. Ä.) | Unterauftragsverarbeiter | Region EU wählen, DPA **[Anbieter]** |
-| OpenAI (nur falls aktiviert) | Unterauftragsverarbeiter | DPA, Datenresidenz, Aufbewahrung prüfen **[Anbieter]** |
+| Anthropic (Claude Haiku, Standard – nur falls aktiviert) | Unterauftragsverarbeiter | DPA, Region, Aufbewahrung (30-Tage-Standard) prüfen **[Anbieter]** |
+| OpenAI (Alternative – nur falls aktiviert) | Unterauftragsverarbeiter | DPA, Datenresidenz, Aufbewahrung prüfen **[Anbieter]** |
+| Chatwoot CE (selbst betrieben, Hetzner DE) | Teil unserer Verarbeitung | keine Weitergabe an Dritte; Backups verschlüsselt ablegen **[Betrieb]** |
 | Meta (WhatsApp Business Platform, künftig) | je nach Konstellation Auftragsverarbeiter für Nachrichteninhalte; eigene Verantwortlichkeit für bestimmte Metadaten möglich | WhatsApp Business-/Cloud-API-Bedingungen prüfen **[Anbieter]** |
 | Anmeldeanbieter für Mitgliedschaftsverträge (künftig) | eigener Verantwortlicher oder Auftragsverarbeiter – abhängig vom Vertrag | Vertragsabschluss erfolgt **dort**, nicht in dieser App |
 
@@ -28,7 +30,7 @@ Kund·in ──WhatsApp──▶ Meta (künftig) ──Webhook (signiert)──�
                                                          ├─▶ Supabase Postgres (EU-Region): Kontakte, Nachrichten,
                                                          │    Termine, Einwilligungen, Audit (ohne Inhalte)
                                                          │
-                                                         └─▶ (optional) OpenAI API: nur letzte Nachrichten DIESES
+                                                         └─▶ (optional) Anthropic- oder OpenAI-API: nur letzte Nachrichten DIESES
                                                               Gesprächs + Systemregeln + Werkzeugergebnisse
                                                               (keine Telefonnummer, kein Name, keine anderen Kontakte;
                                                               mögliche Gesundheitsangaben werden NICHT übertragen)
@@ -69,7 +71,7 @@ Nicht erhoben: Geburtsdatum, Adresse, Zahlungsdaten, Gesundheitsdaten. **[App]**
 ## 5. Transparenz und KI-Hinweis
 
 - **EU AI Act, Art. 50 Abs. 1:** Anbieter von KI-Systemen, die direkt mit natürlichen Personen interagieren, müssen dafür sorgen, dass die Personen informiert werden, dass sie mit einem KI-System interagieren (sofern nicht offensichtlich). Art. 50 gilt seit **2. August 2026**; nach den ausgewerteten Quellen wurde Art. 50 Abs. 1 durch das „Digital Omnibus“-Paket nicht verschoben (bitte Status im Amtsblatt prüfen). **[App]** Die erste Antwort jedes Gesprächs beginnt deterministisch mit „Hallo, ich bin <Name der Assistenz>, die digitale Assistenz (KI) von <Studio> …“; die Erinnerung nennt ebenfalls „(KI)“.
-- **Datenschutzhinweise (Art. 13/14 DSGVO):** Das Studio muss Hinweise bereitstellen (z. B. Link im WhatsApp-Profil/auf der Website und in der ersten Nachricht): Verantwortlicher, Zwecke, Rechtsgrundlagen, Empfänger (Supabase, Hosting, ggf. OpenAI, Meta), Drittlandübermittlungen, Speicherdauer, Betroffenenrechte, Widerspruchsrecht, KI-Einsatz. **[Studio]**
+- **Datenschutzhinweise (Art. 13/14 DSGVO):** Das Studio muss Hinweise bereitstellen (z. B. Link im WhatsApp-Profil/auf der Website und in der ersten Nachricht): Verantwortlicher, Zwecke, Rechtsgrundlagen, Empfänger (Supabase, Hosting, ggf. Anthropic/OpenAI, Meta), Drittlandübermittlungen, Speicherdauer, Betroffenenrechte, Widerspruchsrecht, KI-Einsatz. **[Studio]**
 - **DDG/TDDDG:** Die Team-Oberfläche setzt nur technisch notwendige Session-Cookies (Anmeldung). Nach § 25 Abs. 2 Nr. 2 TDDDG ist dafür keine Einwilligung erforderlich. Keine Tracker, keine Werbeanalyse, Schriften werden selbst ausgeliefert. **[App]** Eine öffentliche Website/Anmeldeseite braucht ein Impressum nach § 5 DDG. **[Studio]**
 
 ## 6. Einwilligungen, Widersprüche, Abmeldungen **[App]**

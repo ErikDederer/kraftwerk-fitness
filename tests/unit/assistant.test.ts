@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createMockModel } from "@/assistant/mock-model";
 import { sanitizeAssistantText } from "@/assistant/output-filter";
-import { parseToolArgs } from "@/assistant/tools";
+import { parseToolArgs } from "@/tools/schemas";
 import type { ModelContext } from "@/assistant/types";
 
 const ctx = (over: Partial<ModelContext> = {}): ModelContext => ({

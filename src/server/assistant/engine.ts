@@ -9,8 +9,9 @@ import { berlinToUtc, berlinYmd, formatBerlin } from "@/lib/time";
 import type { AppConfig } from "@/server/config";
 import type { Db } from "@/server/supabase/clients";
 import { parseAssistantState } from "./state";
+import { createAnthropicModel } from "./anthropic-model";
 import { createOpenAiModel } from "./openai-model";
-import { availableTools, createToolExecutor, type ToolContext } from "./tool-executors";
+import { availableTools, createToolExecutor, type ToolContext } from "@/tools/conversation";
 import { customerTexts, disclosure, voiceFromStudio } from "@/domain/voice";
 
 export type EngineDeps = {
@@ -45,6 +46,10 @@ export type EngineOutcome =
 export const FOLLOWUP_DELAY_MS = 24 * 60 * 60 * 1000;
 export function getModelAdapter(config: AppConfig): ModelAdapter {
   const a = config.assistant;
+  if (a.provider === "anthropic") {
+    if (!a.anthropicApiKey || !a.anthropicModel) throw new Error("Anthropic ist nicht vollständig konfiguriert");
+    return createAnthropicModel({ apiKey: a.anthropicApiKey, model: a.anthropicModel, timeoutMs: a.timeoutMs });
+  }
   if (a.provider === "openai") {
     // Die Konfigurationsprüfung stellt sicher: Connected-Modus, bestätigtes Modell, geprüfte Bedingungen
     if (!a.openaiApiKey || !a.openaiModel) throw new Error("OpenAI ist nicht vollständig konfiguriert");

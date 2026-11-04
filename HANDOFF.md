@@ -37,13 +37,15 @@ Format je Eintrag: **Was** · **Wo** · **Env-Variablen danach** · **Abhängige
 ### H5 Anthropic (Claude Haiku)
 - **Was:** Organisation anlegen, Zahlungsmittel, API-Key erzeugen, Datenverarbeitungsbedingungen (DPA) prüfen/akzeptieren.
 - **Wo:** console.anthropic.com
-- **Env:** `ASSISTANT_PROVIDER=anthropic`, `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `ANTHROPIC_PROCESSING_TERMS_CONFIRMED=true`
+- **Env:** `ASSISTANT_PROVIDER=anthropic`, `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL=claude-haiku-5-5` (Standard), `ANTHROPIC_PROCESSING_TERMS_CONFIRMED=true` – erst nach geprüfter DPA setzen; ohne diese Werte bleibt der deterministische Mock aktiv
+- **Danach testen:** Testchat im Demo-Studio mit `APP_MODE=connected` (Staging), Kosten in „Übersicht“ prüfen
 - **Abhängig:** 12 (echtes Modell statt Mock)
 
 ### H6 Magicline-API
 - **Was:** Partner-/API-Zugang bei Magicline beantragen (je Studio Freigabe durch das Studio), Base-URL und API-Key erhalten, Testmandant.
 - **Wo:** Magicline Partner-Programm / Open API
-- **Env:** `MAGICLINE_API_BASE_URL`, `MAGICLINE_API_KEY` (bzw. pro Studio in den Einstellungen)
+- **Env:** `MAGICLINE_API_BASE_URL`, `MAGICLINE_API_KEY` (später pro Studio verschlüsselt)
+- **Code:** `src/server/crm/magicline.ts` ist ein Stub (Demo: fiktive Daten, Connected: klare Fehlermeldung). Mit API-Doku die Methoden `findContacts`, `getContact`, `listVisits` und `scheduling` gegen die echte API implementieren; Tests in `tests/db/mcp.test.ts` erweitern
 - **Abhängig:** 12 (Adapter ersetzt Stub)
 
 ### H7 Stripe

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AlertTriangle, CheckCircle2, Plug } from "lucide-react";
 import { ChatwootLinkForm } from "@/components/channels/chatwoot-link-form";
+import { McpTokens } from "@/components/channels/mcp-tokens";
 import { PageHeader } from "@/components/page-header";
 import { requireStaffPage } from "@/server/auth/context";
 import { formatBerlin } from "@/lib/time";
@@ -19,7 +20,7 @@ export default async function KanaelePage() {
     );
   }
 
-  const [{ data: link }, { count: pending }, { count: failed }] = await Promise.all([
+  const [{ data: link }, { count: pending }, { count: failed }, { data: tokens }] = await Promise.all([
     ctx.db
       .from("chatwoot_links")
       .select("account_id, handoff_team_id, handoff_label, status, last_event_at, updated_at")
@@ -27,6 +28,12 @@ export default async function KanaelePage() {
       .maybeSingle(),
     ctx.db.from("messages").select("id", { count: "exact", head: true }).eq("studio_id", ctx.studioId).in("delivery_status", ["pending", "sending"]),
     ctx.db.from("messages").select("id", { count: "exact", head: true }).eq("studio_id", ctx.studioId).eq("delivery_status", "failed"),
+    ctx.db
+      .from("mcp_tokens")
+      .select("id, name, scopes, created_at, last_used_at, revoked_at")
+      .eq("studio_id", ctx.studioId)
+      .order("created_at", { ascending: false })
+      .limit(20),
   ]);
 
   const c = ctx.config;
@@ -100,6 +107,21 @@ export default async function KanaelePage() {
           </p>
         </aside>
       </div>
+
+      <section className="rounded-xl border bg-card p-4">
+        <h2 className="mb-3 font-semibold">KI-Agenten (MCP-Zugänge)</h2>
+        <McpTokens
+          endpoint={`${c.baseUrl}/api/mcp`}
+          tokens={(tokens ?? []).map((t) => ({
+            id: t.id,
+            name: t.name,
+            scopes: t.scopes,
+            createdAt: t.created_at,
+            lastUsed: t.last_used_at ? formatBerlin(new Date(t.last_used_at), "dd.MM.yyyy, HH:mm") : null,
+            revoked: Boolean(t.revoked_at),
+          }))}
+        />
+      </section>
     </div>
   );
 }

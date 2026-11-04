@@ -1,4 +1,4 @@
-import { parseToolArgs, toolSpecsForModel, type ToolName } from "./tools";
+import { parseToolArgs, toolSpecsForModel, type ToolName } from "@/tools/schemas";
 import type { Awaiting, ModelAdapter, ModelContext, ModelMessage, ModelUsage, ServiceCode } from "./types";
 
 /** Ergebnis eines Werkzeugaufrufs (serverseitig ausgeführt). */
@@ -89,7 +89,7 @@ export async function runAssistant(opts: {
         };
       }
 
-      messages.push({ role: "assistant", content: "", toolCalls: response.calls });
+      messages.push({ role: "assistant", content: "", toolCalls: response.calls, raw: response.raw });
       for (const call of response.calls) {
         if (toolCalls.length >= limits.maxToolCalls) {
           return { kind: "failed", reason: "tool_limit", toolCalls, usage };
