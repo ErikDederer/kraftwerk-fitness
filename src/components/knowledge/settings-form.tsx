@@ -65,10 +65,9 @@ export function SettingsForm({ initial, canEdit }: { initial: Settings; canEdit:
           onCheckedChange={(v) => save({ ...s, followup_enabled: v })}
         />
       </Row>
-      <Row id="marketing" label="Massenversand / Werbung" hint="In Version 1 fest deaktiviert (keine Rundschreiben, Geburtstagsgrüße oder Bewertungsanfragen).">
+      <Row id="marketing" label="Werbung & Reaktivierung" hint="Nur über „Kampagnen“: mit Einwilligung, freigegebener Vorlage, max. 1 Nachricht pro Person und Quartal. Die Assistenz sendet nie von sich aus Werbung.">
         <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Lock className="size-3.5" aria-hidden /> aus
-          <Switch id="marketing" checked={false} disabled aria-describedby="marketing-hint" />
+          <Lock className="size-3.5" aria-hidden /> geregelt
         </span>
       </Row>
       <Row id="lead" label="Mindestvorlauf für Buchungen (Minuten)" hint="Termine können frühestens so viele Minuten im Voraus gebucht werden.">

@@ -49,6 +49,8 @@ const envSchema = z
     COST_MODEL_EUR_PER_1K_TOKENS: optionalNumber,
     COST_WHATSAPP_EUR_PER_CONVERSATION: optionalNumber,
     COST_OTHER_EUR_PER_MONTH: optionalNumber,
+    // Meta-Preis je Marketing-Vorlage (Deutschland, Näherungswert – bei Preisänderungen anpassen)
+    COST_WHATSAPP_TEMPLATE_EUR: z.coerce.number().nonnegative().default(0.11),
     CRON_SECRET: z.string().min(32, { error: "mindestens 32 Zeichen" }).optional(),
     APP_ENCRYPTION_KEY: z
       .string()
@@ -135,6 +137,7 @@ export type AppConfig = {
     publicUrl?: string;
   };
   costs: {
+    whatsappTemplateEur?: number;
     modelEurPer1kTokens?: number;
     whatsappEurPerConversation?: number;
     otherEurPerMonth?: number;
@@ -198,6 +201,7 @@ export function parseConfig(
         publicUrl: (env.CHATWOOT_PUBLIC_URL ?? env.CHATWOOT_BASE_URL)?.replace(/\/$/, ""),
       },
       costs: {
+        whatsappTemplateEur: env.COST_WHATSAPP_TEMPLATE_EUR,
         modelEurPer1kTokens: env.COST_MODEL_EUR_PER_1K_TOKENS,
         whatsappEurPerConversation: env.COST_WHATSAPP_EUR_PER_CONVERSATION,
         otherEurPerMonth: env.COST_OTHER_EUR_PER_MONTH,

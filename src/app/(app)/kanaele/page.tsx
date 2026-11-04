@@ -23,7 +23,7 @@ export default async function KanaelePage() {
   const [{ data: link }, { count: pending }, { count: failed }, { data: tokens }] = await Promise.all([
     ctx.db
       .from("chatwoot_links")
-      .select("account_id, handoff_team_id, handoff_label, status, last_event_at, updated_at")
+      .select("account_id, handoff_team_id, handoff_label, whatsapp_inbox_id, status, last_event_at, updated_at")
       .eq("studio_id", ctx.studioId)
       .maybeSingle(),
     ctx.db.from("messages").select("id", { count: "exact", head: true }).eq("studio_id", ctx.studioId).in("delivery_status", ["pending", "sending"]),
@@ -76,6 +76,7 @@ export default async function KanaelePage() {
                     accountId: String(link.account_id),
                     handoffTeamId: link.handoff_team_id ? String(link.handoff_team_id) : "",
                     handoffLabel: link.handoff_label,
+                    whatsappInboxId: link.whatsapp_inbox_id ? String(link.whatsapp_inbox_id) : "",
                     status: link.status === "disabled" ? "disabled" : "active",
                   }
                 : null

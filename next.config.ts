@@ -23,6 +23,10 @@ const nextConfig: NextConfig = {
   cacheComponents: false,
   // Eigenständiges Server-Bundle für das Docker-Image (deploy/Dockerfile)
   output: "standalone",
+  experimental: {
+    // Kontakt-Import (Excel/CSV bis 2 MB) läuft über eine Server-Aktion
+    serverActions: { bodySizeLimit: "3mb" },
+  },
   poweredByHeader: false,
   devIndicators: false,
   turbopack: {

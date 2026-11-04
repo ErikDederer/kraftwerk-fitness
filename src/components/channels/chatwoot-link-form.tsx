@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { deliverPendingNow, rotateWebhookToken, saveChatwootLink, setChatwootLinkStatus } from "@/server/actions/channels";
 
-type Initial = { accountId: string; handoffTeamId: string; handoffLabel: string; status: "active" | "disabled" } | null;
+type Initial = { accountId: string; handoffTeamId: string; handoffLabel: string; whatsappInboxId: string; status: "active" | "disabled" } | null;
 
 function Field({ id, label, hint, children }: { id: string; label: string; hint?: string; children: React.ReactNode }) {
   return (
@@ -42,6 +42,8 @@ export function ChatwootLinkForm({ initial, webhookBase }: { initial: Initial; w
               handoffLabel: String(f.get("handoffLabel") ?? ""),
               botToken: String(f.get("botToken") ?? "") || undefined,
               webhookSecret: String(f.get("webhookSecret") ?? "") || undefined,
+              whatsappInboxId: String(f.get("whatsappInboxId") ?? ""),
+              apiToken: String(f.get("apiToken") ?? "") || undefined,
             });
             if (!r.ok) return void toast.error(r.error);
             toast.success("Verbindung gespeichert.");
@@ -71,6 +73,16 @@ export function ChatwootLinkForm({ initial, webhookBase }: { initial: Initial; w
           hint="Wenn gesetzt, werden nur signierte Webhooks angenommen (X-Chatwoot-Signature)."
         >
           <Input id="webhookSecret" name="webhookSecret" type="password" autoComplete="off" />
+        </Field>
+        <Field id="whatsappInboxId" label="WhatsApp-Inbox-ID (für Kampagnen)" hint="Inbox, über die Vorlagen versendet werden.">
+          <Input id="whatsappInboxId" name="whatsappInboxId" inputMode="numeric" defaultValue={initial?.whatsappInboxId} />
+        </Field>
+        <Field
+          id="apiToken"
+          label={initial ? "Neuer API-Token für Kampagnen (leer = unverändert)" : "API-Token für Kampagnen (optional)"}
+          hint="Zugriffstoken eines Inbox-Nutzers (Profil → Zugriffstoken); nötig, um neue Gespräche mit Vorlagen zu beginnen."
+        >
+          <Input id="apiToken" name="apiToken" type="password" autoComplete="off" />
         </Field>
         <div className="flex items-end">
           <Button type="submit" disabled={pending}>

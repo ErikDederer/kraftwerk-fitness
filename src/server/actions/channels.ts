@@ -37,6 +37,8 @@ const linkSchema = z.object({
   handoffLabel: z.string().trim().regex(/^[a-z0-9_-]{1,40}$/, { error: "Label: Kleinbuchstaben, Ziffern, - oder _" }),
   botToken: z.string().trim().max(200).optional(),
   webhookSecret: z.string().trim().max(200).optional(),
+  whatsappInboxId: optionalId.optional(),
+  apiToken: z.string().trim().max(200).optional(),
 });
 
 export type LinkInput = z.input<typeof linkSchema>;
@@ -48,7 +50,7 @@ export async function saveChatwootLink(input: LinkInput): Promise<ActionResult<{
     if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Ungültige Angaben." };
     const v = parsed.data;
     const key = parseEncryptionKey(ctx.config.encryptionKey);
-    if ((v.botToken || v.webhookSecret) && !key) {
+    if ((v.botToken || v.webhookSecret || v.apiToken) && !key) {
       return { ok: false, error: "APP_ENCRYPTION_KEY fehlt – Zugangsdaten können nicht sicher gespeichert werden." };
     }
 
@@ -57,7 +59,14 @@ export async function saveChatwootLink(input: LinkInput): Promise<ActionResult<{
     const secrets: Record<string, string> = {};
     if (v.botToken && key) secrets.bot_token_ciphertext = encryptSecret(v.botToken, key);
     if (v.webhookSecret && key) secrets.webhook_secret_ciphertext = encryptSecret(v.webhookSecret, key);
-    const base = { account_id: v.accountId, handoff_team_id: v.handoffTeamId, handoff_label: v.handoffLabel, ...secrets };
+    if (v.apiToken && key) secrets.api_token_ciphertext = encryptSecret(v.apiToken, key);
+    const base = {
+      account_id: v.accountId,
+      handoff_team_id: v.handoffTeamId,
+      handoff_label: v.handoffLabel,
+      whatsapp_inbox_id: v.whatsappInboxId ?? null,
+      ...secrets,
+    };
 
     let webhookToken: string | undefined;
     if (existing) {

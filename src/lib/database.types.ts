@@ -87,16 +87,108 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"chatwoot_links": {
+                },"billing_accounts": {
                   Row: {
-                    "account_id": number,"agent_bot_id": number | null,"bot_token_ciphertext": string | null,"created_at": string,"handoff_label": string,"handoff_team_id": number | null,"last_event_at": string | null,"status": string,"studio_id": string,"updated_at": string,"webhook_secret_ciphertext": string | null,"webhook_token_hash": string
+                    "created_at": string,"id": string,"name": string,"owner_user_id": string | null,"stripe_customer_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "account_id": number,"agent_bot_id"?: number | null,"bot_token_ciphertext"?: string | null,"created_at"?: string,"handoff_label"?: string,"handoff_team_id"?: number | null,"last_event_at"?: string | null,"status"?: string,"studio_id": string,"updated_at"?: string,"webhook_secret_ciphertext"?: string | null,"webhook_token_hash": string
+                    "created_at"?: string,"id"?: string,"name": string,"owner_user_id"?: string | null,"stripe_customer_id"?: string | null
                   }
                   Update: {
-                    "account_id"?: number,"agent_bot_id"?: number | null,"bot_token_ciphertext"?: string | null,"created_at"?: string,"handoff_label"?: string,"handoff_team_id"?: number | null,"last_event_at"?: string | null,"status"?: string,"studio_id"?: string,"updated_at"?: string,"webhook_secret_ciphertext"?: string | null,"webhook_token_hash"?: string
+                    "created_at"?: string,"id"?: string,"name"?: string,"owner_user_id"?: string | null,"stripe_customer_id"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"budget_alerts": {
+                  Row: {
+                    "acknowledged_at": string | null,"budget_eur": number,"created_at": string,"id": string,"period_start": string,"spent_eur": number,"studio_id": string,"threshold_percent": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "acknowledged_at"?: string | null,"budget_eur": number,"created_at"?: string,"id"?: string,"period_start": string,"spent_eur": number,"studio_id": string,"threshold_percent": number
+                  }
+                  Update: {
+                    "acknowledged_at"?: string | null,"budget_eur"?: number,"created_at"?: string,"id"?: string,"period_start"?: string,"spent_eur"?: number,"studio_id"?: string,"threshold_percent"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "budget_alerts_studio_id_fkey"
+      columns: ["studio_id"]
+isOneToOne: false
+      referencedRelation: "studios"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"campaign_recipients": {
+                  Row: {
+                    "campaign_id": string,"contact_id": string,"created_at": string,"id": string,"sent_at": string | null,"skip_reason": string | null,"status": string,"studio_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "campaign_id": string,"contact_id": string,"created_at"?: string,"id"?: string,"sent_at"?: string | null,"skip_reason"?: string | null,"status"?: string,"studio_id": string
+                  }
+                  Update: {
+                    "campaign_id"?: string,"contact_id"?: string,"created_at"?: string,"id"?: string,"sent_at"?: string | null,"skip_reason"?: string | null,"status"?: string,"studio_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "campaign_recipients_studio_id_campaign_id_fkey"
+      columns: ["studio_id","campaign_id"]
+isOneToOne: false
+      referencedRelation: "campaigns"
+      referencedColumns: ["studio_id","id"]
+    },{
+      foreignKeyName: "campaign_recipients_studio_id_contact_id_fkey"
+      columns: ["studio_id","contact_id"]
+isOneToOne: false
+      referencedRelation: "contacts"
+      referencedColumns: ["studio_id","id"]
+    },{
+      foreignKeyName: "campaign_recipients_studio_id_fkey"
+      columns: ["studio_id"]
+isOneToOne: false
+      referencedRelation: "studios"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"campaigns": {
+                  Row: {
+                    "batch_size": number,"completed_at": string | null,"created_at": string,"created_by": string | null,"id": string,"inactive_days": number | null,"kind": string,"name": string,"started_at": string | null,"status": string,"studio_id": string,"template_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "batch_size"?: number,"completed_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"inactive_days"?: number | null,"kind": string,"name": string,"started_at"?: string | null,"status"?: string,"studio_id": string,"template_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "batch_size"?: number,"completed_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"inactive_days"?: number | null,"kind"?: string,"name"?: string,"started_at"?: string | null,"status"?: string,"studio_id"?: string,"template_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "campaigns_studio_id_fkey"
+      columns: ["studio_id"]
+isOneToOne: false
+      referencedRelation: "studios"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "campaigns_studio_id_template_id_fkey"
+      columns: ["studio_id","template_id"]
+isOneToOne: false
+      referencedRelation: "message_templates"
+      referencedColumns: ["studio_id","id"]
+    }
+                  ]
+                },"chatwoot_links": {
+                  Row: {
+                    "account_id": number,"agent_bot_id": number | null,"api_token_ciphertext": string | null,"bot_token_ciphertext": string | null,"created_at": string,"handoff_label": string,"handoff_team_id": number | null,"last_event_at": string | null,"status": string,"studio_id": string,"updated_at": string,"webhook_secret_ciphertext": string | null,"webhook_token_hash": string,"whatsapp_inbox_id": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_id": number,"agent_bot_id"?: number | null,"api_token_ciphertext"?: string | null,"bot_token_ciphertext"?: string | null,"created_at"?: string,"handoff_label"?: string,"handoff_team_id"?: number | null,"last_event_at"?: string | null,"status"?: string,"studio_id": string,"updated_at"?: string,"webhook_secret_ciphertext"?: string | null,"webhook_token_hash": string,"whatsapp_inbox_id"?: number | null
+                  }
+                  Update: {
+                    "account_id"?: number,"agent_bot_id"?: number | null,"api_token_ciphertext"?: string | null,"bot_token_ciphertext"?: string | null,"created_at"?: string,"handoff_label"?: string,"handoff_team_id"?: number | null,"last_event_at"?: string | null,"status"?: string,"studio_id"?: string,"updated_at"?: string,"webhook_secret_ciphertext"?: string | null,"webhook_token_hash"?: string,"whatsapp_inbox_id"?: number | null
                   }
                   Relationships: [
                     {
@@ -109,14 +201,14 @@ isOneToOne: true
                   ]
                 },"communication_permissions": {
                   Row: {
-                    "contact_id": string,"evidence_message_id": string | null,"id": string,"kind": string,"source": string,"status": string,"studio_id": string,"updated_at": string,"updated_by": string | null
+                    "consent_at": string | null,"consent_note": string | null,"contact_id": string,"evidence_message_id": string | null,"id": string,"kind": string,"source": string,"status": string,"studio_id": string,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "contact_id": string,"evidence_message_id"?: string | null,"id"?: string,"kind": string,"source": string,"status": string,"studio_id": string,"updated_at"?: string,"updated_by"?: string | null
+                    "consent_at"?: string | null,"consent_note"?: string | null,"contact_id": string,"evidence_message_id"?: string | null,"id"?: string,"kind": string,"source": string,"status": string,"studio_id": string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "contact_id"?: string,"evidence_message_id"?: string | null,"id"?: string,"kind"?: string,"source"?: string,"status"?: string,"studio_id"?: string,"updated_at"?: string,"updated_by"?: string | null
+                    "consent_at"?: string | null,"consent_note"?: string | null,"contact_id"?: string,"evidence_message_id"?: string | null,"id"?: string,"kind"?: string,"source"?: string,"status"?: string,"studio_id"?: string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -141,14 +233,14 @@ isOneToOne: false
                   ]
                 },"contacts": {
                   Row: {
-                    "anonymized_at": string | null,"chatwoot_contact_id": number | null,"created_at": string,"display_name": string,"id": string,"lifecycle": string,"notes": string,"phone": string | null,"source": string,"studio_id": string,"updated_at": string
+                    "anonymized_at": string | null,"chatwoot_contact_id": number | null,"created_at": string,"display_name": string,"id": string,"last_visit_at": string | null,"lifecycle": string,"notes": string,"phone": string | null,"source": string,"studio_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "anonymized_at"?: string | null,"chatwoot_contact_id"?: number | null,"created_at"?: string,"display_name": string,"id"?: string,"lifecycle"?: string,"notes"?: string,"phone"?: string | null,"source": string,"studio_id": string,"updated_at"?: string
+                    "anonymized_at"?: string | null,"chatwoot_contact_id"?: number | null,"created_at"?: string,"display_name": string,"id"?: string,"last_visit_at"?: string | null,"lifecycle"?: string,"notes"?: string,"phone"?: string | null,"source": string,"studio_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "anonymized_at"?: string | null,"chatwoot_contact_id"?: number | null,"created_at"?: string,"display_name"?: string,"id"?: string,"lifecycle"?: string,"notes"?: string,"phone"?: string | null,"source"?: string,"studio_id"?: string,"updated_at"?: string
+                    "anonymized_at"?: string | null,"chatwoot_contact_id"?: number | null,"created_at"?: string,"display_name"?: string,"id"?: string,"last_visit_at"?: string | null,"lifecycle"?: string,"notes"?: string,"phone"?: string | null,"source"?: string,"studio_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -225,6 +317,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"marketing_sends": {
+                  Row: {
+                    "campaign_id": string | null,"contact_id": string,"id": string,"quarter": string,"sent_at": string,"studio_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "campaign_id"?: string | null,"contact_id": string,"id"?: string,"quarter": string,"sent_at"?: string,"studio_id": string
+                  }
+                  Update: {
+                    "campaign_id"?: string | null,"contact_id"?: string,"id"?: string,"quarter"?: string,"sent_at"?: string,"studio_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "marketing_sends_studio_id_contact_id_fkey"
+      columns: ["studio_id","contact_id"]
+isOneToOne: false
+      referencedRelation: "contacts"
+      referencedColumns: ["studio_id","id"]
+    },{
+      foreignKeyName: "marketing_sends_studio_id_fkey"
+      columns: ["studio_id"]
+isOneToOne: false
+      referencedRelation: "studios"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"mcp_tokens": {
                   Row: {
                     "created_at": string,"created_by": string | null,"id": string,"last_used_at": string | null,"name": string,"revoked_at": string | null,"scopes": (string)[],"studio_id": string,"token_hash": string
@@ -271,6 +389,26 @@ isOneToOne: false
       referencedColumns: ["studio_id","id"]
     },{
       foreignKeyName: "membership_flows_studio_id_fkey"
+      columns: ["studio_id"]
+isOneToOne: false
+      referencedRelation: "studios"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"message_templates": {
+                  Row: {
+                    "body": string,"category": string,"created_at": string,"id": string,"language": string,"name": string,"status": string,"studio_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"category"?: string,"created_at"?: string,"id"?: string,"language"?: string,"name": string,"status"?: string,"studio_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "body"?: string,"category"?: string,"created_at"?: string,"id"?: string,"language"?: string,"name"?: string,"status"?: string,"studio_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "message_templates_studio_id_fkey"
       columns: ["studio_id"]
 isOneToOne: false
       referencedRelation: "studios"
@@ -328,6 +466,20 @@ isOneToOne: false
       referencedRelation: "studios"
       referencedColumns: ["id"]
     }
+                  ]
+                },"plans": {
+                  Row: {
+                    "active": boolean,"chain_discount_percent": number,"code": string,"description": string,"features": (string)[],"included_budget_cents": number,"monthly_price_cents": number,"name": string,"sort": number,"stripe_price_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"chain_discount_percent"?: number,"code": string,"description"?: string,"features"?: (string)[],"included_budget_cents": number,"monthly_price_cents": number,"name": string,"sort"?: number,"stripe_price_id"?: string | null
+                  }
+                  Update: {
+                    "active"?: boolean,"chain_discount_percent"?: number,"code"?: string,"description"?: string,"features"?: (string)[],"included_budget_cents"?: number,"monthly_price_cents"?: number,"name"?: string,"sort"?: number,"stripe_price_id"?: string | null
+                  }
+                  Relationships: [
+                    
                   ]
                 },"scheduled_followups": {
                   Row: {
@@ -401,6 +553,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"studio_subscriptions": {
+                  Row: {
+                    "billing_account_id": string | null,"created_at": string,"current_period_end": string | null,"overage_policy": string,"plan_code": string,"status": string,"stripe_subscription_id": string | null,"studio_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "billing_account_id"?: string | null,"created_at"?: string,"current_period_end"?: string | null,"overage_policy"?: string,"plan_code": string,"status"?: string,"stripe_subscription_id"?: string | null,"studio_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "billing_account_id"?: string | null,"created_at"?: string,"current_period_end"?: string | null,"overage_policy"?: string,"plan_code"?: string,"status"?: string,"stripe_subscription_id"?: string | null,"studio_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "studio_subscriptions_billing_account_id_fkey"
+      columns: ["billing_account_id"]
+isOneToOne: false
+      referencedRelation: "billing_accounts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "studio_subscriptions_plan_code_fkey"
+      columns: ["plan_code"]
+isOneToOne: false
+      referencedRelation: "plans"
+      referencedColumns: ["code"]
+    },{
+      foreignKeyName: "studio_subscriptions_studio_id_fkey"
+      columns: ["studio_id"]
+isOneToOne: true
+      referencedRelation: "studios"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"studios": {
                   Row: {
                     "address_form": string,"assistant_enabled": boolean,"assistant_name": string,"booking_lead_minutes": number,"created_at": string,"crm_provider": string,"followup_enabled": boolean,"id": string,"marketing_broadcasts_enabled": boolean,"name": string,"retention_days_closed_conversations": number | null,"slug": string | null,"timezone": string
@@ -463,14 +647,14 @@ isOneToOne: false
                   ]
                 },"usage_events": {
                   Row: {
-                    "created_at": string,"id": number,"kind": string,"studio_id": string,"units": number
+                    "cost_eur": number,"created_at": string,"id": number,"kind": string,"studio_id": string,"units": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: never,"kind": string,"studio_id": string,"units"?: number
+                    "cost_eur"?: number,"created_at"?: string,"id"?: never,"kind": string,"studio_id": string,"units"?: number
                   }
                   Update: {
-                    "created_at"?: string,"id"?: never,"kind"?: string,"studio_id"?: string,"units"?: number
+                    "cost_eur"?: number,"created_at"?: string,"id"?: never,"kind"?: string,"studio_id"?: string,"units"?: number
                   }
                   Relationships: [
                     {
@@ -503,6 +687,14 @@ isOneToOne: false
 { Args: { "p_contact_id": string,"p_conversation_id": string,"p_created_by": string,"p_idempotency_key": string,"p_service_id": string,"p_starts_at": string,"p_studio_id": string,"p_trainer_id": string }; Returns: {
               "appointment_id": string,"status": string
             }[]
+                           },
+"campaign_claim_batch":
+{ Args: { "p_campaign_id": string,"p_limit": number,"p_quarter": string,"p_studio_id": string }; Returns: {
+              "chatwoot_contact_id": number,"contact_id": string,"display_name": string,"phone": string,"recipient_id": string
+            }[]
+                           },
+"campaign_complete_recipient":
+{ Args: { "p_error": string,"p_ok": boolean,"p_quarter": string,"p_recipient_id": string,"p_studio_id": string }; Returns: undefined
                            },
 "channel_apply_chatwoot_status":
 { Args: { "p_chatwoot_status": string,"p_conversation_id": string,"p_studio_id": string }; Returns: string

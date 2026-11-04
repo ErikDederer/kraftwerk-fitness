@@ -2,6 +2,8 @@ import "server-only";
 import { defaultClientFactory, findLinkByStudio } from "@/server/chatwoot/links";
 import { deliverOutbox } from "@/server/chatwoot/outbox";
 import type { AppConfig } from "@/server/config";
+import { getStudioBilling, recordBudgetAlerts } from "@/server/billing/budget";
+import { runCampaignBatch } from "@/server/campaigns/runner";
 import { processDueFollowups } from "@/server/followups";
 import type { Db } from "@/server/supabase/clients";
 
@@ -59,7 +61,33 @@ const outboxJob: SchedulerJob = {
   },
 };
 
-export const SCHEDULER_JOBS: SchedulerJob[] = [followupsJob, outboxJob];
+/** Je laufender Kampagne höchstens EIN kleines Paket pro Takt. */
+const campaignsJob: SchedulerJob = {
+  name: "campaigns",
+  async run(db, now, config) {
+    const { data } = await db.from("campaigns").select("id, studio_id").eq("status", "running").order("started_at").limit(100);
+    const total = { campaigns: data?.length ?? 0, sent: 0, failed: 0 };
+    for (const c of data ?? []) {
+      const r = await runCampaignBatch(db, config, c.studio_id, c.id, now);
+      total.sent += r.sent;
+      total.failed += r.failed;
+    }
+    return total;
+  },
+};
+
+/** Budgetwarnungen (80 %/100 %) für Studios mit Abo. */
+const budgetJob: SchedulerJob = {
+  name: "budget",
+  async run(db, now) {
+    const { data } = await db.from("studio_subscriptions").select("studio_id").neq("status", "canceled").limit(1000);
+    let alerts = 0;
+    for (const s of data ?? []) alerts += await recordBudgetAlerts(db, s.studio_id, await getStudioBilling(db, s.studio_id, now));
+    return { studios: data?.length ?? 0, alerts };
+  },
+};
+
+export const SCHEDULER_JOBS: SchedulerJob[] = [followupsJob, outboxJob, campaignsJob, budgetJob];
 
 /** Führt alle Jobs nacheinander aus; ein Fehler in einem Job stoppt die anderen nicht. */
 export async function runSchedulerTick(
