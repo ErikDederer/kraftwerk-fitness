@@ -70,7 +70,7 @@ export function ChatwootLinkForm({ initial, webhookBase }: { initial: Initial; w
         <Field
           id="webhookSecret"
           label={initial ? "Neues Webhook-Secret (leer = unverändert)" : "Webhook-Secret (optional)"}
-          hint="Wenn gesetzt, werden nur signierte Webhooks angenommen (X-Chatwoot-Signature)."
+          hint="Wenn gesetzt, werden nur signierte Webhooks angenommen."
         >
           <Input id="webhookSecret" name="webhookSecret" type="password" autoComplete="off" />
         </Field>

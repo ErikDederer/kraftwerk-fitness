@@ -1,7 +1,7 @@
 # Demo-Ablauf Tresen AI (8–10 Minuten)
 
 Für Vorführungen bei Studio-Inhaber·innen. Alle Daten sind fiktiv; es werden **keine** echten Nachrichten,
-Verträge oder Zahlungen ausgelöst – das zeigt das gelbe Banner auf jeder Seite.
+Verträge oder Zahlungen ausgelöst – das zeigt der schmale gelbe Hinweis oben auf jeder Seite.
 
 ## Vorbereitung (~3 Minuten)
 
@@ -12,8 +12,8 @@ pnpm dev                                   # http://localhost:3000
 ```
 
 - Anmelden als `inhaber@studio-nord.test` / `tresen-demo-2026` (Inhaber·in einer fiktiven Kette mit zwei Studios)
-- Bildschirm teilen? **Übersicht → „Präsentationsmodus“** blendet Namen aus
-- Zurücksetzen jederzeit: Seitenleiste → **„Demo zurücksetzen“**
+- Bildschirm teilen? **Start → „Präsentationsmodus“** blendet Namen aus
+- Zurücksetzen jederzeit: Seitenleiste → **Demo-Menü → „Demo zurücksetzen“**
 
 ---
 
@@ -21,52 +21,58 @@ pnpm dev                                   # http://localhost:3000
 - Abmelden oder privates Fenster: `http://localhost:3000` – Nutzen, Ablauf, Tarife **Start 249 €** und **Pro 449 €**
   (aus der Datenbank), Kette −20 % je weiterem Studio, inklusives Nutzungsbudget.
 
-## 2. Übersicht (1 min)
-- Kennzahlen: neue Anfragen, „Warten auf Team“, Probetrainings, Anmeldungen.
-- **Von der KI gelöst**, **Antwortzeit**, **Kampagnen**, **Budget verbraucht** (Demo-Werte ~35 %).
-- **WhatsApp-Ersparnis**: Antworten × Minuten je Antwort × Stundensatz – Annahmen sind sichtbar und hier einstellbar.
+## 2. Start (1 min)
+- Vier Zahlen: **Neue Anfragen**, **Gebuchte Termine**, **Wartet auf dich**, **Ersparnis**.
+- **Braucht deine Aufmerksamkeit**: Jonas wartet auf eine Antwort, Felix' Anmeldung ist unklar – ein Klick führt hin.
+- **Noch offen**: Was zur Einrichtung fehlt (in der Demo: einen Kanal verbinden).
+- **Mehr Details**: KI-Quote, Antwortzeit, Budget, **Ersparnis** (Arbeitszeit + WhatsApp: Gespräche, die Kund·innen
+  selbst beginnen, kosten im Service-Fenster nichts – als Werbe-Nachricht wären es 0,1131 € je Gespräch).
 
-## 3. Kund·in schreibt → Antwort → Probetraining (2 min)
-1. **Nachrichten → „Testkontakt“ → „Simulator öffnen“** (oder echte Inbox, siehe 7).
-2. „Wann habt ihr geöffnet?“ → die Assistenz **Tresa** stellt sich als KI vor und antwortet nur aus *Wissen & Regeln*.
-3. „Hallo, ich möchte ein Probetraining buchen.“ → „Morgen Nachmittag“ → „1“ → „Ja“ → gebucht (erst nach dem Speichern).
-4. **Kalender**: Termin erscheint; Überschneidungen verhindert die Datenbank.
+## 3. Assistentin & Testchat (2 min)
+1. **Assistentin**: Fragebogen „Über dein Studio“ – eine Frage pro Feld mit Beispiel.
+2. Rechts im **Testchat**: „Wann habt ihr am Wochenende auf und was kostet ein Abo?“ → beide Fragen werden beantwortet.
+3. „Ich möchte ein Probetraining buchen.“ → „Morgen Nachmittag“ → „die 2 bitte“ → „Ja“ → gebucht.
+4. **Termine**: Der Termin erscheint; Überschneidungen verhindert die Datenbank.
 
-## 4. Übergabe an das Team (1 min)
-1. „Ich möchte mit einem Mitarbeiter sprechen.“ → Status **Team erforderlich**.
-2. Mit verbundener Team-Inbox erscheint das Gespräch dort mit Label `team-erforderlich`, Team-Zuweisung und Notiz zum Grund.
-3. Antwortet das Team, schweigt die Assistenz; „pending“ in der Inbox gibt zurück an die KI.
+## 4. Gespräche & Übergabe (1 min)
+1. **Gespräche → „Testkontakt“** (z. B. Instagram) → **Testchat** – Titel und Farben passen zum Kanal.
+2. „Ich möchte mit einem Mitarbeiter sprechen.“ → Status **Team erforderlich** (orange).
+3. **Übernehmen** → die Assistentin schweigt; ⋯ → „An Assistentin zurückgeben“.
+4. Mit verbundener Team-Inbox erscheint das Gespräch dort mit Label, Team „Empfang“ und Notiz zum Grund.
 
-## 5. Reaktivierung mit Einwilligung (1 min 30 s)
-1. **Kampagnen**: Tarif & Budget, freigegebene Vorlage `reaktivierung_herbst`.
-2. Optional: **Kontakte importieren** (CSV mit Spalten Name, Telefon, Einwilligung) – Abmeldungen bleiben immer bestehen.
-3. **Kampagne anlegen** („Letzter Besuch länger her als 60 Tage“) → 3 Empfänger·innen; Omar (keine Einwilligung) und
-   Greta (kürzlich da) fehlen bewusst.
-4. **Starten** → erstes Paket gesendet (Demo: nur im Verlauf sichtbar). Zweite Kampagne im selben Quartal → 0 gesendet.
-5. Budgetregel: „Marketing stoppen“ oder „nach Verbrauch“ – **Antworten an Kund·innen laufen immer weiter.**
+## 5. Kunden zurückholen (1 min 30 s)
+1. **Wen?** „Mitglieder, die länger nicht da waren – seit 60 Tagen“ (optional: Liste aus Excel importieren).
+2. **Welcher Text?** freigegebener Text mit Vorschau („Hallo Anna, …“).
+3. **Wie viele pro Tag?** z. B. 25.
+4. **Vorschau**: 3 Personen, geschätzte Kosten, Dauer; Omar (keine Einwilligung) fehlt bewusst, Greta war kürzlich da.
+5. **Starten** → heute gesendet (Demo: nur im Verlauf sichtbar). Ein zweiter Versuch im selben Quartal zeigt
+   „schon in diesem Quartal angeschrieben“ – niemand bekommt zwei Nachrichten.
 
-## 6. Studio-Wechsel & Mandantentrennung (30 s)
-- Seitenleiste → **Studio: Demo-Studio Süd** – eigene Assistenz „Nova“ in Sie-Form, eigene Daten.
-  `team@studio-sued.test` sieht ausschließlich Studio Süd.
+## 6. Kontakte & Datenschutz (45 s)
+- **Kontakte**: Filter Interessent·in, Mitglied, Link gesendet, Status unklar.
+- Kontaktkarte: Anmeldung, Erinnerungen/Werbung mit „Widerspruch erfassen“, **Export** und **Anonymisieren**.
+- Demo-Menü → **„24 Stunden simulieren“**: fällige Erinnerung wird genau einmal gesendet.
 
-## 7. Kanäle, Team-Inbox, KI-Agenten (1 min, optional mit `scripts/dev-up.sh`)
-- **Kanäle**: Verbindung zur Team-Inbox (Account, Bot-Token verschlüsselt, Webhook-URL nur einmal sichtbar).
+## 7. Einstellungen & Kanäle (1 min)
+- **Kanäle**: eine Karte je Kanal, ein Knopf. In der Demo: „Jetzt einrichten“ → „Verbinden“ (simuliert);
+  **Website-Chat** → „Code kopieren“ + Anleitung für WordPress, Wix, Jimdo.
+- **Tarif & Budget**, **Team**, **Datenaufbewahrung**; technische Felder nur unter **Erweitert** (eingeklappt).
 - Echter Durchlauf gegen Chatwoot CE: `APP_URL=http://localhost:3005 pnpm exec tsx scripts/chatwoot-smoke.ts`
   (siehe deploy/README.md).
-- **KI-Agenten (MCP)**: Zugang erzeugen → externe Agenten nutzen dieselben Werkzeuge (Wissen, CRM, Termine, Antworten).
 
-## 8. Self-Service (1 min)
-- `/registrieren` → Studio & Tarif → Team-Inbox einrichten (Demo: simuliert) → Wissen → Testchat → Abo (Stripe, sobald eingerichtet).
+## 8. Studio-Wechsel & Self-Service (1 min)
+- Seitenleiste → **Studio: Demo-Studio Süd** – eigene Assistentin „Nova“ in Sie-Form, eigene Daten.
+- `/registrieren` → vier Schritte (Studio · Kanäle · Über dein Studio · Ausprobieren), jederzeit „Später weitermachen“.
 
 ---
 
 ## Häufige Fragen
-- **Datenschutz?** Hosting in DE/EU, KI-Offenlegung, Abmeldung jederzeit, Export/Anonymisierung pro Kontakt (Seite *Datenschutz*), AVV.
+- **Datenschutz?** Hosting in DE/EU, KI-Offenlegung, Abmeldung jederzeit, Export/Anonymisierung pro Kontakt (Kontaktkarte), AVV.
 - **Welche KI?** Claude Haiku (Anthropic), serverseitig, nur mit Freigabe; ohne Freigabe deterministische Antworten.
 - **Studiosoftware?** Eigener Kalender oder Magicline (Anbindung folgt mit API-Zugang).
-- **Kosten außer dem Tarif?** Im Budget enthalten (60 € / 150 €); bei Überschreitung je nach Einstellung Stopp oder Abrechnung nach Verbrauch.
+- **Kosten außer dem Tarif?** Im Budget enthalten (60 € / 150 €); bei Überschreitung je nach Einstellung Werbung pausieren oder Mehrverbrauch zahlen.
 
 ## Falls etwas hakt
 - „Zu viele Anmeldeversuche“: Dev-Server neu starten (Limit im Speicher).
 - Keine freien Termine: anderen Tag nennen („nächste Woche nachmittags“).
-- Zustand verwirrend: **„Demo zurücksetzen“**.
+- Zustand verwirrend: **Demo-Menü → „Demo zurücksetzen“**.

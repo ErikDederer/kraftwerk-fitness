@@ -155,21 +155,35 @@ Lokal: `deploy/docker-compose.local.yml` + `scripts/dev-up.sh`.
 | WhatsApp-Webhook `api/webhooks/whatsapp` | entfällt – WhatsApp läuft über Chatwoot |
 | Kraftwerk-/Mia-Branding, Studio-Texte im Code | ersetzt durch Studio-Einstellungen und generische Seed-Daten |
 
-## 10. Wo was liegt (Code-Landkarte)
+## 10. Oberfläche für Studio-Inhaber·innen
+
+Leitprinzip: so einfach wie möglich, eine klare Aktion pro Bildschirm, Details erst auf Klick, überall „du“.
+Navigation: **Start · Gespräche · Termine · Kontakte · Kunden zurückholen · Assistentin · Einstellungen**
+(alte Pfade leiten per 307 weiter, `next.config.ts`). Statusfarben: genau vier (grün Assistentin, orange wartet auf dich,
+blau beim Team, grau abgeschlossen). Technische Felder (Chatwoot-IDs, Tokens, MCP, Modell) nur unter
+Einstellungen → Erweitert.
+
+**Kanäle ohne Technik:** Beim Anlegen eines Studios erzeugt `provisionChatwoot` Account, Inhaber·in, Agent Bot,
+einen Einrichtungs-Nutzer (Account-Admin; der Platform-Token selbst darf keine Inboxen/Teams anlegen) und das Team
+„Empfang“. `getChannelState` gleicht höchstens einmal pro Minute die Inboxen ab (Status je Kanal) und weist neuen
+Inboxen die Assistenz zu; `connectWebChat` legt den Website-Chat an und liefert den Einbettungscode.
+
+## 11. Wo was liegt (Code-Landkarte)
 
 | Bereich | Pfad |
 |---|---|
 | Assistenz-Engine, Modelladapter | `src/server/assistant/` (engine, anthropic-model, openai-model), `src/assistant/` (runner, prompt, mock) |
 | Werkzeuge (Engine + MCP) | `src/tools/` (schemas, conversation/, studio/) · MCP: `src/server/mcp/`, `src/app/api/mcp` |
-| Chatwoot | `src/server/chatwoot/` (payload, signature, client, links, outbox, webhook, platform) · `src/app/api/channels/chatwoot/[token]` |
+| Chatwoot | `src/server/chatwoot/` (payload, signature, client, links, outbox, webhook, platform, channels) · `src/app/api/channels/chatwoot/[token]` |
 | CRM | `src/server/crm/` (internal, magicline) · Kalender: `src/server/scheduling/` |
 | Kampagnen & Budget | `src/server/campaigns/`, `src/server/billing/` (budget, stripe), `src/domain/pricing.ts`, `src/domain/contact-import.ts` |
 | Scheduler | `src/server/scheduler/` · `src/app/api/cron/tick` (Jobs: followups, outbox, campaigns, budget) |
-| Onboarding | `src/server/onboarding/`, `src/app/registrieren`, `src/app/onboarding` |
+| Onboarding | `src/server/onboarding/`, `src/app/registrieren`, `src/app/onboarding` (4 Schritte) |
+| Oberfläche | `src/app/(app)/{start,gespraeche,termine,kontakte,zurueckholen,assistentin,einstellungen}`, `src/components/` |
 | Datenbank | `supabase/migrations/` (RLS auf allen Tabellen; Kanal-/Kampagnenfunktionen nur Service-Rolle) |
 | Betrieb | `deploy/` (Compose, Caddy, Dockerfile, Branding), `scripts/` (dev-up, backup, cron, smoke) |
 
-## 11. Tests
+## 12. Tests
 
 | Ebene | Umfang |
 |---|---|
