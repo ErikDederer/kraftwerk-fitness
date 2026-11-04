@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC_PATHS = ["/login", "/mitgliedschaft/", "/api/webhooks/"];
+const PUBLIC_PATHS = ["/login", "/mitgliedschaft/", "/api/webhooks/", "/api/health", "/api/cron/"];
 
 const COOKIE_OPTIONS = {
   httpOnly: true,

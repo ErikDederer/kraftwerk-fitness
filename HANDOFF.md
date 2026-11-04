@@ -58,6 +58,12 @@ Format je Eintrag: **Was** · **Wo** · **Env-Variablen danach** · **Abhängige
 - **Env:** `CHATWOOT_BASE_URL`, `CHATWOOT_PLATFORM_TOKEN`, `CHATWOOT_TOKEN_ENCRYPTION_KEY` (32 Byte, base64, selbst erzeugen)
 - **Abhängig:** 11, 14
 
+### H9 Offsite-Backup
+- **Was:** Hetzner Storage Box (oder S3-kompatibler Speicher in der EU) buchen; nächtliche Kopie von `deploy/backups/` per `restic`/`rsync` (Cronjob auf dem Host) einrichten; Wiederherstellung einmal testen.
+- **Wo:** console.hetzner.cloud → Storage Box
+- **Env:** keine in der App; Zugangsdaten nur auf dem Server (`/root/.restic-env`, `chmod 600`)
+- **Abhängig:** 10 (Betrieb), 16 (Go-Live)
+
 ## Rechtliches
 
 ### R1 AVV/DPA

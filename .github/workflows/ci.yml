@@ -62,3 +62,34 @@ jobs:
           name: playwright-report
           path: playwright-report
           retention-days: 7
+
+  deploy:
+    name: Deploy-Konfiguration · Docker-Image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Compose-Dateien prüfen (mit Platzhalterwerten)
+        working-directory: deploy
+        run: |
+          cp chatwoot.env.example chatwoot.env
+          cp app.env.example app.env
+          sed -e 's/^ACME_EMAIL=$/ACME_EMAIL=ci@example.invalid/' \
+              -e 's/^POSTGRES_PASSWORD=$/POSTGRES_PASSWORD=ci/' \
+              -e 's/^REDIS_PASSWORD=$/REDIS_PASSWORD=ci/' \
+              -e 's/^CRON_SECRET=$/CRON_SECRET=ci/' .env.example > .env
+          docker compose config --quiet
+          docker compose -f docker-compose.yml -f docker-compose.local.yml config --quiet
+      - name: Caddyfile prüfen
+        run: |
+          docker run --rm -v "$PWD/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            -e APP_DOMAIN=app.example.com -e CHATWOOT_DOMAIN=inbox.example.com -e ACME_EMAIL=ci@example.com \
+            caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile
+      - name: Shell-Skripte prüfen
+        run: |
+          bash -n scripts/dev-up.sh
+          sh -n scripts/backup-chatwoot.sh
+          sh -n scripts/cron-loop.sh
+          shellcheck scripts/dev-up.sh scripts/backup-chatwoot.sh scripts/cron-loop.sh
+      - name: App-Image bauen
+        run: docker build -f deploy/Dockerfile -t tresen-app:ci .

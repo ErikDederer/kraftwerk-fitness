@@ -1,0 +1,36 @@
+# Caddy: automatisches HTTPS (Let's Encrypt) für App und Team-Inbox.
+{
+	email {$ACME_EMAIL}
+}
+
+(security_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+}
+
+# Tresen-App (Verwaltung, Webhooks, MCP, Landingpage)
+{$APP_DOMAIN} {
+	import security_headers
+	encode zstd gzip
+	# Der Cron-Endpunkt ist nur intern (Cron-Container) erreichbar
+	@cron path /api/cron/*
+	respond @cron 404
+	reverse_proxy app:3000
+}
+
+# Team-Inbox (Chatwoot CE, unverändertes Image)
+{$CHATWOOT_DOMAIN} {
+	import security_headers
+	encode zstd gzip
+	# Eigene Logos statt der Standard-Logos (keine fremde Marke im Produkt).
+	# Die Pfade werden über scripts/chatwoot-branding.rb in den Installationseinstellungen gesetzt.
+	handle_path /tresen-brand/* {
+		root * /srv/brand-assets
+		file_server
+	}
+	reverse_proxy chatwoot-rails:3000
+}

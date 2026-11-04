@@ -1,0 +1,169 @@
+# Tresen AI – Produktion auf einem Server (Hetzner, DE)
+# Start: docker compose up -d   (im Ordner deploy/, siehe deploy/README.md)
+# Supabase läuft getrennt in der Cloud (EU) – hier nur Chatwoot, App, Caddy, Cron, Backup.
+
+name: tresen
+
+x-chatwoot: &chatwoot
+  # Offizielles Community-Edition-Image (ohne enterprise/-Ordner). Version bewusst fest.
+  image: chatwoot/chatwoot:${CHATWOOT_VERSION:-v4.19.1-ce}
+  env_file: chatwoot.env
+  environment:
+    RAILS_ENV: production
+    NODE_ENV: production
+    INSTALLATION_ENV: docker
+    RAILS_LOG_TO_STDOUT: "true"
+    FRONTEND_URL: https://${CHATWOOT_DOMAIN}
+    DEFAULT_LOCALE: de
+    # TLS terminiert Caddy
+    FORCE_SSL: "false"
+    ENABLE_ACCOUNT_SIGNUP: "false"
+    POSTGRES_HOST: chatwoot-db
+    POSTGRES_USERNAME: chatwoot
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    POSTGRES_DATABASE: chatwoot
+    REDIS_URL: redis://redis:6379
+    REDIS_PASSWORD: ${REDIS_PASSWORD}
+    ACTIVE_STORAGE_SERVICE: local
+  volumes:
+    - chatwoot_storage:/app/storage
+    - ./chatwoot:/opt/tresen:ro
+  restart: unless-stopped
+
+services:
+  chatwoot-db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: chatwoot
+      POSTGRES_USER: chatwoot
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD fehlt}
+    volumes:
+      - chatwoot_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U chatwoot -d chatwoot"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\" --appendonly yes"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD fehlt}
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  # Einmalig bei jedem Start: Datenbank anlegen/migrieren
+  chatwoot-migrate:
+    <<: *chatwoot
+    command: ["bundle", "exec", "rails", "db:chatwoot_prepare"]
+    depends_on:
+      chatwoot-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: "no"
+
+  chatwoot-rails:
+    <<: *chatwoot
+    entrypoint: docker/entrypoints/rails.sh
+    command: ["bundle", "exec", "rails", "s", "-p", "3000", "-b", "0.0.0.0"]
+    depends_on:
+      chatwoot-migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 180s
+
+  chatwoot-sidekiq:
+    <<: *chatwoot
+    command: ["bundle", "exec", "sidekiq", "-C", "config/sidekiq.yml"]
+    depends_on:
+      chatwoot-migrate:
+        condition: service_completed_successfully
+
+  app:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: tresen-app:${APP_VERSION:-local}
+    env_file: app.env
+    environment:
+      NODE_ENV: production
+      APP_BASE_URL: https://${APP_DOMAIN}
+      # App spricht Chatwoot intern an, Links für Menschen zeigen auf die öffentliche Domain
+      CHATWOOT_BASE_URL: http://chatwoot-rails:3000
+      CHATWOOT_PUBLIC_URL: https://${CHATWOOT_DOMAIN}
+      CRON_SECRET: ${CRON_SECRET}
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?APP_DOMAIN fehlt}
+      CHATWOOT_DOMAIN: ${CHATWOOT_DOMAIN:?CHATWOOT_DOMAIN fehlt}
+      ACME_EMAIL: ${ACME_EMAIL:?ACME_EMAIL fehlt}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./brand-assets:/srv/brand-assets:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+      - chatwoot-rails
+    restart: unless-stopped
+
+  # Scheduler: ruft alle 5 Minuten den geschützten Cron-Endpunkt der App auf
+  cron:
+    image: curlimages/curl:8.17.0
+    environment:
+      CRON_SECRET: ${CRON_SECRET:?CRON_SECRET fehlt}
+      CRON_INTERVAL_SECONDS: ${CRON_INTERVAL_SECONDS:-300}
+    entrypoint: ["sh", "/opt/tresen/cron-loop.sh"]
+    volumes:
+      - ../scripts/cron-loop.sh:/opt/tresen/cron-loop.sh:ro
+    depends_on:
+      - app
+    restart: unless-stopped
+
+  # Nächtliches Backup der Chatwoot-Datenbank (Uhrzeit und Aufbewahrung per Env)
+  backup:
+    image: pgvector/pgvector:pg16
+    environment:
+      PGHOST: chatwoot-db
+      PGUSER: chatwoot
+      PGDATABASE: chatwoot
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      BACKUP_DIR: /backups
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-14}
+      BACKUP_AT: ${BACKUP_AT:-03:15}
+      TZ: Europe/Berlin
+    entrypoint: ["sh", "/opt/tresen/backup-chatwoot.sh", "--daemon"]
+    volumes:
+      - ../scripts/backup-chatwoot.sh:/opt/tresen/backup-chatwoot.sh:ro
+      - ${BACKUP_HOST_DIR:-./backups}:/backups
+    depends_on:
+      chatwoot-db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  chatwoot_db:
+  chatwoot_storage:
+  redis_data:
+  caddy_data:
+  caddy_config:

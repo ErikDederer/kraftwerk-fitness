@@ -21,6 +21,8 @@ const csp = [
 const nextConfig: NextConfig = {
   // Authentifizierte, vollständig dynamische Anwendung: bewusst ohne Cache Components.
   cacheComponents: false,
+  // Eigenständiges Server-Bundle für das Docker-Image (deploy/Dockerfile)
+  output: "standalone",
   poweredByHeader: false,
   devIndicators: false,
   turbopack: {

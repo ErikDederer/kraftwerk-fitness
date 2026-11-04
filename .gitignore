@@ -35,3 +35,7 @@ playwright/.cache/
 .idea/
 .vscode/
 playwright/.auth/
+
+# Deploy-Konfiguration mit echten Werten (nie versionieren)
+deploy/*.env
+deploy/backups/
