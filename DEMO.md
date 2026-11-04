@@ -1,79 +1,72 @@
-# Demo-Ablauf (5–7 Minuten)
+# Demo-Ablauf Tresen AI (8–10 Minuten)
 
-Alle Daten sind fiktiv. Es werden **keine** echten Nachrichten, Verträge oder Zahlungen ausgelöst – das zeigt das gelbe Banner auf jeder Seite.
+Für Vorführungen bei Studio-Inhaber·innen. Alle Daten sind fiktiv; es werden **keine** echten Nachrichten,
+Verträge oder Zahlungen ausgelöst – das zeigt das gelbe Banner auf jeder Seite.
 
-## Vorbereitung (vor dem Termin, ~2 Minuten)
+## Vorbereitung (~3 Minuten)
 
 ```bash
-pnpm db:start                 # Docker muss laufen
-scripts/local-env.sh demo
-pnpm db:seed                  # oder in der App: Sidebar → „Demo zurücksetzen“ (nur Inhaber·in)
-pnpm dev                      # http://localhost:3000
+pnpm db:start && scripts/local-env.sh demo && pnpm db:seed
+pnpm dev                                   # http://localhost:3000
+# optional, für den Inbox-Teil:  scripts/dev-up.sh   (Chatwoot CE auf http://localhost:3100)
 ```
 
-Anmelden als `inhaber@studio-nord.test` / `tresen-demo-2026`. Browserfenster auf Laptopbreite (≥ 1280 px), damit Liste, Verlauf und Kundenkarte nebeneinander stehen.
-
-> Tipp: Den Simulator öffnen Sie über **Nachrichten → Gespräch → „Simulator öffnen“**. Die Schnellantworten unten im Simulator enthalten alle Sätze dieses Ablaufs.
-
----
-
-## 1. Übersicht (30 s)
-- Kennzahlen: neue Anfragen, „Warten auf Team“, gebuchte Probetrainings, abgeschlossene Anmeldungen.
-- Nächste Termine, letzte Ereignisse.
-- Kosten getrennt nach Modell / WhatsApp / Sonstiges – **ausdrücklich als Beispielrechnung** gekennzeichnet.
-
-## 2. Frage als Kund·in → Antwort aus dem Wissen (45 s)
-1. **Nachrichten → „Testkontakt“ → Website**. Es entsteht ein fiktiver Kontakt.
-2. **Simulator öffnen** → „Wann habt ihr geöffnet?“
-3. Zeigen: Die Assistenz „Tresa“ stellt sich **als KI** vor und antwortet wörtlich aus *Wissen & Regeln*.
-
-## 3. Probetraining buchen → Kalender (1 min 30 s)
-1. „Hallo, ich möchte ein Probetraining buchen.“ → Die Assistenz fragt nach Tag und Tageszeit.
-2. „Morgen Nachmittag“ (falls morgen Sonntag ist: „Montag nachmittags“) → bis zu **drei** freie Termine.
-3. „1“ → Zusammenfassung mit Datum, Uhrzeit, Leistung, Trainer·in und Rückfrage.
-4. „Ja“ → erst **nach** dem Speichern in der Datenbank: „Dein Termin ist bestätigt“.
-5. Simulator schließen → **Kundenkarte**: „Nächster Termin“.
-6. **Kalender** → Termin im Wochenraster der Trainerin/des Trainers (Filter oben). Klick auf den Termin → Details, Link zum Gespräch.
-
-*Hintergrund für Rückfragen:* Überschneidungen verhindert PostgreSQL (Exclusion Constraint); doppelte Bestätigungen erzeugen keine zweite Buchung.
-
-## 4. Mitgliedschaft und Erinnerung (1 min 30 s)
-1. Im selben Gespräch: „Was kostet eine Mitgliedschaft?“ → Preise aus dem Wissen + Angebot des Links.
-2. „Ja, schick mir den Link.“ → persönlicher Link + Frage, ob **einmal** erinnert werden darf.
-3. „Ja“ → Einwilligung gespeichert.
-4. Link im Simulator anklicken → Demo-Anmeldeseite (Hinweis: keine Zahlung, kein Vertrag) → **„Abschluss simulieren“**.
-5. **Mitgliedschaften**: Status „Anmeldung abgeschlossen“, Erinnerung „Storniert – Anmeldung abgeschlossen“; Kontakt ist jetzt Mitglied.
-6. **„24 Stunden simulieren“** → für diesen Kontakt wird nichts gesendet.
-
-*Optionaler Kontrast (30 s):* Der Seed-Kontakt **Miriam Yilmaz** hat eingewilligt, aber nicht abgeschlossen. „24 Stunden simulieren“ → genau **eine** Erinnerung („Gesendet“). Erneut drücken → „0 gesendet“.
-
-## 5. Übergabe an das Team (1 min)
-1. Neuer Testkontakt oder bestehendes Gespräch → Simulator: „Ich möchte mit einem Mitarbeiter sprechen.“
-2. Status **„Team erforderlich“** (Badge, Übersicht).
-3. **„Übernehmen“** → „Vom Team übernommen“; die Assistenz schweigt (im Simulator eine Frage stellen – keine KI-Antwort).
-4. Als Team antworten (Eingabefeld unten).
-5. **„An Assistenz zurückgeben“** – nur durch diese ausdrückliche Aktion.
-
-## 6. Abmeldung (30 s)
-1. Simulator: „Bitte keine weiteren Nachrichten.“ → **einmalige** Bestätigung.
-2. Kundenkarte: „Abgemeldet – keine Erinnerungen“; geplante Erinnerungen sind storniert.
-3. Optional: danach „Wann habt ihr geöffnet?“ → wird trotzdem beantwortet (eigene Anfrage).
-
-## 7. Abschluss (30 s)
-- **Wissen & Regeln**: Texte und Schalter (Assistenz an/aus, eine Erinnerung, Massenversand fest aus).
-- **Datenschutz**: Export und Anonymisierung pro Kontakt, Aufbewahrungsfrist (vom Studio festzulegen).
+- Anmelden als `inhaber@studio-nord.test` / `tresen-demo-2026` (Inhaber·in einer fiktiven Kette mit zwei Studios)
+- Bildschirm teilen? **Übersicht → „Präsentationsmodus“** blendet Namen aus
+- Zurücksetzen jederzeit: Seitenleiste → **„Demo zurücksetzen“**
 
 ---
 
-## Fragen an das Studio nach der Demo
-1. Modell: `gpt-4o-mini` oder `gpt-4.1-mini` – oder vorerst ohne externes Modell?
-2. Soll die einmalige Erinnerung genutzt werden, mit welchem Text und welcher Wartezeit?
-3. Welche Studiosoftware führt die Trainerkalender (für `SchedulingProvider`)?
-4. Welcher Anbieter wickelt die Online-Anmeldung ab und liefert er Rückmeldungen (Webhook)?
-5. WhatsApp Business-Konto/Telefonnummer und Zugang zur Cloud API?
-6. Aufbewahrungsfristen und Ansprechpartner für Datenschutzanfragen (siehe docs/PRIVACY.md, Abschnitt 14).
+## 1. Landingpage & Preise (45 s)
+- Abmelden oder privates Fenster: `http://localhost:3000` – Nutzen, Ablauf, Tarife **Start 249 €** und **Pro 449 €**
+  (aus der Datenbank), Kette −20 % je weiterem Studio, inklusives Nutzungsbudget.
+
+## 2. Übersicht (1 min)
+- Kennzahlen: neue Anfragen, „Warten auf Team“, Probetrainings, Anmeldungen.
+- **Von der KI gelöst**, **Antwortzeit**, **Kampagnen**, **Budget verbraucht** (Demo-Werte ~35 %).
+- **WhatsApp-Ersparnis**: Antworten × Minuten je Antwort × Stundensatz – Annahmen sind sichtbar und hier einstellbar.
+
+## 3. Kund·in schreibt → Antwort → Probetraining (2 min)
+1. **Nachrichten → „Testkontakt“ → „Simulator öffnen“** (oder echte Inbox, siehe 7).
+2. „Wann habt ihr geöffnet?“ → die Assistenz **Tresa** stellt sich als KI vor und antwortet nur aus *Wissen & Regeln*.
+3. „Hallo, ich möchte ein Probetraining buchen.“ → „Morgen Nachmittag“ → „1“ → „Ja“ → gebucht (erst nach dem Speichern).
+4. **Kalender**: Termin erscheint; Überschneidungen verhindert die Datenbank.
+
+## 4. Übergabe an das Team (1 min)
+1. „Ich möchte mit einem Mitarbeiter sprechen.“ → Status **Team erforderlich**.
+2. Mit verbundener Team-Inbox erscheint das Gespräch dort mit Label `team-erforderlich`, Team-Zuweisung und Notiz zum Grund.
+3. Antwortet das Team, schweigt die Assistenz; „pending“ in der Inbox gibt zurück an die KI.
+
+## 5. Reaktivierung mit Einwilligung (1 min 30 s)
+1. **Kampagnen**: Tarif & Budget, freigegebene Vorlage `reaktivierung_herbst`.
+2. Optional: **Kontakte importieren** (CSV mit Spalten Name, Telefon, Einwilligung) – Abmeldungen bleiben immer bestehen.
+3. **Kampagne anlegen** („Letzter Besuch länger her als 60 Tage“) → 3 Empfänger·innen; Omar (keine Einwilligung) und
+   Greta (kürzlich da) fehlen bewusst.
+4. **Starten** → erstes Paket gesendet (Demo: nur im Verlauf sichtbar). Zweite Kampagne im selben Quartal → 0 gesendet.
+5. Budgetregel: „Marketing stoppen“ oder „nach Verbrauch“ – **Antworten an Kund·innen laufen immer weiter.**
+
+## 6. Studio-Wechsel & Mandantentrennung (30 s)
+- Seitenleiste → **Studio: Demo-Studio Süd** – eigene Assistenz „Nova“ in Sie-Form, eigene Daten.
+  `team@studio-sued.test` sieht ausschließlich Studio Süd.
+
+## 7. Kanäle, Team-Inbox, KI-Agenten (1 min, optional mit `scripts/dev-up.sh`)
+- **Kanäle**: Verbindung zur Team-Inbox (Account, Bot-Token verschlüsselt, Webhook-URL nur einmal sichtbar).
+- Echter Durchlauf gegen Chatwoot CE: `APP_URL=http://localhost:3005 pnpm exec tsx scripts/chatwoot-smoke.ts`
+  (siehe deploy/README.md).
+- **KI-Agenten (MCP)**: Zugang erzeugen → externe Agenten nutzen dieselben Werkzeuge (Wissen, CRM, Termine, Antworten).
+
+## 8. Self-Service (1 min)
+- `/registrieren` → Studio & Tarif → Team-Inbox einrichten (Demo: simuliert) → Wissen → Testchat → Abo (Stripe, sobald eingerichtet).
+
+---
+
+## Häufige Fragen
+- **Datenschutz?** Hosting in DE/EU, KI-Offenlegung, Abmeldung jederzeit, Export/Anonymisierung pro Kontakt (Seite *Datenschutz*), AVV.
+- **Welche KI?** Claude Haiku (Anthropic), serverseitig, nur mit Freigabe; ohne Freigabe deterministische Antworten.
+- **Studiosoftware?** Eigener Kalender oder Magicline (Anbindung folgt mit API-Zugang).
+- **Kosten außer dem Tarif?** Im Budget enthalten (60 € / 150 €); bei Überschreitung je nach Einstellung Stopp oder Abrechnung nach Verbrauch.
 
 ## Falls etwas hakt
-- Login „Zu viele Anmeldeversuche“: Dev-Server neu starten (In-Memory-Limit).
+- „Zu viele Anmeldeversuche“: Dev-Server neu starten (Limit im Speicher).
 - Keine freien Termine: anderen Tag nennen („nächste Woche nachmittags“).
-- Zustand verwirrend: Sidebar → **„Demo zurücksetzen“**.
+- Zustand verwirrend: **„Demo zurücksetzen“**.

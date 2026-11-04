@@ -2,21 +2,21 @@
 
 Mandantenfähige SaaS-Anwendung (tresen.ai): Eine digitale Assistenz beantwortet Anfragen über WhatsApp, Instagram, Messenger und Website, bucht Probetrainings und übergibt an das Team. Kanäle und Team-Inbox laufen über Chatwoot (Community Edition), Wissen, Regeln, Buchungen, Einwilligungen und Kampagnen über diese App. Zielbild: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), Fortschritt: [TASKS.md](TASKS.md), offene menschliche Schritte: [HANDOFF.md](HANDOFF.md).
 
-Umfang der ersten Version:
+Funktionsumfang:
 
-- WhatsApp-Kommunikation mit Interessenten und Mitgliedern (vorerst über einen Simulator)
-- Antworten der Assistenz auf Basis der Studio-Informationen
-- Terminbuchung im Trainerkalender
-- Versand eines Links zur Mitgliedschaftsanmeldung
-- genau eine Folge-Erinnerung (nur mit Grundlage, ohne Widerspruch)
-- Übergabe an das Team
-- Verarbeitung von Abmeldungen
-
-Nicht enthalten: Massenversand, Geburtstagsgrüße, Bewertungsanfragen.
+- **Kanäle** WhatsApp, Instagram, Messenger, Website-Chat über die Team-Inbox (Chatwoot CE, unverändertes Image) – Webhook → Assistenz → Antwort im selben Kanal, Übergabe an das Team
+- **Assistenz** mit Studio-Stimme (Name, du/Sie), antwortet nur aus *Wissen & Regeln*, bucht Probetrainings, sendet Anmeldelinks, genau eine Erinnerung mit Einwilligung, Abmeldung jederzeit; Modell: Mock oder Claude Haiku (OpenAI als Alternative)
+- **Mandantenfähig**: Studios, Ketten, Rollen, RLS je `studio_id`, Studio-Wechsel
+- **Kampagnen**: Excel/CSV-Import mit Einwilligung, Reaktivierung, WhatsApp-Vorlagen, max. 1 Nachricht pro Person und Quartal
+- **Tarife & Budgets** als Daten, Budgetwarnungen; Antworten an Kund·innen werden nie gestoppt
+- **Self-Service**: Registrierung, Einrichtungsassistent, automatische Inbox-Einrichtung, Stripe-Abos
+- **Tool-Layer & MCP-Endpunkt** für externe KI-Agenten, **CRM-Adapter** (intern, Magicline-Stub)
+- **Dashboard** mit KI-Quote, Antwortzeit, WhatsApp-Ersparnis, Präsentationsmodus; öffentliche Landingpage
+- **Betrieb**: Docker Compose (Chatwoot, App, Caddy, Cron, Backup) auf einem Server in Deutschland
 
 ## Stack
 
-Next.js 16 (App Router, TypeScript) · Tailwind CSS 4 · shadcn/ui (Radix) · Lucide · Supabase (PostgreSQL, Auth) · OpenAI-Adapter (serverseitig, standardmäßig aus) · Vitest · Playwright
+Next.js 16 (App Router, TypeScript) · Tailwind CSS 4 · shadcn/ui (Radix) · Supabase (PostgreSQL, Auth, RLS) · Chatwoot CE (Kanäle/Inbox) · Anthropic SDK (Claude Haiku) / OpenAI (serverseitig, nur nach Freigabe) · Stripe · Docker Compose + Caddy · Vitest · Playwright
 
 ## Modi
 
@@ -24,9 +24,11 @@ Next.js 16 (App Router, TypeScript) · Tailwind CSS 4 · shadcn/ui (Radix) · Lu
 |---|---|---|
 | Daten | fiktive Seed-Daten in lokalem Supabase | Supabase (lokal oder EU-Projekt) |
 | Login | Supabase Auth (Demo-Konten) | Supabase Auth |
-| WhatsApp | Simulator | Adapter, bis Zugänge vorliegen |
-| Assistenz | deterministischer Mock | Mock oder OpenAI (nur nach Freigabe) |
+| Kanäle | Simulator/Testchat, Chatwoot-Mock (kein Versand) | Chatwoot-API (echte Zustellung) |
+| Assistenz | deterministischer Mock | Mock, Claude Haiku oder OpenAI (nur nach Freigabe) |
 | Mitgliedschaft | lokale Simulation | Adapter für externen Anbieter |
+| Kampagnen | Demo-Sender (nur im Verlauf sichtbar) | WhatsApp-Vorlagen über Chatwoot |
+| CRM | intern oder Magicline-Stub (fiktiv) | intern; Magicline nach API-Zugang |
 
 Fehlt Konfiguration, zeigt die App eine sichere Fehlerseite – es gibt keinen stillen Demo-Fallback und keine Umgehung der Anmeldung. Demo in Production erfordert zusätzlich `DEMO_ALLOW_PRODUCTION=true`.
 

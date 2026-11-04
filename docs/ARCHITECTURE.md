@@ -5,8 +5,8 @@ Kund·innen schreiben über WhatsApp, Instagram, Facebook Messenger oder das Web
 die Assistenz beantwortet Fragen aus dem hinterlegten Wissen, bucht Probetrainings,
 übergibt an das Team und führt – nur mit Einwilligung – Reaktivierungskampagnen durch.
 
-> Stand: Zielarchitektur. Was bereits umgesetzt ist, steht in [TASKS.md](../TASKS.md);
-> was menschliches Handeln braucht, in [HANDOFF.md](../HANDOFF.md).
+> Stand: umgesetzt (Produktplan 9–16, siehe [TASKS.md](../TASKS.md)). Was noch menschliches Handeln braucht
+> (Zugänge, Verträge), steht in [HANDOFF.md](../HANDOFF.md); der Pilotablauf in [PILOT.md](PILOT.md).
 
 ## 1. Bausteine
 
@@ -154,3 +154,26 @@ Lokal: `deploy/docker-compose.local.yml` + `scripts/dev-up.sh`.
 | Eigene Inbox, Simulator, Team-Antworten in der App | ersetzt durch Chatwoot; bleibt nur als **Testchat** (Demo/Onboarding) und schreibgeschütztes Protokoll |
 | WhatsApp-Webhook `api/webhooks/whatsapp` | entfällt – WhatsApp läuft über Chatwoot |
 | Kraftwerk-/Mia-Branding, Studio-Texte im Code | ersetzt durch Studio-Einstellungen und generische Seed-Daten |
+
+## 10. Wo was liegt (Code-Landkarte)
+
+| Bereich | Pfad |
+|---|---|
+| Assistenz-Engine, Modelladapter | `src/server/assistant/` (engine, anthropic-model, openai-model), `src/assistant/` (runner, prompt, mock) |
+| Werkzeuge (Engine + MCP) | `src/tools/` (schemas, conversation/, studio/) · MCP: `src/server/mcp/`, `src/app/api/mcp` |
+| Chatwoot | `src/server/chatwoot/` (payload, signature, client, links, outbox, webhook, platform) · `src/app/api/channels/chatwoot/[token]` |
+| CRM | `src/server/crm/` (internal, magicline) · Kalender: `src/server/scheduling/` |
+| Kampagnen & Budget | `src/server/campaigns/`, `src/server/billing/` (budget, stripe), `src/domain/pricing.ts`, `src/domain/contact-import.ts` |
+| Scheduler | `src/server/scheduler/` · `src/app/api/cron/tick` (Jobs: followups, outbox, campaigns, budget) |
+| Onboarding | `src/server/onboarding/`, `src/app/registrieren`, `src/app/onboarding` |
+| Datenbank | `supabase/migrations/` (RLS auf allen Tabellen; Kanal-/Kampagnenfunktionen nur Service-Rolle) |
+| Betrieb | `deploy/` (Compose, Caddy, Dockerfile, Branding), `scripts/` (dev-up, backup, cron, smoke) |
+
+## 11. Tests
+
+| Ebene | Umfang |
+|---|---|
+| Unit (`tests/unit`) | Stimme/Texte, Werkzeug-Schemas, Chatwoot-Einordnung/Signatur/Client, Verschlüsselung, Anthropic-Übersetzung, MCP-Protokoll, Preise/Quartal/Budget, Import, Kennzahlen |
+| DB (`tests/db`, echtes lokales Supabase) | RLS für jede Tabelle, Mandantentrennung, Engine, Buchung (parallel), Webhook-Fluss, Outbox, Kampagnenregeln, Stripe-Ereignisse, Onboarding, MCP-Werkzeuge |
+| E2E (`e2e`, Playwright) | Demo-Szenarien, Barrierefreiheit (axe), Mobil, Kanäle/MCP über HTTP, Kampagnen, Registrierung, Dashboard, Pilot-Fluss über den Webhook |
+| Manuell gegen Chatwoot 4.19.1 | `scripts/chatwoot-smoke.ts` (Antwort, Übergabe, HMAC) |
