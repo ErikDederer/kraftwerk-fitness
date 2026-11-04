@@ -72,3 +72,17 @@ test("Assistentin: Fragebogen und Testchat antworten mit den Angaben", async ({ 
   await chat.getByRole("button", { name: "Senden" }).click();
   await expect(chat.getByText(/Flex: 39,90 €/)).toBeVisible();
 });
+
+test("375 px: alle Seiten ohne horizontales Scrollen, Demo-Aktionen im Demo-Menü", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  for (const [, path] of NAV) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow, `${path} scrollt horizontal`).toBeLessThanOrEqual(0);
+  }
+  await page.getByRole("button", { name: "Navigation öffnen" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Demo-Menü" }).click();
+  await expect(page.getByRole("menuitem", { name: "24 Stunden simulieren" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Demo zurücksetzen" })).toBeVisible();
+});

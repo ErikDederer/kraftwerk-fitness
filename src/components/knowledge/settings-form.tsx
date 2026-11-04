@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Lock } from "lucide-react";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
+import { InfoTip } from "@/components/info-tip";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
@@ -11,7 +12,7 @@ import { updateStudioSettings } from "@/server/actions/knowledge";
 
 type Settings = { assistant_enabled: boolean; followup_enabled: boolean; booking_lead_minutes: number };
 
-function Row({ id, label, hint, children }: { id: string; label: string; hint: string; children: React.ReactNode }) {
+function Row({ id, label, hint, info, children }: { id: string; label: string; hint: string; info?: string; children: React.ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-4 py-3">
       <div>
@@ -20,6 +21,7 @@ function Row({ id, label, hint, children }: { id: string; label: string; hint: s
         </Label>
         <p id={`${id}-hint`} className="mt-0.5 text-xs text-muted-foreground">
           {hint}
+          {info && <InfoTip>{info}</InfoTip>}
         </p>
       </div>
       {children}
@@ -43,7 +45,8 @@ export function SettingsForm({ initial, canEdit }: { initial: Settings; canEdit:
   };
   return (
     <div className="divide-y rounded-xl border bg-card px-4">
-      <Row id="assistant-enabled" label="Assistenz aktiv" hint="Aus: Neue Nachrichten gehen direkt an das Team (mit kurzer automatischer Eingangsbestätigung).">
+      <Row id="assistant-enabled" label="Assistentin aktiv" hint="Aus: Neue Nachrichten gehen direkt an dein Team."
+        info="Kund·innen bekommen dann nur eine kurze automatische Eingangsbestätigung.">
         <Switch
           id="assistant-enabled"
           aria-describedby="assistant-enabled-hint"
@@ -54,8 +57,9 @@ export function SettingsForm({ initial, canEdit }: { initial: Settings; canEdit:
       </Row>
       <Row
         id="followup-enabled"
-        label="Eine Erinnerung erlaubt (bei erfüllten Bedingungen)"
-        hint="Nur nach ausdrücklicher Einwilligung im Chat, ohne Abmeldung, bei bekanntem Status „Link gesendet“ und solange die KI zuständig ist. Höchstens eine je Kontakt."
+        label="Eine Erinnerung nach dem Anmeldelink"
+        hint="Nur wenn die Person im Chat zugestimmt hat."
+        info="Zusätzlich: keine Abmeldung, Status „Link gesendet“, die Assistentin ist zuständig – höchstens eine Erinnerung je Kontakt."
       >
         <Switch
           id="followup-enabled"
@@ -65,12 +69,13 @@ export function SettingsForm({ initial, canEdit }: { initial: Settings; canEdit:
           onCheckedChange={(v) => save({ ...s, followup_enabled: v })}
         />
       </Row>
-      <Row id="marketing" label="Werbung & Reaktivierung" hint="Nur über „Kampagnen“: mit Einwilligung, freigegebener Vorlage, max. 1 Nachricht pro Person und Quartal. Die Assistenz sendet nie von sich aus Werbung.">
+      <Row id="marketing" label="Werbung & Reaktivierung" hint="Nur über „Kunden zurückholen“ und nur mit Einwilligung."
+        info="Mit einem von Meta freigegebenen Text, höchstens eine Nachricht pro Person und Quartal. Die Assistentin sendet nie von sich aus Werbung.">
         <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
           <Lock className="size-3.5" aria-hidden /> geregelt
         </span>
       </Row>
-      <Row id="lead" label="Mindestvorlauf für Buchungen (Minuten)" hint="Termine können frühestens so viele Minuten im Voraus gebucht werden.">
+      <Row id="lead" label="Mindestvorlauf für Buchungen (Minuten)" hint="So viele Minuten vorher muss ein Termin spätestens gebucht sein.">
         <form
           className="flex items-center gap-2"
           onSubmit={(e) => {

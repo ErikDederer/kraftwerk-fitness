@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
+import { InfoTip } from "@/components/info-tip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -44,6 +45,7 @@ export function OveragePolicyForm({ initial, disabled }: { initial: string; disa
   );
 }
 
+/** Neuer Werbetext – Name und Kategorie vergibt die App, die Inhaberin schreibt nur den Text. */
 export function TemplateForm() {
   const [pending, start] = useTransition();
   return (
@@ -54,32 +56,19 @@ export function TemplateForm() {
         const form = e.currentTarget;
         const f = new FormData(form);
         start(async () => {
-          const r = await createTemplate({
-            name: String(f.get("name") ?? ""),
-            category: f.get("category") === "utility" ? "utility" : "marketing",
-            body: String(f.get("body") ?? ""),
-          });
+          const r = await createTemplate({ body: String(f.get("body") ?? "") });
           if (!r.ok) return void toast.error(r.error);
-          toast.success("Vorlage angelegt – jetzt bei Meta zur Prüfung einreichen.");
+          toast.success("Gespeichert. Meta prüft den Text, bevor er verschickt werden kann.");
           form.reset();
         });
       }}
     >
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="space-y-1">
-          <Label htmlFor="tpl-name">Name (wie bei Meta)</Label>
-          <Input id="tpl-name" name="name" placeholder="reaktivierung_herbst" required />
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="tpl-category">Kategorie</Label>
-          <select id="tpl-category" name="category" className={selectClass} defaultValue="marketing">
-            <option value="marketing">Marketing</option>
-            <option value="utility">Service</option>
-          </select>
-        </div>
-      </div>
       <div className="space-y-1">
-        <Label htmlFor="tpl-body">Text ({"{{1}}"} = Vorname)</Label>
+        <Label htmlFor="tpl-body">Dein Text</Label>
+        <p className="text-xs text-muted-foreground">
+          {"{{1}}"} wird durch den Vornamen ersetzt.
+          <InfoTip>Werbe-Nachrichten außerhalb eines laufenden Gesprächs erlaubt WhatsApp nur mit einem von Meta geprüften Text. Ein Abmeldehinweis („Antworte mit STOPP“) ist Pflicht.</InfoTip>
+        </p>
         <Textarea
           id="tpl-body"
           name="body"
@@ -90,7 +79,7 @@ export function TemplateForm() {
         />
       </div>
       <Button type="submit" size="sm" disabled={pending}>
-        Vorlage anlegen
+        Text speichern
       </Button>
     </form>
   );
@@ -147,8 +136,8 @@ export function ImportForm() {
           <Label htmlFor="import-file">Excel- oder CSV-Datei (max. 2 MB, 5.000 Zeilen)</Label>
           <Input id="import-file" name="file" type="file" accept=".xlsx,.csv" required />
           <p className="text-xs text-muted-foreground">
-            Spalten: <strong>Name</strong>, <strong>Telefon</strong>, <strong>Einwilligung</strong> (ja/nein), optional Einwilligungsdatum, Letzter Besuch, Status.
-            Ohne „ja“ wird keine Werbung gesendet; bestehende Abmeldungen bleiben immer erhalten.
+            Spalten: <strong>Name</strong>, <strong>Telefon</strong>, <strong>Einwilligung</strong> (ja/nein).
+            <InfoTip>Optional: Einwilligungsdatum, Letzter Besuch, Status. Ohne „ja“ wird keine Werbung gesendet; bestehende Abmeldungen bleiben immer erhalten.</InfoTip>
           </p>
         </div>
         <label className="flex items-start gap-2 text-sm">

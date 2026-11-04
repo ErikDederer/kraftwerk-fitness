@@ -33,9 +33,9 @@ const eur = (cents: number) => (cents / 100).toLocaleString("de-DE", { style: "c
 
 const FEATURES = [
   { icon: MessagesSquare, title: "Alle Kanäle, eine Inbox", text: "WhatsApp, Instagram, Messenger und Website-Chat landen in einer Team-Inbox – mit Rollen und Übergabe." },
-  { icon: Bot, title: "Antwortet sofort – ehrlich", text: "Die Assistenz stellt sich als KI vor und antwortet ausschließlich mit deinen hinterlegten Informationen." },
+  { icon: Bot, title: "Antwortet sofort – ehrlich", text: "Die Assistentin stellt sich als KI vor und antwortet ausschließlich mit deinen hinterlegten Informationen." },
   { icon: CalendarCheck, title: "Bucht Probetrainings", text: "Freie Termine vorschlagen, nachfragen, verbindlich buchen – ohne Doppelbuchungen." },
-  { icon: Hand, title: "Dein Team behält die Kontrolle", text: "Bei Vertrag, Zahlung, Beschwerden oder Gesundheit übergibt die Assistenz – und schweigt, sobald du übernimmst." },
+  { icon: Hand, title: "Dein Team behält die Kontrolle", text: "Bei Vertrag, Zahlung, Beschwerden oder Gesundheit übergibt die Assistentin – und schweigt, sobald du übernimmst." },
   { icon: Megaphone, title: "Reaktivierung mit Augenmaß", text: "Nur mit Einwilligung, nie nach Abmeldung, höchstens eine Nachricht pro Person und Quartal." },
   { icon: ShieldCheck, title: "Datenschutz eingebaut", text: "Hosting in Deutschland/EU, Abmeldung jederzeit, Export und Löschung pro Kontakt, Budgetgrenzen." },
 ];

@@ -33,7 +33,7 @@ export function StaffComposer({ conversationId, canWrite }: { conversationId: st
         Antwort als Team
       </label>
       {!canWrite && (
-        <p className="mb-2 text-xs text-muted-foreground">Mit dem Senden übernimmst du das Gespräch – die Assistenz antwortet dann nicht mehr.</p>
+        <p className="mb-2 text-xs text-muted-foreground">Mit dem Senden übernimmst du das Gespräch – die Assistentin antwortet dann nicht mehr.</p>
       )}
       <div className="flex items-end gap-2">
         <Textarea

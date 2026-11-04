@@ -3,7 +3,6 @@ import Link from "next/link";
 import { ArrowLeft, ChevronRight, Search, Users } from "lucide-react";
 import { ContactPanel } from "@/components/contacts/contact-panel";
 import { EmptyState } from "@/components/empty-state";
-import { SimulateDayButton } from "@/components/membership/simulate-day-button";
 import { PageHeader } from "@/components/page-header";
 import { Input } from "@/components/ui/input";
 import { MEMBERSHIP_LABELS, SOURCE_LABELS, type ContactSource } from "@/domain/labels";
@@ -54,7 +53,6 @@ export default async function KontaktePage({ searchParams }: PageProps<"/kontakt
         <PageHeader
           title="Kontakte"
           description="Alle Interessent·innen und Mitglieder an einem Ort."
-          actions={ctx.config.isDemo ? <SimulateDayButton /> : undefined}
         />
       </div>
 

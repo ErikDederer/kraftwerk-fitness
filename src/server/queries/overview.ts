@@ -3,6 +3,7 @@ import { addDaysYmd, berlinToUtc, berlinYmd } from "@/lib/time";
 import { aiResolutionRate, countChannelStarts, medianResponseSeconds } from "@/domain/kpis";
 import { periodStartOf } from "@/domain/pricing";
 import type { StaffContext } from "@/server/auth/context";
+import { createServiceClient } from "@/server/supabase/clients";
 
 export async function getOverview(ctx: StaffContext, now = new Date()) {
   const today = berlinYmd(now);
@@ -195,4 +196,23 @@ export async function getAttention(ctx: StaffContext, limit = 5): Promise<Attent
     });
   }
   return items.slice(0, limit);
+}
+
+export type SetupItem = { id: string; label: string; done: boolean; href: string };
+
+/** Checkliste „Noch offen“ nach dem Onboarding: was zum Start noch fehlt (nur Inhaber·in/Admin). */
+export async function getSetupChecklist(ctx: StaffContext, connectedChannels: number): Promise<SetupItem[]> {
+  const s = ctx.studioId;
+  const [{ data: knowledge }, replies, { data: sub }] = await Promise.all([
+    ctx.db.from("knowledge_items").select("key, content").eq("studio_id", s).in("key", ["opening_hours", "pricing", "address"]),
+    ctx.db.from("messages").select("id", { count: "exact", head: true }).eq("studio_id", s).eq("role", "assistant"),
+    createServiceClient().from("studio_subscriptions").select("status").eq("studio_id", s).maybeSingle(),
+  ]);
+  const essentials = (knowledge ?? []).filter((k) => k.content.trim()).length;
+  return [
+    { id: "channel", label: "Einen Kanal verbinden", done: connectedChannels > 0, href: "/einstellungen#kanaele" },
+    { id: "knowledge", label: "Öffnungszeiten, Preise und Adresse eintragen", done: essentials >= 3, href: "/assistentin" },
+    { id: "test", label: "Deine Assistentin im Testchat ausprobieren", done: (replies.count ?? 0) > 0, href: "/assistentin" },
+    { id: "plan", label: "Abo abschließen", done: sub?.status === "active", href: "/einstellungen#tarif" },
+  ];
 }

@@ -14,6 +14,11 @@ async function linkAndConsent(page: Page) {
   return contactName;
 }
 
+async function simulateDay(page: Page) {
+  await page.getByRole("button", { name: "Demo-Menü" }).click();
+  await page.getByRole("menuitem", { name: "24 Stunden simulieren" }).click();
+}
+
 async function openCard(page: Page, name: string) {
   await page.goto(`/kontakte?q=${encodeURIComponent(name)}`);
   await page.getByRole("list", { name: "Kontakte" }).getByRole("link", { name: new RegExp(name.replace(/[()]/g, "\\$&")) }).click();
@@ -35,7 +40,7 @@ test("B: Abschluss simulieren storniert die Erinnerung", async ({ page }) => {
   card = await openCard(page, name);
   await expect(card.getByText("Anmeldung abgeschlossen", { exact: true })).toBeVisible();
   await expect(card.getByText(/Erinnerung: Storniert/)).toBeVisible();
-  await page.getByRole("button", { name: "24 Stunden simulieren" }).click();
+  await simulateDay(page);
   await expect(page.getByText(/Erinnerungen verarbeitet/)).toBeVisible();
   await expect(card.getByText(/Erinnerung: Storniert/)).toBeVisible();
 });
@@ -43,9 +48,9 @@ test("B: Abschluss simulieren storniert die Erinnerung", async ({ page }) => {
 test("B: ohne Abschluss genau eine Erinnerung – auch bei wiederholtem Simulieren", async ({ page }) => {
   const name = await linkAndConsent(page);
   const card = await openCard(page, name);
-  await page.getByRole("button", { name: "24 Stunden simulieren" }).click();
+  await simulateDay(page);
   await expect(card.getByText(/Erinnerung: Gesendet/)).toBeVisible();
-  await page.getByRole("button", { name: "24 Stunden simulieren" }).click();
+  await simulateDay(page);
   await expect(page.getByText(/Erinnerungen verarbeitet: 0 gesendet/).first()).toBeVisible();
 
   await card.getByRole("link", { name: "Gespräch öffnen" }).click();

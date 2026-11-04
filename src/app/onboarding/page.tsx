@@ -1,33 +1,39 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { CheckCircle2, Circle } from "lucide-react";
+import { Check } from "lucide-react";
+import { InlineTestChat } from "@/components/assistant/inline-test-chat";
 import { Brand } from "@/components/app-shell/brand";
 import { DemoBanner } from "@/components/app-shell/demo-banner";
+import { ChannelCards } from "@/components/channels/channel-cards";
 import { ConfigError } from "@/components/config-error";
 import { KnowledgeEditor } from "@/components/knowledge/knowledge-editor";
-import { ChannelCards } from "@/components/channels/channel-cards";
-import { BillingStep, StudioStep } from "@/components/onboarding/steps";
+import { StudioStep } from "@/components/onboarding/steps";
 import { Button } from "@/components/ui/button";
+import { questionFor, sortByQuestionnaire } from "@/domain/knowledge";
 import { cn } from "@/lib/utils";
 import { completeOnboarding } from "@/server/actions/onboarding";
 import { getSessionUser, getStaffContext } from "@/server/auth/context";
-import { getConfigResult } from "@/server/config";
 import { getChannelState } from "@/server/chatwoot/channels";
+import { getConfigResult } from "@/server/config";
+import { getConversationDetail } from "@/server/queries/inbox";
 import { createServiceClient } from "@/server/supabase/clients";
 
 export const metadata: Metadata = { title: "Einrichtung" };
 export const dynamic = "force-dynamic";
 
+/** Höchstens vier Schritte. Das Abo schließt du später unter Einstellungen ab (Checkliste auf „Start“). */
 const STEPS = [
-  { id: "studio", label: "Studio & Tarif" },
+  { id: "studio", label: "Dein Studio" },
   { id: "kanaele", label: "Kanäle verbinden" },
-  { id: "wissen", label: "Wissen ausfüllen" },
-  { id: "testchat", label: "Testchat" },
-  { id: "abo", label: "Abo" },
+  { id: "wissen", label: "Über dein Studio" },
+  { id: "testchat", label: "Ausprobieren" },
 ] as const;
 type StepId = (typeof STEPS)[number]["id"];
 
+/** Die drei Fragen, ohne die die Assistentin kaum helfen kann. */
+const ESSENTIAL = ["opening_hours", "pricing", "address"];
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const eur = (cents: number) => (cents / 100).toLocaleString("de-DE", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 
 export default async function OnboardingPage({ searchParams }: PageProps<"/onboarding">) {
@@ -37,88 +43,104 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
   const user = await getSessionUser();
   if (!user) redirect("/login");
   const staff = await getStaffContext();
-  const { schritt, status } = await searchParams;
+  const sp = await searchParams;
+  const testId = typeof sp.test === "string" && UUID_RE.test(sp.test) ? sp.test : null;
 
   const { data: plans } = await user.db.from("plans").select("code, name, description, monthly_price_cents, included_budget_cents").order("sort");
 
-  // Fortschritt je Schritt
-  const done: Record<StepId, boolean> = { studio: Boolean(staff), kanaele: false, wissen: false, testchat: false, abo: false };
+  const done: Record<StepId, boolean> = { studio: Boolean(staff), kanaele: false, wissen: false, testchat: false };
   let channels: Awaited<ReturnType<typeof getChannelState>> | null = null;
   let knowledge: { key: string; title: string; content: string; updated_at: string }[] = [];
-  let sub: { status: string; billing_accounts: { stripe_customer_id: string | null } | null } | null = null;
+  let test: Awaited<ReturnType<typeof getConversationDetail>> = null;
   if (staff) {
     const svc = createServiceClient();
-    const [l, k, msgs, s] = await Promise.all([
+    const [c, k, msgs, t] = await Promise.all([
       getChannelState(svc, config, staff.studioId),
       staff.db.from("knowledge_items").select("key, title, content, updated_at").eq("studio_id", staff.studioId).order("sort"),
       staff.db.from("messages").select("id", { count: "exact", head: true }).eq("studio_id", staff.studioId).eq("role", "assistant"),
-      svc.from("studio_subscriptions").select("status, billing_accounts(stripe_customer_id)").eq("studio_id", staff.studioId).maybeSingle(),
+      testId ? getConversationDetail(staff, testId) : Promise.resolve(null),
     ]);
-    channels = l;
-    knowledge = k.data ?? [];
-    sub = s.data;
-    done.kanaele = channels.connected.length > 0;
-    done.wissen = knowledge.filter((x) => x.content.trim()).length >= 3;
+    channels = c;
+    knowledge = sortByQuestionnaire(k.data ?? []);
+    test = t;
+    done.kanaele = c.connected.length > 0;
+    done.wissen = ESSENTIAL.every((key) => knowledge.find((x) => x.key === key)?.content.trim());
     done.testchat = (msgs.count ?? 0) > 0;
-    done.abo = sub?.status === "active";
   }
-  const requested = STEPS.find((s) => s.id === schritt)?.id;
-  const step: StepId = !staff ? "studio" : (requested ?? STEPS.find((s) => !done[s.id])?.id ?? "abo");
-  const isOwner = staff?.role === "owner";
-  const nextOf = (id: StepId) => STEPS[STEPS.findIndex((s) => s.id === id) + 1]?.id;
+  const requested = STEPS.find((s) => s.id === sp.schritt)?.id;
+  const step: StepId = !staff ? "studio" : (requested ?? STEPS.find((s) => !done[s.id])?.id ?? "testchat");
+  const index = STEPS.findIndex((s) => s.id === step);
+  const next = STEPS[index + 1]?.id;
+  const canEdit = staff ? staff.role !== "staff" : true;
 
   return (
     <div className="flex min-h-screen flex-col">
       {config.isDemo && <DemoBanner />}
-      <header className="flex items-center justify-between border-b bg-card px-4 py-3 sm:px-8">
+      <header className="flex items-center justify-between gap-3 border-b bg-card px-4 py-3 sm:px-8">
         <Brand />
         {staff && (
-          <Link href="/start" className="text-sm underline">
-            Zur Übersicht
+          <Link href="/start" className="text-sm text-muted-foreground hover:text-foreground hover:underline">
+            Später weitermachen
           </Link>
         )}
       </header>
-      <main id="inhalt" className="mx-auto w-full max-w-4xl flex-1 space-y-6 px-4 py-8">
+      <main id="inhalt" className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-4 py-8">
         <div>
           <h1 className="text-2xl font-semibold">Einrichtung{staff ? ` – ${staff.studioName}` : ""}</h1>
-          <p className="text-sm text-muted-foreground">Fünf Schritte bis zur ersten Antwort deiner digitalen Assistentin.</p>
+          <p className="text-sm text-muted-foreground">Vier kurze Schritte. Du kannst jederzeit unterbrechen.</p>
         </div>
 
-        <nav aria-label="Schritte der Einrichtung">
-          <ol className="flex flex-wrap gap-2">
-            {STEPS.map((s, i) => (
-              <li key={s.id}>
-                {staff ? (
-                  <Link
-                    href={`/onboarding?schritt=${s.id}`}
-                    aria-current={step === s.id ? "step" : undefined}
-                    className={cn("inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm", step === s.id && "border-primary bg-primary/5 font-medium")}
-                  >
-                    {done[s.id] ? <CheckCircle2 className="size-4 text-primary" aria-label="erledigt" /> : <Circle className="size-4 text-muted-foreground" aria-hidden />}
-                    {i + 1}. {s.label}
-                  </Link>
-                ) : (
-                  <span className={cn("inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm", step === s.id && "border-primary bg-primary/5 font-medium")}>
-                    {i + 1}. {s.label}
+        <nav aria-label="Schritte der Einrichtung" className="space-y-2">
+          <p className="text-sm font-medium">
+            Schritt {index + 1} von {STEPS.length}
+          </p>
+          <div className="h-1.5 overflow-hidden rounded bg-muted" role="progressbar" aria-label="Fortschritt" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={index + 1}>
+            <div className="h-full bg-primary transition-all" style={{ width: `${((index + 1) / STEPS.length) * 100}%` }} />
+          </div>
+          <ol className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+            {STEPS.map((s, i) => {
+              const content = (
+                <>
+                  <span className={cn("grid size-5 place-items-center rounded-full border text-[11px]", done[s.id] && "border-primary bg-primary text-primary-foreground")}>
+                    {done[s.id] ? <Check className="size-3" aria-label="erledigt" /> : i + 1}
                   </span>
-                )}
-              </li>
-            ))}
+                  {s.label}
+                </>
+              );
+              return (
+                <li key={s.id}>
+                  {staff ? (
+                    <Link
+                      href={`/onboarding?schritt=${s.id}`}
+                      aria-current={step === s.id ? "step" : undefined}
+                      className={cn("inline-flex items-center gap-1.5", step === s.id ? "font-medium" : "text-muted-foreground hover:text-foreground")}
+                    >
+                      {content}
+                    </Link>
+                  ) : (
+                    <span aria-current={step === s.id ? "step" : undefined} className={cn("inline-flex items-center gap-1.5", step === s.id ? "font-medium" : "text-muted-foreground")}>
+                      {content}
+                    </span>
+                  )}
+                </li>
+              );
+            })}
           </ol>
         </nav>
 
-        <section className="rounded-xl border bg-card p-5" aria-labelledby="schritt-titel">
-          <h2 id="schritt-titel" className="mb-4 text-lg font-semibold">
-            {STEPS.find((s) => s.id === step)!.label}
+        <section className="space-y-4 rounded-xl border bg-card p-5" aria-labelledby="schritt-titel">
+          <h2 id="schritt-titel" className="text-lg font-semibold">
+            {STEPS[index].label}
           </h2>
 
           {step === "studio" &&
             (staff ? (
               <p className="text-sm">
-                Studio „{staff.studioName}“ ist angelegt. Weitere Studios deiner Kette erhalten 20 % Rabatt –{" "}
-                <span className="text-muted-foreground">neues Studio anlegen:</span>
+                „{staff.studioName}“ ist angelegt. Weiter mit den Kanälen – oder lege ein weiteres Studio deiner Kette an (−20 %):
               </p>
-            ) : null)}
+            ) : (
+              <p className="text-sm text-muted-foreground">Wie heißt dein Studio, und welcher Tarif passt? Du kannst 14 Tage kostenlos testen.</p>
+            ))}
           {step === "studio" && (
             <StudioStep
               plans={(plans ?? []).map((p) => ({
@@ -132,72 +154,70 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
           )}
 
           {step === "kanaele" && staff && channels && (
-            <div className="space-y-4 text-sm">
-              <p className="text-muted-foreground">Verbinde die Kanäle, über die dir Kund·innen schreiben. Du kannst das auch später unter Einstellungen machen.</p>
+            <>
+              <p className="text-sm text-muted-foreground">Über welche Kanäle schreiben dir Kund·innen? Ein Kanal reicht für den Anfang.</p>
               <ChannelCards
                 {...channels}
                 isDemo={config.isDemo}
                 inboxUrl={config.chatwoot.publicUrl ?? null}
                 metaReady={{ whatsapp: Boolean(config.meta?.appId && config.meta.embeddedSignupConfigId), social: Boolean(config.meta?.appId) }}
-                canEdit={staff.role !== "staff"}
+                canEdit={canEdit}
               />
-              <NextLink to={nextOf("kanaele")} />
-            </div>
+            </>
           )}
 
           {step === "wissen" && staff && (
-            <div className="space-y-4">
-              <p className="text-sm text-muted-foreground">
-                Die Assistenz antwortet ausschließlich mit diesen Angaben. Mindestens Öffnungszeiten, Adresse und Tarife ausfüllen.
-              </p>
-              {knowledge.map((k) => (
-                <KnowledgeEditor key={k.key} itemKey={k.key} title={k.title} initial={k.content} updatedAt={k.updated_at} canEdit={staff.role !== "staff"} />
-              ))}
-              <NextLink to={nextOf("wissen")} />
-            </div>
+            <>
+              <p className="text-sm text-muted-foreground">Deine Assistentin antwortet nur mit diesen Angaben. Fang mit den ersten drei an – den Rest kannst du später ergänzen.</p>
+              {knowledge.map((k) => {
+                const q = questionFor(k.key);
+                return (
+                  <KnowledgeEditor
+                    key={k.key}
+                    itemKey={k.key}
+                    title={k.title}
+                    question={q?.question}
+                    example={q?.example}
+                    initial={k.content}
+                    updatedAt={k.updated_at}
+                    canEdit={canEdit}
+                  />
+                );
+              })}
+            </>
           )}
 
           {step === "testchat" && staff && (
-            <div className="space-y-3 text-sm">
-              <p>
-                Schreib deiner Assistentin wie eine Kundin – mit einem fiktiven Testkontakt. Es verlässt dabei keine Nachricht das System.
-              </p>
-              <Button asChild>
-                <Link href="/assistentin">Zum Testchat</Link>
-              </Button>
-              <p className="text-muted-foreground">{done.testchat ? "✓ Die Assistenz hat bereits geantwortet." : "Noch keine Antwort der Assistenz."}</p>
-              <NextLink to={nextOf("testchat")} />
-            </div>
+            <>
+              <p className="text-sm text-muted-foreground">Schreib deiner Assistentin wie eine Kundin. Es wird nichts verschickt.</p>
+              <InlineTestChat
+                conversationId={test ? test.conversation.id : null}
+                messages={test?.messages ?? []}
+                allowedOrigin={new URL(config.baseUrl).origin}
+                assistantName={staff.assistantName}
+                basePath="/onboarding?schritt=testchat"
+              />
+            </>
           )}
 
-          {step === "abo" && staff && (
-            <div className="space-y-3 text-sm">
-              {status === "erfolg" && <p role="status">Danke! Die Zahlung wird bestätigt – das kann einen Moment dauern.</p>}
-              {status === "abgebrochen" && <p role="status">Der Bezahlvorgang wurde abgebrochen.</p>}
-              <p>Status: {sub?.status === "active" ? "aktiv" : sub?.status === "trialing" ? "Testzeitraum" : (sub?.status ?? "–")}</p>
-              {isOwner ? (
-                <BillingStep status={sub?.status ?? null} hasStripe={Boolean(config.stripe?.secretKey)} hasCustomer={Boolean(sub?.billing_accounts?.stripe_customer_id)} />
-              ) : (
-                <p className="text-muted-foreground">Das Abo verwaltet die Inhaber·in.</p>
-              )}
-              <form action={completeOnboarding}>
-                <Button type="submit" variant="outline">
-                  Einrichtung abschließen
+          {staff && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-4">
+              <Link href="/start" className="text-sm text-muted-foreground hover:text-foreground hover:underline">
+                Später weitermachen
+              </Link>
+              {next ? (
+                <Button asChild>
+                  <Link href={`/onboarding?schritt=${next}`}>Weiter</Link>
                 </Button>
-              </form>
+              ) : (
+                <form action={completeOnboarding}>
+                  <Button type="submit">Fertig – zu Start</Button>
+                </form>
+              )}
             </div>
           )}
         </section>
       </main>
     </div>
-  );
-}
-
-function NextLink({ to }: { to?: string }) {
-  if (!to) return null;
-  return (
-    <Button variant="outline" asChild>
-      <Link href={`/onboarding?schritt=${to}`}>Weiter</Link>
-    </Button>
   );
 }

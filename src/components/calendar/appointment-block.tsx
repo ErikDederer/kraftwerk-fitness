@@ -77,7 +77,7 @@ export function AppointmentBlock({
           <dd className="flex items-center gap-1">
             {appt.createdBy === "assistant" ? (
               <>
-                <Bot className="size-3.5" aria-hidden /> Assistenz (Chat)
+                <Bot className="size-3.5" aria-hidden /> Assistentin (Chat)
               </>
             ) : (
               "Team"

@@ -1,10 +1,9 @@
 import { BellOff, BellRing, CalendarClock, Megaphone, Phone, WalletCards } from "lucide-react";
-import { Pill } from "@/components/status-badge";
+import Link from "next/link";
 import {
   FOLLOWUP_LABELS,
   LIFECYCLE_LABELS,
   MEMBERSHIP_LABELS,
-  MEMBERSHIP_STYLES,
   SOURCE_LABELS,
   type ContactSource,
   type MembershipStatus,
@@ -39,20 +38,20 @@ export function ContactCard({ detail }: { detail: ConversationDetail }) {
     <div className="space-y-5 p-4">
       <div>
         <h2 className="text-base font-semibold">{contact.display_name}</h2>
-        <div className="mt-1.5 flex flex-wrap gap-1.5">
-          <Pill className={contact.lifecycle === "member" ? "border-primary/20 bg-accent text-accent-foreground" : "bg-muted text-muted-foreground"}>
-            {LIFECYCLE_LABELS[contact.lifecycle as "lead" | "member"]}
-          </Pill>
-          <Pill className="bg-card text-muted-foreground">{SOURCE_LABELS[contact.source as ContactSource]}</Pill>
-        </div>
+        <p className="mt-0.5 text-sm text-muted-foreground">
+          {LIFECYCLE_LABELS[contact.lifecycle as "lead" | "member"]} · {SOURCE_LABELS[contact.source as ContactSource]}
+        </p>
+        <Link href={`/kontakte?k=${contact.id}`} className="mt-1 inline-block text-xs font-medium text-primary hover:underline">
+          Kontaktkarte öffnen
+        </Link>
       </div>
 
       <div className="space-y-3">
-        <Row icon={Phone} label="Telefon (Testnummer)">
+        <Row icon={Phone} label="Telefon">
           {contact.phone ? <span className="font-mono text-xs">{contact.phone}</span> : "—"}
         </Row>
         <Row icon={WalletCards} label="Mitgliedschaft">
-          <Pill className={MEMBERSHIP_STYLES[membershipStatus]}>{MEMBERSHIP_LABELS[membershipStatus]}</Pill>
+          {MEMBERSHIP_LABELS[membershipStatus]}
           {membership?.link_sent_at && membershipStatus === "sent" && (
             <span className="mt-1 block text-xs text-muted-foreground">gesendet {formatDateTime(membership.link_sent_at)}</span>
           )}

@@ -18,13 +18,6 @@ export const STATUS_LABELS: Record<ConversationStatus, string> = {
   closed: "Abgeschlossen",
 };
 
-export const STATUS_STYLES: Record<ConversationStatus, string> = {
-  ai_active: "bg-status-ai-bg text-status-ai border-status-ai/20",
-  team_required: "bg-status-team-required-bg text-status-team-required border-status-team-required/25",
-  team_active: "bg-status-team-active-bg text-status-team-active border-status-team-active/20",
-  closed: "bg-status-closed-bg text-status-closed border-status-closed/20",
-};
-
 export const SOURCE_LABELS: Record<ContactSource, string> = {
   website: "Website",
   instagram_form: "Instagram-Formular",
@@ -44,13 +37,6 @@ export const MEMBERSHIP_LABELS: Record<MembershipStatus, string> = {
   sent: "Link gesendet",
   completed: "Anmeldung abgeschlossen",
   unknown: "Status unbekannt",
-};
-
-export const MEMBERSHIP_STYLES: Record<MembershipStatus, string> = {
-  not_sent: "bg-muted text-muted-foreground border-border",
-  sent: "bg-status-team-active-bg text-status-team-active border-status-team-active/20",
-  completed: "bg-status-ai-bg text-status-ai border-status-ai/20",
-  unknown: "bg-status-team-required-bg text-status-team-required border-status-team-required/25",
 };
 
 export const FOLLOWUP_LABELS = {
