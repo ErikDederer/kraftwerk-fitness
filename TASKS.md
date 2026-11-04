@@ -7,6 +7,8 @@ Was menschliches Handeln braucht, steht in [HANDOFF.md](HANDOFF.md); die Zielarc
 
 Status: ⏳ offen · 🚧 in Arbeit · ✅ in `dev` gemergt · ⛔ blockiert (siehe HANDOFF.md)
 
+**Stand:** Produktplan 9–16 vollständig in `dev`. Offen sind nur menschliche Schritte (Zugänge, Verträge, Entscheidungen) – geordnet in HANDOFF.md → „Go-Live-Reihenfolge“.
+
 ## Produktplan
 
 | # | Branch | Inhalt | Status | PR |
@@ -20,7 +22,7 @@ Status: ⏳ offen · 🚧 in Arbeit · ✅ in `dev` gemergt · ⛔ blockiert (si
 | 13 | `feat/campaigns-budgets` | Tarife, Budgets, Vorlagen, Excel-Import, Reaktivierung, Scheduler | ✅ | [#15](https://github.com/ErikDederer/kraftwerk-fitness/pull/15) |
 | 14 | `feat/self-service-onboarding` | Registrierung, Studio anlegen, Kanäle verbinden, Wissen, Testchat, Stripe-Abos | ✅ | [#16](https://github.com/ErikDederer/kraftwerk-fitness/pull/16) |
 | 15 | `feat/dashboard-landing` | Kennzahlen, WhatsApp-Ersparnis, Demo-Modus, Landingpage | ✅ | [#17](https://github.com/ErikDederer/kraftwerk-fitness/pull/17) |
-| 16 | `test/pilot-readiness` | E2E-Szenarien, Doku, Pilot-Checkliste, Trainer-Zeiten-Editor | 🚧 | |
+| 16 | `test/pilot-readiness` | E2E-Szenarien, Doku, Pilot-Checkliste, Trainer-Zeiten-Editor | ✅ | [#18](https://github.com/ErikDederer/kraftwerk-fitness/pull/18) |
 
 ## Prototyp (abgeschlossen)
 
