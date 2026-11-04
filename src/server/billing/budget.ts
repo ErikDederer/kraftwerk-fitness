@@ -1,5 +1,5 @@
 import "server-only";
-import { budgetState, periodStartOf, type BudgetState, type OveragePolicy, type PlanRow } from "@/domain/pricing";
+import { budgetState, periodStartOf, summarizeUsage, type BudgetState, type CostBreakdown, type OveragePolicy, type PlanRow } from "@/domain/pricing";
 import { berlinToUtc, type Ymd } from "@/lib/time";
 import type { Db } from "@/server/supabase/clients";
 
@@ -9,6 +9,7 @@ export type StudioBilling = {
   policy: OveragePolicy;
   periodStart: string;
   budget: BudgetState;
+  breakdown: CostBreakdown;
 };
 
 /** Tarif, Budgetregel und Verbrauch des laufenden Monats (Europe/Berlin). */
@@ -21,17 +22,18 @@ export async function getStudioBilling(db: Db, studioId: string, now: Date): Pro
       .select("status, overage_policy, plans(code, name, monthly_price_cents, included_budget_cents, chain_discount_percent, features)")
       .eq("studio_id", studioId)
       .maybeSingle(),
-    db.from("usage_events").select("cost_eur").eq("studio_id", studioId).gte("created_at", since).limit(100_000),
+    db.from("usage_events").select("kind, units, cost_eur").eq("studio_id", studioId).gte("created_at", since).limit(100_000),
   ]);
   const plan = (sub?.plans as PlanRow | null) ?? null;
   const policy: OveragePolicy = sub?.overage_policy === "pay_as_you_go" ? "pay_as_you_go" : "stop_marketing";
-  const spent = (usage ?? []).reduce((a, u) => a + Number(u.cost_eur), 0);
+  const { spentEur, breakdown } = summarizeUsage(usage ?? []);
   return {
     plan,
     status: sub?.status ?? null,
     policy,
     periodStart,
-    budget: budgetState(Math.round(spent * 100) / 100, (plan?.included_budget_cents ?? 0) / 100, policy),
+    budget: budgetState(spentEur, (plan?.included_budget_cents ?? 0) / 100, policy),
+    breakdown,
   };
 }
 

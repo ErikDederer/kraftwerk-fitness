@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { mapHeaders, normalizePhone, parseConsent, parseCsv, parseDate, parseRows } from "@/domain/contact-import";
-import { budgetState, chainMonthlyTotalCents, firstName, hasFeature, modelCallCostEur, periodStartOf, quarterOf, renderTemplate, studioMonthlyPriceCents } from "@/domain/pricing";
+import { budgetState, chainMonthlyTotalCents, firstName, hasFeature, modelCallCostEur, periodStartOf, quarterOf, renderTemplate, studioMonthlyPriceCents, summarizeUsage } from "@/domain/pricing";
 
 const pro = { monthly_price_cents: 44900, chain_discount_percent: 20 };
 
@@ -82,5 +82,21 @@ describe("Kontakt-Import", () => {
       ["Müller; Eva", "0170 1", "ja"],
       ["X", '0170 "2"', "nein"],
     ]);
+  });
+});
+
+describe("summarizeUsage", () => {
+  it("Teile ergeben genau den Budgetverbrauch", () => {
+    const rows = [
+      { kind: "model_call", units: 1800, cost_eur: 0.0036 },
+      { kind: "model_call", units: 1200, cost_eur: "0.0024" },
+      { kind: "whatsapp_template", units: 1, cost_eur: 0.1131 },
+      { kind: "whatsapp_outbound", units: 1, cost_eur: 0 },
+      { kind: "whatsapp_inbound", units: 1, cost_eur: null },
+    ];
+    const { spentEur, breakdown } = summarizeUsage(rows);
+    expect(breakdown).toMatchObject({ modelCalls: 2, modelTokens: 3000, marketingMessages: 1, serviceMessages: 1 });
+    expect(spentEur).toBe(0.12);
+    expect(Math.abs(breakdown.modelEur + breakdown.marketingEur + breakdown.serviceEur - spentEur)).toBeLessThan(0.011);
   });
 });

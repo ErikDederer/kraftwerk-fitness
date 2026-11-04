@@ -30,23 +30,66 @@ function detectService(t: string): ServiceCode | undefined {
   return undefined;
 }
 
-function detectSlotChoice(t: string, ctx: ModelContext): string | undefined {
-  const offers = ctx.state.offers ?? [];
+const ORDINAL_WORDS: [RegExp, number][] = [
+  [u(/\b(eins|erste[nrs]?|ersten)\b/), 0],
+  [u(/\b(zwei|zweite[nrs]?|zweiten)\b/), 1],
+  [u(/\b(drei|dritte[nrs]?|dritten)\b/), 2],
+];
+
+/**
+ * Erkennt die Auswahl eines angebotenen Termins in einer kurzen Antwort:
+ * „2“, „die 2 bitte“, „nehme 3“, „2 passt“, „lieber die zweite“, „den letzten“, „17 Uhr“, „um 9:30“.
+ * Mehrdeutige Antworten (zwei verschiedene Nummern) gelten als nicht erkannt.
+ */
+export function detectSlotChoice(t: string, offers: { slotId: string; label: string }[]): string | undefined {
   if (offers.length === 0) return undefined;
-  const ordinals: [RegExp, number][] = [
-    [u(/^(1|eins|erste[nrs]?|den ersten|die erste|option 1|nummer 1|nr\.? ?1)\b/), 0],
-    [u(/^(2|zwei|zweite[nrs]?|den zweiten|die zweite|option 2|nummer 2|nr\.? ?2)\b/), 1],
-    [u(/^(3|drei|dritte[nrs]?|den dritten|die dritte|option 3|nummer 3|nr\.? ?3)\b/), 2],
-  ];
-  const clean = t.replace(/^(gerne |ich nehme |lieber |dann )+/, "");
-  for (const [re, idx] of ordinals) if (re.test(clean) && offers[idx]) return offers[idx].slotId;
-  const time = /\b(\d{1,2})(?::(\d{2}))?\s*(uhr)?\b/.exec(t);
-  if (time) {
-    const hm = `${time[1].padStart(2, "0")}:${time[2] ?? "00"}`;
-    const match = offers.find((o) => o.label.includes(`${hm} Uhr`));
-    if (match) return match.slotId;
+  const text = normalize(t).replace(/[.!?,]+/g, " ").replace(/\s+/g, " ").trim();
+
+  // 1. Uhrzeit („17 Uhr“, „9:30“, „um 17“)
+  const timeRe = /(?:^|\s)(?:um\s+|gegen\s+)?(\d{1,2})(?::(\d{2}))?\s*(uhr|h)?(?=\s|$)/gu;
+  const byTime = new Set<string>();
+  for (const m of text.matchAll(timeRe)) {
+    const h = Number(m[1]);
+    const explicit = Boolean(m[2] || m[3]) || h > offers.length;
+    if (!explicit || h > 23) continue;
+    const hm = `${String(h).padStart(2, "0")}:${m[2] ?? "00"}`;
+    const hits = offers.filter((o) => o.label.includes(`${hm} Uhr`));
+    if (hits.length === 1) byTime.add(hits[0].slotId);
   }
+  if (byTime.size === 1) return [...byTime][0];
+
+  // 2. Nummer oder Ordinalzahl in einer kurzen Antwort
+  if (text.split(" ").length > 8) return undefined;
+  const picks = new Set<number>();
+  for (const m of text.matchAll(/(?:^|\s)(?:nr\s?|nummer\s|option\s)?(\d)(?=\s|$)/gu)) {
+    const n = Number(m[1]);
+    if (n >= 1 && n <= offers.length) picks.add(n - 1);
+  }
+  for (const [re, idx] of ORDINAL_WORDS) if (re.test(text) && idx < offers.length) picks.add(idx);
+  if (u(/\b(letzte[nrs]?|letzten)\b/).test(text)) picks.add(offers.length - 1);
+  if (picks.size === 1) return offers[[...picks][0]].slotId;
   return undefined;
+}
+
+/** Kurze Wiederholung der Terminvorschläge, wenn die Auswahl nicht eindeutig war. */
+function reofferSlots(offers: { label: string; trainerName: string }[]): ModelResponse {
+  const lines = offers.map((o, i) => `${i + 1}. ${o.label} bei ${o.trainerName}`).join("\n");
+  const numbers = offers.length === 1 ? "1" : `${offers.slice(0, -1).map((_, i) => i + 1).join(", ")} oder ${offers.length}`;
+  return {
+    type: "text",
+    text: `Welchen Termin meinst du? Antworte einfach mit ${numbers}:\n${lines}`,
+    awaiting: "slot_choice",
+  };
+}
+
+/** Alle Wissensthemen, die in der Nachricht vorkommen (Reihenfolge wie im Text). */
+export function detectTopics(t: string): Topic[] {
+  const found: { topic: Topic; index: number }[] = [];
+  for (const [topic, re] of TOPIC_PATTERNS) {
+    const m = re.exec(t);
+    if (m) found.push({ topic, index: m.index });
+  }
+  return found.sort((a, b) => a.index - b.index).map((f) => f.topic);
 }
 
 function lastUserText(messages: ModelMessage[]): string {
@@ -68,10 +111,16 @@ function toolResultsThisTurn(messages: ModelMessage[]) {
 }
 
 let callCounter = 0;
-function call(name: string, args: Record<string, unknown> = {}): ModelResponse {
+function toolCall(name: string, args: Record<string, unknown> = {}): ToolCall {
   callCounter += 1;
-  const c: ToolCall = { id: `mock_${callCounter}`, name, arguments: JSON.stringify(args) };
-  return { type: "tool_calls", calls: [c] };
+  return { id: `mock_${callCounter}`, name, arguments: JSON.stringify(args) };
+}
+function call(name: string, args: Record<string, unknown> = {}): ModelResponse {
+  return { type: "tool_calls", calls: [toolCall(name, args)] };
+}
+/** Mehrere Wissensthemen in einem Schritt abfragen (z. B. Öffnungszeiten und Preise). */
+function callTopics(topics: Topic[]): ModelResponse {
+  return { type: "tool_calls", calls: topics.slice(0, 3).map((topic) => toolCall("get_studio_information", { topic })) };
 }
 
 const HELP =
@@ -81,7 +130,40 @@ const UNKNOWN =
 const ASK_WHEN =
   "Gern! An welchem Tag und zu welcher Tageszeit passt es dir am besten? Zum Beispiel „morgen Nachmittag“ oder „Freitag um 17 Uhr“.";
 
-function afterTools(results: { name: string; data: Record<string, unknown> }[], ctx: ModelContext): ModelResponse {
+/** Antwort auf mehrere Wissensfragen in einer Nachricht. */
+function combinedInformation(results: { data: Record<string, unknown> }[], ctx: ModelContext, wantsBooking: boolean): ModelResponse {
+  const parts = results
+    .map((r) => ({ topic: String(r.data.topic ?? ""), content: typeof r.data.error === "string" ? "" : String(r.data.content ?? "").trim() }))
+    .filter((p) => p.content);
+  if (parts.length === 0) return { type: "text", text: UNKNOWN, awaiting: "handoff_offer" };
+  const body = parts.map((p) => `${TOPIC_TITLES[p.topic as Topic] ?? "Info"}:\n${p.content}`).join("\n\n");
+  const missing = results.length - parts.length;
+  const note = missing > 0 ? "\n\nZu einem Teil deiner Frage habe ich leider keine verlässliche Information." : "";
+  if (wantsBooking && ctx.availableTools.includes("get_available_slots")) {
+    return { type: "text", text: `${body}${note}\n\n${ASK_WHEN}`, awaiting: "booking_when", bookingService: ctx.state.bookingService ?? "probetraining" };
+  }
+  if (parts.some((p) => p.topic === "pricing") && ctx.availableTools.includes("get_membership_link")) {
+    return { type: "text", text: `${body}${note}\n\nSoll ich dir den Link zur Online-Anmeldung schicken?`, awaiting: "membership_link_offer" };
+  }
+  return { type: "text", text: `${body}${note}\n\nKann ich dir sonst noch helfen?` };
+}
+
+const TOPIC_TITLES: Record<Topic, string> = {
+  pricing: "Preise",
+  opening_hours: "Öffnungszeiten",
+  address: "Adresse & Anfahrt",
+  what_to_bring: "Mitbringen",
+  booking_rules: "Termine & Absagen",
+  services: "Leistungen",
+  handoff_rules: "Hinweise",
+};
+
+function afterTools(results: { name: string; data: Record<string, unknown> }[], ctx: ModelContext, userText: string): ModelResponse {
+  const info = results.filter((r) => r.name === "get_studio_information");
+  const wantsBooking = BOOKING_RE.test(normalize(userText));
+  if (info.length > 1 || (info.length === 1 && results.length === 1 && wantsBooking)) {
+    return combinedInformation(info, ctx, wantsBooking);
+  }
   const last = results[results.length - 1];
   const d = last.data;
   if (typeof d.error === "string") {
@@ -177,17 +259,18 @@ export function createMockModel(): ModelAdapter {
     name: "mock",
     isExternal: false,
     async complete({ messages, context: ctx }): Promise<ModelResponse> {
-      const results = toolResultsThisTurn(messages);
-      if (results.length > 0) return afterTools(results, ctx);
-
       const text = lastUserText(messages);
+      const results = toolResultsThisTurn(messages);
+      if (results.length > 0) return afterTools(results, ctx, text);
+
       const t = normalize(text);
       const has = (tool: string) => ctx.availableTools.includes(tool);
       const awaiting = ctx.state.awaiting;
+      const offers = ctx.state.offers ?? [];
 
       if (wantsHuman(t)) return call("handoff_to_staff", { reason: "Wunsch nach persönlichem Gespräch" });
 
-      // Antworten auf offene Rückfragen
+      // Antworten auf die zuletzt gestellte Frage. Ein „ok“/„passt“ gilt nur als Ja zu genau dieser Frage.
       if (awaiting === "handoff_offer") {
         if (isAffirmative(t)) return call("handoff_to_staff", { reason: "Frage ohne verlässliche Information" });
         if (isNegative(t)) return { type: "text", text: "Alles klar. Kann ich dir sonst noch helfen?" };
@@ -197,14 +280,28 @@ export function createMockModel(): ModelAdapter {
         if (isNegative(t)) return { type: "text", text: "Kein Problem. Melde dich gern, wenn du Fragen hast." };
       }
       if (awaiting === "booking_confirmation" && ctx.state.pendingSlotId && has("book_appointment")) {
+        // „die 2 passt“ in der Bestätigung = anderer Termin, kein Ja
+        const other = detectSlotChoice(t, offers);
+        if (other && other !== ctx.state.pendingSlotId && has("select_slot")) return call("select_slot", { slot_id: other });
         if (isAffirmative(t)) return call("book_appointment", { slot_id: ctx.state.pendingSlotId });
         if (isNegative(t)) {
           return { type: "text", text: "Kein Problem, ich buche nichts. Möchtest du einen anderen Termin?", awaiting: "booking_when", bookingService: ctx.state.bookingService };
         }
       }
-      if ((awaiting === "slot_choice" || awaiting === "booking_confirmation") && has("select_slot")) {
-        const choice = detectSlotChoice(t, ctx);
+      if (awaiting === "slot_choice" && has("select_slot") && offers.length > 0) {
+        const choice = detectSlotChoice(t, offers);
         if (choice) return call("select_slot", { slot_id: choice });
+        // Nur ein Vorschlag: „passt“ beantwortet die Frage eindeutig
+        if (offers.length === 1 && isAffirmative(t)) return call("select_slot", { slot_id: offers[0].slotId });
+        if (isNegative(t)) {
+          return { type: "text", text: "Kein Problem. An welchem anderen Tag oder zu welcher Tageszeit soll ich suchen?", awaiting: "booking_when", bookingService: ctx.state.bookingService };
+        }
+        const search = has("get_available_slots") ? slotSearch(text, ctx, ctx.state.bookingService ?? "probetraining") : undefined;
+        if (search) return search;
+        const topics = detectTopics(t);
+        if (topics.length > 0) return callTopics(topics);
+        // Nicht verstanden: Termine noch einmal kurz anbieten – nicht an das Team übergeben
+        return reofferSlots(offers);
       }
       if (awaiting === "booking_when" && has("get_available_slots")) {
         const search = slotSearch(text, ctx, ctx.state.bookingService ?? "probetraining");
@@ -213,17 +310,23 @@ export function createMockModel(): ModelAdapter {
 
       // Neue Anliegen
       if (has("get_membership_status") && MEMBERSHIP_STATUS_RE.test(t)) return call("get_membership_status");
+      const topics = detectTopics(t);
       if (BOOKING_RE.test(t) && has("get_available_slots")) {
         const service = detectService(t) ?? ctx.state.bookingService ?? "probetraining";
-        return slotSearch(text, ctx, service) ?? { type: "text", text: ASK_WHEN, awaiting: "booking_when", bookingService: service };
+        const search = slotSearch(text, ctx, service);
+        if (search) return search;
+        // Buchungswunsch plus Frage („was kostet ein Probetraining und wann habt ihr Zeit?“): erst antworten
+        const questions = topics.filter((x) => x !== "services");
+        if (questions.length > 0) return callTopics(questions);
+        return { type: "text", text: ASK_WHEN, awaiting: "booking_when", bookingService: service };
       }
-      for (const [topic, re] of TOPIC_PATTERNS) {
-        if (re.test(t)) return call("get_studio_information", { topic });
-      }
+      if (topics.length > 0) return callTopics(topics);
       if (isGreetingOnly(t)) return { type: "text", text: HELP };
       if (/^(danke|vielen dank|dankeschön|merci|super danke)\b/u.test(t)) {
         return { type: "text", text: "Sehr gern! Melde dich, wenn du noch etwas brauchst." };
       }
+      // Zustimmung ohne offene Frage ist kein Auftrag
+      if (isAffirmative(t)) return { type: "text", text: "Alles klar! Kann ich dir sonst noch helfen?" };
       return { type: "text", text: UNKNOWN, awaiting: "handoff_offer" };
     },
   };

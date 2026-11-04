@@ -21,9 +21,9 @@ export async function newTestConversation(page: Page, source = "Website") {
   await page.waitForURL(/c=/);
   const thread = page.getByRole("region", { name: "Gesprächsverlauf" });
   const contactName = (await thread.getByRole("heading", { level: 2 }).textContent())!.trim();
-  await thread.getByRole("button", { name: "Simulator öffnen" }).click();
+  await thread.getByRole("button", { name: "Testchat", exact: true }).click();
   const sim = page.getByRole("dialog");
-  await expect(sim.getByText("WhatsApp-Simulator")).toBeVisible();
+  await expect(sim.getByText(/Testchat ·/)).toBeVisible();
   return { thread, sim, contactName };
 }
 

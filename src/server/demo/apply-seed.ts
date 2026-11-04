@@ -1,6 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
+import { modelCallCostEur } from "@/domain/pricing";
 import { berlinToUtc } from "@/lib/time";
+
+/** Beispielwerte für die Demo (Größenordnung Claude Haiku). */
+const DEMO_TOKENS_PER_REPLY = 1800;
+const DEMO_EUR_PER_1K_TOKENS = 0.002;
 import {
   APPOINTMENTS,
   AVAILABILITY,
@@ -249,6 +254,8 @@ export async function applyDemoSeed(db: ServiceDb, opts: { now: Date; staffPassw
     );
   }
 
+  await seedUsage(db);
+
   must(
     await db.from("audit_events").insert({
       studio_id: DEMO_STUDIO_ID,
@@ -382,17 +389,24 @@ async function seedBilling(db: ServiceDb, now: Date, ownerId: string | null) {
     ),
     "marketing consent",
   );
-  // Geschätzte Nutzungskosten im laufenden Monat (für die Budgetanzeige)
-  must(
-    await db.from("usage_events").insert(
-      Array.from({ length: 12 }, (_, i) => ({
-        studio_id: DEMO_STUDIO.id,
-        kind: i % 3 === 0 ? "whatsapp_template" : "model_call",
-        units: i % 3 === 0 ? 1 : 1800,
-        cost_eur: i % 3 === 0 ? 4.4 : 3.3,
-        created_at: new Date(now.getTime() - i * 3_600_000).toISOString(),
-      })),
-    ),
-    "usage",
-  );
+
+}
+
+/** Nutzung erst nach den Gesprächen anlegen (abgeleitet aus den Assistenz-Antworten). */
+async function seedUsage(db: ServiceDb) {
+  // Nutzung passend zu den Seed-Gesprächen: ein Modellaufruf je Assistenz-Antwort (Beispielpreis),
+  // keine Werbe-Vorlagen (es gibt keine gesendete Kampagne). So stimmen Budget, Kosten und Kennzahlen überein.
+  const { data: replies } = await db
+    .from("messages")
+    .select("created_at")
+    .eq("studio_id", DEMO_STUDIO.id)
+    .eq("role", "assistant");
+  const usage = (replies ?? []).map((m) => ({
+    studio_id: DEMO_STUDIO.id,
+    kind: "model_call" as const,
+    units: DEMO_TOKENS_PER_REPLY,
+    cost_eur: modelCallCostEur(DEMO_TOKENS_PER_REPLY, DEMO_EUR_PER_1K_TOKENS),
+    created_at: m.created_at,
+  }));
+  if (usage.length) must(await db.from("usage_events").insert(usage), "usage");
 }

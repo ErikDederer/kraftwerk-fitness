@@ -43,8 +43,8 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           </p>
           {isDemo && (
             <p className="mt-4 text-xs text-muted-foreground">
-              Demo-Zugänge (fiktiv) werden beim Seed angelegt – Passwort siehe README bzw.
-              <code className="mx-1">SEED_STAFF_PASSWORD</code>.
+              Demo: Die E-Mail des fiktiven Demo-Zugangs ist schon eingetragen. Das Passwort bekommst du zusammen mit dem
+              Demo-Link.
             </p>
           )}
         </div>

@@ -3,6 +3,6 @@ import { LegalPage } from "@/components/legal/legal-page";
 
 export const metadata: Metadata = { title: "Impressum" };
 
-export default function Page() {
+export default async function Page() {
   return <LegalPage title="Impressum" />;
 }

@@ -8,7 +8,7 @@ import { PageHeader } from "@/components/page-header";
 import { Pill } from "@/components/status-badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { FOLLOWUP_LABELS, MEMBERSHIP_LABELS, MEMBERSHIP_STYLES, type MembershipStatus } from "@/domain/labels";
-import { formatDateTime } from "@/lib/time";
+import { addDaysYmd, berlinToUtc, berlinYmd, formatDateTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { requireStaffPage } from "@/server/auth/context";
 import { listMemberships } from "@/server/queries/membership";
@@ -21,7 +21,11 @@ export default async function MitgliedschaftenPage({ searchParams }: PageProps<"
   const ctx = await requireStaffPage();
   const sp = await searchParams;
   const filter = FILTERS.includes(sp.status as MembershipStatus) ? (sp.status as MembershipStatus) : "all";
-  const rows = await listMemberships(ctx);
+  const days = sp.tage === "30" ? 30 : undefined;
+  const all = await listMemberships(ctx);
+  // Gleicher Zeitraum wie auf der Startseite: abgeschlossen in den letzten 30 Tagen (Berliner Kalendertage)
+  const since = days ? berlinToUtc(addDaysYmd(berlinYmd(new Date()), -(days - 1)), "00:00").getTime() : undefined;
+  const rows = since === undefined ? all : all.filter((r) => r.completedAt && new Date(r.completedAt).getTime() >= since);
   const shown = filter === "all" ? rows : rows.filter((r) => r.status === filter);
   const counts = Object.fromEntries(FILTERS.map((f) => [f, f === "all" ? rows.length : rows.filter((r) => r.status === f).length]));
 
@@ -44,11 +48,19 @@ export default async function MitgliedschaftenPage({ searchParams }: PageProps<"
         </div>
       )}
 
+      {days && (
+        <p className="text-sm text-muted-foreground">
+          Zeitraum: abgeschlossen in den letzten {days} Tagen ·{" "}
+          <Link href="/mitgliedschaften" className="font-medium text-primary hover:underline">
+            alle anzeigen
+          </Link>
+        </p>
+      )}
       <nav aria-label="Nach Status filtern" className="flex flex-wrap gap-1.5">
         {FILTERS.map((f) => (
           <Link
             key={f}
-            href={f === "all" ? "/mitgliedschaften" : `/mitgliedschaften?status=${f}`}
+            href={`/mitgliedschaften?${new URLSearchParams({ ...(f === "all" ? {} : { status: f }), ...(days ? { tage: String(days) } : {}) })}`}
             aria-current={filter === f ? "true" : undefined}
             className={cn("rounded-full border px-3 py-1 text-xs font-medium", filter === f ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-muted")}
           >

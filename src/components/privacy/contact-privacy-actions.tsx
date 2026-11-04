@@ -47,7 +47,7 @@ export function ContactPrivacyActions({ contactId, name, anonymized }: { contact
               <DialogTitle>Kontakt anonymisieren?</DialogTitle>
               <DialogDescription>
                 Name, Telefonnummer, Notizen und alle Nachrichteninhalte werden unwiderruflich entfernt, künftige Termine
-                abgesagt und Erinnerungen storniert. Anonyme Zähler bleiben erhalten. Backups: siehe docs/PRIVACY.md.
+                abgesagt und Erinnerungen storniert. Anonyme Zähler bleiben erhalten. Sicherungskopien werden regelmäßig überschrieben; bei einer Wiederherstellung wird die Anonymisierung erneut angewendet.
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-1.5">
