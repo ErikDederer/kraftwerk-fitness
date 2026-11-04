@@ -1,13 +1,13 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
-import { CheckCircle2, ExternalLink, LoaderCircle } from "lucide-react";
+import { useActionState, useTransition } from "react";
+import { LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { createStudio, openBillingPortal, setupInbox, startCheckout, type StudioState } from "@/server/actions/onboarding";
+import { createStudio, openBillingPortal, startCheckout, type StudioState } from "@/server/actions/onboarding";
 
 type Plan = { code: string; name: string; description: string; price: string; budget: string };
 
@@ -52,57 +52,6 @@ export function StudioStep({ plans }: { plans: Plan[] }) {
         Studio anlegen
       </Button>
     </form>
-  );
-}
-
-export function InboxStep({ connected, inboxBase, accountId }: { connected: boolean; inboxBase: string | null; accountId: number | null }) {
-  const [pending, start] = useTransition();
-  const [result, setResult] = useState<{ mode: string; inboxUrl: string | null; ownerInvited: boolean } | null>(null);
-  if (connected && !result) {
-    return (
-      <p className="flex items-center gap-2 text-sm">
-        <CheckCircle2 className="size-4 text-primary" aria-hidden /> Team-Inbox ist verbunden.
-        {inboxBase && accountId && (
-          <a className="inline-flex items-center gap-1 underline" href={`${inboxBase}/app/accounts/${accountId}/settings/inboxes/new`} target="_blank" rel="noopener noreferrer">
-            Kanal hinzufügen <ExternalLink className="size-3.5" aria-hidden />
-          </a>
-        )}
-      </p>
-    );
-  }
-  return (
-    <div className="space-y-3">
-      <Button
-        disabled={pending}
-        onClick={() =>
-          start(async () => {
-            const r = await setupInbox();
-            if (!r.ok) return void toast.error(r.error);
-            if (r.data?.ok) setResult({ mode: r.data.mode, inboxUrl: r.data.inboxUrl, ownerInvited: r.data.ownerInvited });
-            toast.success("Team-Inbox eingerichtet.");
-          })
-        }
-      >
-        {pending && <LoaderCircle className="animate-spin" aria-hidden />}
-        Team-Inbox automatisch einrichten
-      </Button>
-      {result && (
-        <div role="status" className="space-y-1 rounded-lg border bg-muted/40 p-3 text-sm">
-          {result.mode === "demo" ? (
-            <p>Demo: Die Verbindung wurde simuliert – Antworten werden nicht wirklich versendet.</p>
-          ) : (
-            <>
-              <p>Deine Team-Inbox ist bereit. {result.ownerInvited ? "Setz dort über „Passwort vergessen“ dein Passwort." : "Dein Zugang wird vom Support freigeschaltet."}</p>
-              {result.inboxUrl && (
-                <a className="inline-flex items-center gap-1 underline" href={result.inboxUrl} target="_blank" rel="noopener noreferrer">
-                  Kanal hinzufügen (WhatsApp, Instagram, Messenger, Website) <ExternalLink className="size-3.5" aria-hidden />
-                </a>
-              )}
-            </>
-          )}
-        </div>
-      )}
-    </div>
   );
 }
 

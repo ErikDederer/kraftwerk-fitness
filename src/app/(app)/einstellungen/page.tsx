@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AlertTriangle, ChevronDown } from "lucide-react";
 import { OveragePolicyForm } from "@/components/campaigns/forms";
+import { ChannelCards } from "@/components/channels/channel-cards";
 import { ChatwootLinkForm } from "@/components/channels/chatwoot-link-form";
 import { McpTokens } from "@/components/channels/mcp-tokens";
 import { ProfileForm } from "@/components/knowledge/profile-form";
@@ -10,6 +11,7 @@ import { RetentionForm } from "@/components/privacy/retention-form";
 import { formatBerlin } from "@/lib/time";
 import { ROLE_LABELS, requireStaffPage, type StaffRole } from "@/server/auth/context";
 import { getStudioBilling } from "@/server/billing/budget";
+import { getChannelState } from "@/server/chatwoot/channels";
 import { createServiceClient } from "@/server/supabase/clients";
 
 export const metadata: Metadata = { title: "Einstellungen" };
@@ -39,7 +41,7 @@ export default async function EinstellungenPage() {
     );
   }
   const svc = createServiceClient();
-  const [billing, { data: link }, { data: team }, { data: studio }, { data: sub }, { data: tokens }, { count: failed }] = await Promise.all([
+  const [billing, { data: link }, { data: team }, { data: studio }, { data: sub }, { data: tokens }, { count: failed }, channels] = await Promise.all([
     getStudioBilling(svc, ctx.studioId, new Date()),
     ctx.db
       .from("chatwoot_links")
@@ -51,6 +53,7 @@ export default async function EinstellungenPage() {
     svc.from("studio_subscriptions").select("status, billing_accounts(stripe_customer_id)").eq("studio_id", ctx.studioId).maybeSingle(),
     ctx.db.from("mcp_tokens").select("id, name, scopes, created_at, last_used_at, revoked_at").eq("studio_id", ctx.studioId).order("created_at", { ascending: false }).limit(20),
     ctx.db.from("messages").select("id", { count: "exact", head: true }).eq("studio_id", ctx.studioId).eq("delivery_status", "failed"),
+    getChannelState(svc, ctx.config, ctx.studioId),
   ]);
   const b = billing.budget;
   const c = ctx.config;
@@ -60,16 +63,16 @@ export default async function EinstellungenPage() {
       <PageHeader title="Einstellungen" description="Kanäle, Abo, Team und Aufbewahrung." />
 
       <Card id="kanaele" title="Kanäle">
-        {link ? (
-          <p className="text-sm">
-            Verbunden mit deiner Team-Inbox{link.status === "disabled" ? " (pausiert)" : ""}.
-            {link.last_event_at && <span className="text-muted-foreground"> Letzte Nachricht: {formatBerlin(new Date(link.last_event_at), "d. MMMM, HH:mm")} Uhr.</span>}
-          </p>
-        ) : (
-          <p className="text-sm">{c.isDemo ? "Im Demo-Modus sind keine echten Kanäle verbunden – nutze den Testchat." : "Noch kein Kanal verbunden."}</p>
-        )}
+        <p className="mb-3 text-sm text-muted-foreground">Verbinde die Kanäle, über die dir Kund·innen schreiben.</p>
+        <ChannelCards
+          {...channels}
+          isDemo={c.isDemo}
+          inboxUrl={c.chatwoot.publicUrl ?? null}
+          metaReady={{ whatsapp: Boolean(c.meta?.appId && c.meta.embeddedSignupConfigId), social: Boolean(c.meta?.appId) }}
+          canEdit={canEdit}
+        />
         {(failed ?? 0) > 0 && (
-          <p className="mt-2 flex gap-2 text-sm text-status-team-required">
+          <p className="mt-3 flex gap-2 text-sm text-status-team-required">
             <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden /> {failed} Nachricht{failed === 1 ? "" : "en"} nicht zugestellt – wir versuchen es automatisch erneut.
           </p>
         )}
@@ -157,6 +160,7 @@ export default async function EinstellungenPage() {
 
           <section className="space-y-2">
             <h3 className="text-sm font-semibold">Team-Inbox (Chatwoot)</h3>
+            <p className="text-xs text-muted-foreground">Wird bei der Registrierung automatisch angelegt. Nur ändern, wenn der Support dich darum bittet.</p>
             <ChatwootLinkForm
               webhookBase={`${c.baseUrl}/api/channels/chatwoot/`}
               initial={

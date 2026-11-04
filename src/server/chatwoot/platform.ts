@@ -59,6 +59,7 @@ export async function provisionChatwoot(
   try {
     const account = await call<{ id: number }>("/accounts", { name: studio.name.slice(0, 100), locale: "de" });
     let ownerInvited = false;
+    let ownerUserId: number | null = null;
     try {
       const user = await call<{ id: number }>("/users", {
         name: owner.name.slice(0, 80),
@@ -68,6 +69,7 @@ export async function provisionChatwoot(
       });
       await call(`/accounts/${account.id}/account_users`, { user_id: user.id, role: "administrator" });
       ownerInvited = true;
+      ownerUserId = user.id;
     } catch {
       // E-Mail existiert bereits in der Inbox (z. B. zweites Studio) → Zuordnung durch den Betreiber
       ownerInvited = false;
@@ -79,6 +81,38 @@ export async function provisionChatwoot(
       account_id: account.id,
     });
     const botToken = typeof bot.access_token === "string" ? bot.access_token : bot.access_token?.token;
+
+    // Einrichtungs-Nutzer: Der Platform-Token darf keine Inboxen/Teams anlegen, ein Account-Admin schon.
+    // Sein Zugriffstoken (verschlüsselt) richtet Website-Chat, Team und Bot-Zuweisung ein und versendet Vorlagen.
+    let apiToken: string | null = null;
+    let teamId: number | null = null;
+    try {
+      const setup = await call<{ id: number; access_token?: string }>("/users", {
+        name: "Tresen Einrichtung",
+        email: `einrichtung-a${account.id}-${randomBytes(4).toString("hex")}@tresen.invalid`,
+        password: `Tr-${randomBytes(18).toString("base64url")}!9a`,
+      });
+      await call(`/accounts/${account.id}/account_users`, { user_id: setup.id, role: "administrator" });
+      apiToken = setup.access_token ?? null;
+      if (apiToken) {
+        const app = async <T>(path: string, body: unknown): Promise<T> => {
+          const res = await f(`${config.chatwoot.baseUrl}/api/v1/accounts/${account.id}${path}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", api_access_token: apiToken! },
+            body: JSON.stringify(body),
+            signal: AbortSignal.timeout(20_000),
+            cache: "no-store",
+          });
+          if (!res.ok) throw new PlatformError(`App ${path.replace(/\d+/g, ":id")} → ${res.status}`);
+          return (await res.json()) as T;
+        };
+        const team = await app<{ id: number }>("/teams", { name: "Empfang", description: "Übergaben der Assistentin", allow_auto_assign: true });
+        teamId = team.id;
+        if (ownerUserId) await app(`/teams/${team.id}/team_members`, { user_ids: [ownerUserId] }).catch(() => undefined);
+      }
+    } catch {
+      // Ohne Einrichtungs-Nutzer funktioniert alles außer der Automatik (Website-Chat, Bot-Zuweisung, Vorlagen)
+    }
     const { error } = await db.from("chatwoot_links").insert({
       studio_id: studio.id,
       account_id: account.id,
@@ -86,9 +120,11 @@ export async function provisionChatwoot(
       webhook_token_hash: webhook.hash,
       bot_token_ciphertext: botToken ? encryptSecret(botToken, key) : null,
       webhook_secret_ciphertext: bot.secret ? encryptSecret(bot.secret, key) : null,
+      api_token_ciphertext: apiToken ? encryptSecret(apiToken, key) : null,
+      handoff_team_id: teamId,
     });
     if (error) return { ok: false, error: "Verknüpfung fehlgeschlagen." };
-    await db.from("audit_events").insert({ studio_id: studio.id, actor_type: "system", action: "channels.chatwoot_provisioned", details: { account_id: account.id, owner_invited: ownerInvited } });
+    await db.from("audit_events").insert({ studio_id: studio.id, actor_type: "system", action: "channels.chatwoot_provisioned", details: { account_id: account.id, owner_invited: ownerInvited, automation: Boolean(apiToken), team: Boolean(teamId) } });
     return {
       ok: true,
       mode: "chatwoot",
