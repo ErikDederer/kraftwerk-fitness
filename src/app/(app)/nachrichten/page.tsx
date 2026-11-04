@@ -82,6 +82,8 @@ export default async function NachrichtenPage({ searchParams }: PageProps<"/nach
                     contactName={detail.contact.display_name}
                     messages={detail.messages}
                     allowedOrigin={allowedOrigin}
+                    studioName={ctx.studioName}
+                    assistantName={ctx.assistantName}
                   />
                 )}
                 <ThreadActions

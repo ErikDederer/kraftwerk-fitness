@@ -1,8 +1,9 @@
 "use server";
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { ACTIVE_STUDIO_COOKIE } from "@/server/auth/context";
 import { getConfig } from "@/server/config";
 import { rateLimit } from "@/server/rate-limit";
 import { createUserClient } from "@/server/supabase/clients";
@@ -40,4 +41,30 @@ export async function logout() {
   const db = await createUserClient();
   await db.auth.signOut({ scope: "local" });
   redirect("/login");
+}
+
+const studioIdSchema = z.uuid();
+
+/** Wechselt das aktive Studio – nur in Studios mit eigener Mitgliedschaft (RLS + Prüfung). */
+export async function switchStudio(formData: FormData) {
+  const parsed = studioIdSchema.safeParse(formData.get("studioId"));
+  if (!parsed.success) return;
+  const db = await createUserClient();
+  const { data: userData } = await db.auth.getUser();
+  if (!userData.user) redirect("/login");
+  const { data } = await db
+    .from("staff_memberships")
+    .select("studio_id")
+    .eq("user_id", userData.user.id)
+    .eq("studio_id", parsed.data)
+    .maybeSingle();
+  if (!data) return;
+  (await cookies()).set(ACTIVE_STUDIO_COOKIE, parsed.data, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 180,
+  });
+  redirect("/");
 }

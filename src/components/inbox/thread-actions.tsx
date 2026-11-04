@@ -24,13 +24,13 @@ export function ThreadActions({ conversationId, status, assignedToMe }: { conver
     <div className="flex flex-wrap items-center gap-2">
       {pending && <LoaderCircle className="size-4 animate-spin text-muted-foreground" aria-label="Wird ausgeführt" />}
       {(status !== "team_active" || !assignedToMe) && status !== "closed" && (
-        <Button size="sm" onClick={() => run(takeOverConversation, "Gespräch übernommen – Mia pausiert.")} disabled={pending}>
+        <Button size="sm" onClick={() => run(takeOverConversation, "Gespräch übernommen – Assistenz pausiert.")} disabled={pending}>
           <Hand aria-hidden /> Übernehmen
         </Button>
       )}
       {status !== "ai_active" && (
-        <Button size="sm" variant="outline" onClick={() => run(returnConversationToAi, "An Mia zurückgegeben.")} disabled={pending}>
-          <Bot aria-hidden /> An Mia zurückgeben
+        <Button size="sm" variant="outline" onClick={() => run(returnConversationToAi, "An die Assistenz zurückgegeben.")} disabled={pending}>
+          <Bot aria-hidden /> An Assistenz zurückgeben
         </Button>
       )}
       {status !== "closed" && (

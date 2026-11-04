@@ -1,4 +1,5 @@
 import "server-only";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { getConfig, type AppConfig } from "@/server/config";
@@ -10,7 +11,11 @@ export type StaffContext = {
   userId: string;
   studioId: string;
   studioName: string;
+  /** Name der digitalen Assistenz dieses Studios */
+  assistantName: string;
   role: StaffRole;
+  /** Alle Studios, in denen die Person Mitglied ist (für den Studio-Wechsel) */
+  studios: { id: string; name: string; role: StaffRole }[];
   displayName: string;
   /** Client mit Nutzersitzung – RLS aktiv */
   db: Db;
@@ -24,10 +29,14 @@ export class AuthorizationError extends Error {
   }
 }
 
+/** Cookie mit dem gewählten Studio. Nur ein Hinweis – geprüft wird immer gegen staff_memberships. */
+export const ACTIVE_STUDIO_COOKIE = "tresen_studio";
+
 /**
  * Ermittelt Nutzer und Studio-Mitgliedschaft aus der verifizierten Sitzung.
  * Quelle der Berechtigung ist ausschließlich staff_memberships (nicht user_metadata).
- * Prototyp: Bei mehreren Studios wird das zuerst angelegte verwendet.
+ * Bei mehreren Studios gilt das per Cookie gewählte – sofern die Person dort Mitglied ist –,
+ * sonst das zuerst angelegte.
  */
 export const getStaffContext = cache(async (): Promise<StaffContext | null> => {
   const config = getConfig();
@@ -35,21 +44,25 @@ export const getStaffContext = cache(async (): Promise<StaffContext | null> => {
   const { data: userData, error } = await db.auth.getUser();
   if (error || !userData.user) return null;
 
-  const { data: membership } = await db
+  const { data: memberships } = await db
     .from("staff_memberships")
-    .select("studio_id, role, display_name, created_at, studios(name)")
+    .select("studio_id, role, display_name, created_at, studios(name, assistant_name)")
     .eq("user_id", userData.user.id)
     .order("created_at", { ascending: true })
-    .limit(1)
-    .maybeSingle();
-  if (!membership) return null;
+    .limit(50);
+  if (!memberships?.length) return null;
+
+  const wanted = (await cookies()).get(ACTIVE_STUDIO_COOKIE)?.value;
+  const membership = memberships.find((m) => m.studio_id === wanted) ?? memberships[0];
 
   return {
     userId: userData.user.id,
     studioId: membership.studio_id,
     studioName: membership.studios?.name ?? "",
+    assistantName: membership.studios?.assistant_name ?? "",
     role: membership.role as StaffRole,
     displayName: membership.display_name,
+    studios: memberships.map((m) => ({ id: m.studio_id, name: m.studios?.name ?? "", role: m.role as StaffRole })),
     db,
     config,
   };

@@ -3,12 +3,12 @@ import { Brand } from "@/components/app-shell/brand";
 import { DemoBanner } from "@/components/app-shell/demo-banner";
 import { ConfigError } from "@/components/config-error";
 import { getConfigResult } from "@/server/config";
+import { DEMO_OWNER_EMAIL } from "@/server/demo/seed-data";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "Anmelden" };
 export const dynamic = "force-dynamic";
 
-const DEMO_LOGIN_EMAIL = "inhaberin@kraftwerk.test";
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const result = getConfigResult();
@@ -24,7 +24,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           <Brand />
           <h1 className="mt-6 text-xl font-semibold">Anmeldung für das Team</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Nur für Mitarbeitende von Kraftwerk Fitness.
+            Für Inhaber·innen und Teams der angeschlossenen Studios.
           </p>
           {grund === "zugang" && (
             <p className="mt-3 rounded-lg bg-muted p-3 text-sm">
@@ -32,7 +32,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
             </p>
           )}
           <div className="mt-6">
-            <LoginForm defaultEmail={isDemo ? DEMO_LOGIN_EMAIL : undefined} />
+            <LoginForm defaultEmail={isDemo ? DEMO_OWNER_EMAIL : undefined} />
           </div>
           {isDemo && (
             <p className="mt-4 text-xs text-muted-foreground">

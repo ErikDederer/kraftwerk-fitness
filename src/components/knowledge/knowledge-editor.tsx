@@ -44,7 +44,7 @@ export function KnowledgeEditor({
       />
       <div className="mt-2 flex items-center justify-between gap-2">
         <p id={`${id}-hint`} className="text-xs text-muted-foreground">
-          {value.length}/4000 · Mia verwendet ausschließlich diesen Text.
+          {value.length}/4000 · Die Assistenz verwendet ausschließlich diesen Text.
         </p>
         {canEdit && (
           <Button

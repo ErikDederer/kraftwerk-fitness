@@ -1,4 +1,4 @@
-# Datenschutz – Kraftwerk Fitness Assistenz (Prototyp)
+# Datenschutz – Tresen AI
 
 > **Status:** Technische und organisatorische Vorbereitung. Dieses Dokument ist **keine Rechtsberatung** und belegt keine „vollständige Rechtskonformität“. Vor einem Echtbetrieb müssen Studio und ggf. Datenschutzbeauftragte·r die markierten Punkte prüfen und bestätigen.
 >
@@ -68,7 +68,7 @@ Nicht erhoben: Geburtsdatum, Adresse, Zahlungsdaten, Gesundheitsdaten. **[App]**
 
 ## 5. Transparenz und KI-Hinweis
 
-- **EU AI Act, Art. 50 Abs. 1:** Anbieter von KI-Systemen, die direkt mit natürlichen Personen interagieren, müssen dafür sorgen, dass die Personen informiert werden, dass sie mit einem KI-System interagieren (sofern nicht offensichtlich). Art. 50 gilt seit **2. August 2026**; nach den ausgewerteten Quellen wurde Art. 50 Abs. 1 durch das „Digital Omnibus“-Paket nicht verschoben (bitte Status im Amtsblatt prüfen). **[App]** Die erste Antwort jedes Gesprächs beginnt deterministisch mit „Hallo, ich bin Mia, die digitale Assistentin (KI) …“; die Erinnerung nennt ebenfalls „(KI)“.
+- **EU AI Act, Art. 50 Abs. 1:** Anbieter von KI-Systemen, die direkt mit natürlichen Personen interagieren, müssen dafür sorgen, dass die Personen informiert werden, dass sie mit einem KI-System interagieren (sofern nicht offensichtlich). Art. 50 gilt seit **2. August 2026**; nach den ausgewerteten Quellen wurde Art. 50 Abs. 1 durch das „Digital Omnibus“-Paket nicht verschoben (bitte Status im Amtsblatt prüfen). **[App]** Die erste Antwort jedes Gesprächs beginnt deterministisch mit „Hallo, ich bin <Name der Assistenz>, die digitale Assistenz (KI) von <Studio> …“; die Erinnerung nennt ebenfalls „(KI)“.
 - **Datenschutzhinweise (Art. 13/14 DSGVO):** Das Studio muss Hinweise bereitstellen (z. B. Link im WhatsApp-Profil/auf der Website und in der ersten Nachricht): Verantwortlicher, Zwecke, Rechtsgrundlagen, Empfänger (Supabase, Hosting, ggf. OpenAI, Meta), Drittlandübermittlungen, Speicherdauer, Betroffenenrechte, Widerspruchsrecht, KI-Einsatz. **[Studio]**
 - **DDG/TDDDG:** Die Team-Oberfläche setzt nur technisch notwendige Session-Cookies (Anmeldung). Nach § 25 Abs. 2 Nr. 2 TDDDG ist dafür keine Einwilligung erforderlich. Keine Tracker, keine Werbeanalyse, Schriften werden selbst ausgeliefert. **[App]** Eine öffentliche Website/Anmeldeseite braucht ein Impressum nach § 5 DDG. **[Studio]**
 

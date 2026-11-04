@@ -43,7 +43,7 @@ export function SettingsForm({ initial, canEdit }: { initial: Settings; canEdit:
   };
   return (
     <div className="divide-y rounded-xl border bg-card px-4">
-      <Row id="assistant-enabled" label="Assistentin Mia aktiv" hint="Aus: Neue Nachrichten gehen direkt an das Team (mit kurzer automatischer Eingangsbestätigung).">
+      <Row id="assistant-enabled" label="Assistenz aktiv" hint="Aus: Neue Nachrichten gehen direkt an das Team (mit kurzer automatischer Eingangsbestätigung).">
         <Switch
           id="assistant-enabled"
           aria-describedby="assistant-enabled-hint"

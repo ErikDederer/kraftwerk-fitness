@@ -2,6 +2,7 @@ import "server-only";
 import type { ToolExecutor, ToolOutcome } from "@/assistant/runner";
 import type { ToolArgs, ToolName } from "@/assistant/tools";
 import type { AssistantState, Awaiting } from "@/assistant/types";
+import type { CustomerTexts, StudioVoice } from "@/domain/voice";
 import type { AppConfig } from "@/server/config";
 import type { Db } from "@/server/supabase/clients";
 import { bookingHandlers } from "./booking-tools";
@@ -28,15 +29,15 @@ export type ToolContext = {
   withDisclosure: (text: string) => string;
   /** Sendet eine zusätzliche Assistenz-Nachricht (gesichert über ai_epoch) */
   appendAssistant: (body: string, meta?: Record<string, unknown>) => Promise<boolean>;
+  /** Stimme des Studios (Name, Assistenz, Anrede) und daraus abgeleitete feste Texte */
+  voice: StudioVoice;
+  texts: CustomerTexts;
   /** Vom Server festgelegte Folgefrage nach der Antwort (z. B. Einwilligung in eine Erinnerung) */
   postReply?: { text: string; awaiting: Awaiting };
 };
 
 export type Handler<N extends ToolName> = (ctx: ToolContext, args: ToolArgs<N>) => Promise<ToolOutcome>;
 export type HandlerMap = { [N in ToolName]?: Handler<N> };
-
-export const HANDOFF_TEXT =
-  "Ich gebe dein Anliegen an unser Team weiter. Jemand meldet sich hier im Chat bei dir – in der Regel während unserer Öffnungszeiten.";
 
 const baseHandlers: HandlerMap = {
   async get_studio_information(ctx, { topic }) {
@@ -57,7 +58,7 @@ const baseHandlers: HandlerMap = {
       p_conversation_id: ctx.conversationId,
       p_expected_epoch: ctx.epoch,
       p_reason: reason,
-      p_customer_text: ctx.withDisclosure(HANDOFF_TEXT),
+      p_customer_text: ctx.withDisclosure(ctx.texts.handoff),
     });
     if (error) return { result: { error: "Übergabe fehlgeschlagen" } };
     ctx.state = {};

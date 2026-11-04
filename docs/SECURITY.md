@@ -1,4 +1,4 @@
-# Sicherheit – Kraftwerk Fitness Assistenz (Prototyp)
+# Sicherheit – Tresen AI
 
 > Stand: Prototyp. Umgesetzte Maßnahmen sind mit Tests belegt (siehe unten). „Production-ready“ ist nur, was in Abschnitt 9 nicht als offen markiert ist.
 

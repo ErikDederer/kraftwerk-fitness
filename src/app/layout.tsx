@@ -10,8 +10,8 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: { default: "Kraftwerk Fitness", template: "%s · Kraftwerk Fitness" },
-  description: "Kommunikation, Termine und Mitgliedschaften – Prototyp",
+  title: { default: "Tresen AI", template: "%s · Tresen AI" },
+  description: "KI-Assistenz für Fitnessstudios: Anfragen, Probetrainings und Reaktivierung über WhatsApp, Instagram und Website",
   robots: { index: false, follow: false },
 };
 

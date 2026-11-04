@@ -3,6 +3,7 @@ import { DemoBanner } from "@/components/app-shell/demo-banner";
 import { MobileNav } from "@/components/app-shell/mobile-nav";
 import { SidebarNav } from "@/components/app-shell/sidebar-nav";
 import { ResetDemoButton } from "@/components/app-shell/reset-demo-button";
+import { StudioSwitcher } from "@/components/app-shell/studio-switcher";
 import { UserMenu } from "@/components/app-shell/user-menu";
 import { ConfigError } from "@/components/config-error";
 import { ROLE_LABELS, requireStaffPage } from "@/server/auth/context";
@@ -16,7 +17,10 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   const { config } = result;
   const staff = await requireStaffPage();
   const user = (
-    <UserMenu name={staff.displayName} roleLabel={ROLE_LABELS[staff.role]} studioName={staff.studioName} />
+    <div className="space-y-3">
+      <StudioSwitcher studios={staff.studios} activeId={staff.studioId} />
+      <UserMenu name={staff.displayName} roleLabel={ROLE_LABELS[staff.role]} studioName={staff.studioName} />
+    </div>
   );
 
   return (

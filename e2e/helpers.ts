@@ -1,9 +1,9 @@
 import { expect, type Page } from "@playwright/test";
 
-export const OWNER = { email: "inhaberin@kraftwerk.test", name: "Jana Brandt" };
-export const STAFF = { email: "team@kraftwerk.test", name: "Tobias Lang" };
+export const OWNER = { email: "inhaber@studio-nord.test", name: "Sam Berger" };
+export const STAFF = { email: "team@studio-nord.test", name: "Tobias Lang" };
 export const STORAGE_STATE = "playwright/.auth/owner.json";
-export const PASSWORD = process.env.SEED_STAFF_PASSWORD ?? "kraftwerk-demo-2026";
+export const PASSWORD = process.env.SEED_STAFF_PASSWORD ?? "tresen-demo-2026";
 
 export async function login(page: Page, email = OWNER.email) {
   await page.goto("/login");

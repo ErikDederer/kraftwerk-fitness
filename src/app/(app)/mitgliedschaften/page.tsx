@@ -59,7 +59,7 @@ export default async function MitgliedschaftenPage({ searchParams }: PageProps<"
 
       {shown.length === 0 ? (
         <EmptyState icon={WalletCards} title="Keine Einträge">
-          Sobald Mia einen Anmeldelink sendet, erscheint der Kontakt hier.
+          Sobald die Assistenz einen Anmeldelink sendet, erscheint der Kontakt hier.
         </EmptyState>
       ) : (
         <div className="overflow-x-auto rounded-xl border bg-card">

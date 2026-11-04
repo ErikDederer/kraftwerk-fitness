@@ -11,8 +11,9 @@ Status: ⏳ offen · 🚧 in Arbeit · ✅ in `dev` gemergt · ⛔ blockiert (si
 
 | # | Branch | Inhalt | Status | PR |
 |---|--------|--------|--------|----|
-| 0 | `docs/product-plan` | Analyse, ARCHITECTURE.md, Produktplan, HANDOFF.md, Aufräumen | 🚧 | |
-| 9 | `feat/rebrand-multitenancy` | Rebranding Tresen AI, Studio-Einstellungen, generische Seed-Daten, Studio-Wechsel | ⏳ | |
+| 0 | `docs/product-plan` | Analyse, ARCHITECTURE.md, Produktplan, HANDOFF.md, Aufräumen | ✅ | [#9](https://github.com/ErikDederer/kraftwerk-fitness/pull/9) |
+| – | `fix/next-security-upgrade` | Next.js 16.4.5 (kritische RCE-Advisories), transitive Sicherheitsupdates | ✅ | [#10](https://github.com/ErikDederer/kraftwerk-fitness/pull/10) |
+| 9 | `feat/rebrand-multitenancy` | Rebranding Tresen AI, Studio-Einstellungen, generische Seed-Daten, Studio-Wechsel | 🚧 | |
 | 10 | `chore/infrastructure` | docker-compose (Chatwoot CE, App, Caddy, Cron, Backup), lokales Setup | ⏳ | |
 | 11 | `feat/chatwoot-channels` | Chatwoot-Webhook → Engine → Antwort, Outbox, Übergabe ans Team, Studio ↔ Account | ⏳ | |
 | 12 | `feat/tool-layer-mcp` | Tool-Layer `src/tools`, MCP-Endpunkt `/api/mcp`, `CrmProvider` (Magicline-Stub, intern), Claude-Adapter | ⏳ | |
@@ -51,7 +52,7 @@ Status: ⏳ offen · 🚧 in Arbeit · ✅ in `dev` gemergt · ⛔ blockiert (si
 
 ### 9. Rebranding & Mandantenfähigkeit
 - Produktname „Tresen AI“ in App, Metadaten, Paketname, Doku; keine Erwähnung von Kraftwerk/Easy Fitness mehr im Code
-- Studio-Einstellungen in der DB: Name, Name der Assistenz, Anrede (du/Sie), Absender-Signatur; Engine, Erinnerung, Systemtexte und UI nutzen diese Werte
+- Studio-Einstellungen in der DB: Name, Name der Assistenz, Anrede (du/Sie), Slug; Engine, Erinnerung, Systemtexte und UI nutzen diese Werte
 - Seed-Daten generisch (fiktives „Demo-Studio“), zweites Demo-Studio zur Sichtbarkeit der Mandantentrennung
 - Mitarbeitende mit mehreren Studios können das aktive Studio wechseln (nur eigene Mitgliedschaften)
 - RLS-Tests für geänderte Spalten/Rechte; bestehende Tests bleiben grün
