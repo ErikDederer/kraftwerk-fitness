@@ -12,6 +12,7 @@ import {
   STUDIO_2_CONTACT,
   STUDIO_2_KNOWLEDGE,
   STUDIO_2_TRAINERS,
+  INACTIVE_MEMBERS,
   KNOWLEDGE,
   SERVICES,
   TRAINERS,
@@ -85,6 +86,7 @@ export async function applyDemoSeed(db: ServiceDb, opts: { now: Date; staffPassw
   }
 
   await seedSecondStudio(db, now);
+  await seedBilling(db, now, staffIds.get(DEMO_STAFF[0].email) ?? null);
 
   const trainers = must(
     await db
@@ -328,5 +330,69 @@ async function seedSecondStudio(db: ServiceDb, now: Date) {
       { studio_id: studioId, conversation_id: conv.id, role: "assistant", body: STUDIO_2_CONTACT.answer, created_at: new Date(started + 120_000).toISOString() },
     ]),
     "messages (2)",
+  );
+}
+
+/** Abos (Kette: Nord = Pro, Süd = Start), Vorlage, inaktive Mitglieder mit Einwilligung, Nutzungskosten. */
+async function seedBilling(db: ServiceDb, now: Date, ownerId: string | null) {
+  must(await db.from("billing_accounts").delete().eq("name", "Demo-Kette (fiktiv)"), "reset billing");
+  const account = must(
+    await db.from("billing_accounts").insert({ name: "Demo-Kette (fiktiv)", owner_user_id: ownerId }).select("id").single(),
+    "billing account",
+  );
+  must(
+    await db.from("studio_subscriptions").insert([
+      { studio_id: DEMO_STUDIO.id, billing_account_id: account.id, plan_code: "pro", status: "active" },
+      { studio_id: DEMO_STUDIO_2.id, billing_account_id: account.id, plan_code: "start", status: "active" },
+    ]),
+    "subscriptions",
+  );
+  must(
+    await db.from("message_templates").insert({
+      studio_id: DEMO_STUDIO.id,
+      name: "reaktivierung_herbst",
+      category: "marketing",
+      status: "approved",
+      body: "Hallo {{1}}, wir vermissen dich im Demo-Studio Nord! Lust auf ein kostenloses Wiedereinstiegstraining? Antworte einfach hier. Keine Nachrichten mehr? Antworte mit STOPP.",
+    }),
+    "template",
+  );
+  const inactive = INACTIVE_MEMBERS.map((m, i) => ({
+    studio_id: DEMO_STUDIO.id,
+    display_name: m.name,
+    phone: `+4930231250${50 + i}`,
+    source: "import" as const,
+    lifecycle: "member" as const,
+    last_visit_at: new Date(now.getTime() - m.daysAgo * 86_400_000).toISOString(),
+  }));
+  const created = must(await db.from("contacts").insert(inactive).select("id, display_name"), "inactive members");
+  must(
+    await db.from("communication_permissions").insert(
+      created
+        .filter((c) => INACTIVE_MEMBERS.find((m) => m.name === c.display_name)?.consent)
+        .map((c) => ({
+          studio_id: DEMO_STUDIO.id,
+          contact_id: c.id,
+          kind: "marketing",
+          status: "granted",
+          source: "import",
+          consent_note: "Demo-Import (fiktiv)",
+          consent_at: new Date(now.getTime() - 400 * 86_400_000).toISOString(),
+        })),
+    ),
+    "marketing consent",
+  );
+  // Geschätzte Nutzungskosten im laufenden Monat (für die Budgetanzeige)
+  must(
+    await db.from("usage_events").insert(
+      Array.from({ length: 12 }, (_, i) => ({
+        studio_id: DEMO_STUDIO.id,
+        kind: i % 3 === 0 ? "whatsapp_template" : "model_call",
+        units: i % 3 === 0 ? 1 : 1800,
+        cost_eur: i % 3 === 0 ? 4.4 : 3.3,
+        created_at: new Date(now.getTime() - i * 3_600_000).toISOString(),
+      })),
+    ),
+    "usage",
   );
 }

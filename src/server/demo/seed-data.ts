@@ -353,3 +353,12 @@ export const STUDIO_2_CONTACT = {
   question: "Haben Sie am Sonntag geöffnet?",
   answer: `${disclosure({ studioName: DEMO_STUDIO_2.name, assistantName: DEMO_STUDIO_2.assistantName, addressForm: "sie" })} Ja, sonntags haben wir von 9:00 bis 18:00 Uhr geöffnet.`,
 };
+
+/** Fiktive, länger inaktive Mitglieder (Import) für die Reaktivierungs-Demo. */
+export const INACTIVE_MEMBERS: { name: string; daysAgo: number; consent: boolean }[] = [
+  { name: "Nora Albrecht", daysAgo: 95, consent: true },
+  { name: "Timo Brandt", daysAgo: 130, consent: true },
+  { name: "Lina Keller", daysAgo: 75, consent: true },
+  { name: "Omar Haddad", daysAgo: 200, consent: false },
+  { name: "Greta Lorenz", daysAgo: 20, consent: true },
+];

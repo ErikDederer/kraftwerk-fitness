@@ -61,6 +61,15 @@ Das Seed-Skript läuft nur gegen lokale Supabase-URLs (sonst ausdrücklich `SEED
 - Lokal mit Chatwoot: `scripts/dev-up.sh` (Chatwoot auf http://localhost:3100)
 - Healthcheck: `GET /api/health`; Scheduler: `POST /api/cron/tick` (nur mit `CRON_SECRET`)
 
+## Tarife, Budgets, Kampagnen
+
+- Tarife in der Tabelle `plans` (Start 249 €/Budget 60 €, Pro 449 €/Budget 150 €, Ketten −20 % je weiterem Studio)
+- **Kampagnen** (Inhaber·in/Admin): WhatsApp-Vorlagen, Excel/CSV-Import mit Einwilligungsspalte, Reaktivierung
+  (letzter Besuch älter als X Tage) – nur mit Einwilligung, nie nach Abmeldung, max. 1 Nachricht pro Person und Quartal,
+  Versand in Paketen alle 5 Minuten
+- Budget: Warnung bei 80 %/100 %; danach „Marketing stoppen“ oder „nach Verbrauch abrechnen“.
+  **Antworten an Kund·innen werden nie gestoppt.**
+
 ## MCP-Endpunkt (KI-Agenten)
 
 `POST /api/mcp` – Model Context Protocol (Streamable HTTP, zustandslos). Zugang pro Studio unter **Kanäle → KI-Agenten**

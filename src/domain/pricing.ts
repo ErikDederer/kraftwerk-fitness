@@ -1,0 +1,88 @@
+/**
+ * Preis- und Budgetregeln (rein, ohne Datenbank – unit-getestet).
+ * Tarife selbst sind Daten (Tabelle plans); hier nur die Rechenregeln.
+ */
+
+export type PlanRow = {
+  code: string;
+  name: string;
+  monthly_price_cents: number;
+  included_budget_cents: number;
+  chain_discount_percent: number;
+  features: string[];
+};
+
+/** Monatspreis eines Studios in einer Kette (Position 1 = erstes Studio, ab 2 mit Rabatt). */
+export function studioMonthlyPriceCents(plan: Pick<PlanRow, "monthly_price_cents" | "chain_discount_percent">, chainPosition: number): number {
+  if (chainPosition <= 1) return plan.monthly_price_cents;
+  return Math.round((plan.monthly_price_cents * (100 - plan.chain_discount_percent)) / 100);
+}
+
+/** Summe für eine Kette mit n Studios desselben Tarifs. */
+export function chainMonthlyTotalCents(plan: Pick<PlanRow, "monthly_price_cents" | "chain_discount_percent">, studios: number): number {
+  let total = 0;
+  for (let i = 1; i <= studios; i++) total += studioMonthlyPriceCents(plan, i);
+  return total;
+}
+
+export function hasFeature(plan: Pick<PlanRow, "features"> | null | undefined, feature: string): boolean {
+  return Boolean(plan?.features.includes(feature));
+}
+
+/** Kalenderquartal in Europe/Berlin, z. B. "2026-Q4". */
+export function quarterOf(date: Date): string {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit" }).formatToParts(date);
+  const year = parts.find((p) => p.type === "year")!.value;
+  const month = Number(parts.find((p) => p.type === "month")!.value);
+  return `${year}-Q${Math.ceil(month / 3)}`;
+}
+
+/** Erster Tag des Abrechnungsmonats (Europe/Berlin) als YYYY-MM-DD. */
+export function periodStartOf(date: Date): string {
+  const ymd = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
+  return `${ymd.slice(0, 7)}-01`;
+}
+
+export type OveragePolicy = "stop_marketing" | "pay_as_you_go";
+
+export type BudgetState = {
+  budgetEur: number;
+  spentEur: number;
+  percent: number;
+  /** Warnschwellen, die erreicht sind */
+  thresholds: (80 | 100)[];
+  /** Marketing (Kampagnen) erlaubt? Kundenantworten sind davon NIE betroffen. */
+  marketingAllowed: boolean;
+  overageEur: number;
+};
+
+export function budgetState(spentEur: number, budgetEur: number, policy: OveragePolicy): BudgetState {
+  const percent = budgetEur > 0 ? (spentEur / budgetEur) * 100 : spentEur > 0 ? 100 : 0;
+  const thresholds: (80 | 100)[] = [];
+  if (percent >= 80) thresholds.push(80);
+  if (percent >= 100) thresholds.push(100);
+  const exceeded = percent >= 100;
+  return {
+    budgetEur,
+    spentEur,
+    percent: Math.round(percent * 10) / 10,
+    thresholds,
+    marketingAllowed: !exceeded || policy === "pay_as_you_go",
+    overageEur: Math.max(0, Math.round((spentEur - budgetEur) * 100) / 100),
+  };
+}
+
+/** Kosten eines Modellaufrufs aus Tokens und dem konfigurierten Satz (EUR je 1.000 Tokens). */
+export function modelCallCostEur(tokens: number, eurPer1k: number | undefined): number {
+  return eurPer1k ? Math.round((tokens / 1000) * eurPer1k * 1_000_000) / 1_000_000 : 0;
+}
+
+/** Vorlage mit Platzhaltern {{1}}, {{2}} … füllen (fehlende Werte → leer). */
+export function renderTemplate(body: string, params: string[]): string {
+  return body.replace(/\{\{(\d{1,2})\}\}/g, (_, n: string) => params[Number(n) - 1] ?? "");
+}
+
+export function firstName(displayName: string): string {
+  const first = displayName.trim().split(/\s+/)[0] ?? "";
+  return first.replace(/[^\p{L}'-]/gu, "").slice(0, 30);
+}

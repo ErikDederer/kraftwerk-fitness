@@ -12,6 +12,7 @@ import { parseAssistantState } from "./state";
 import { createAnthropicModel } from "./anthropic-model";
 import { createOpenAiModel } from "./openai-model";
 import { availableTools, createToolExecutor, type ToolContext } from "@/tools/conversation";
+import { modelCallCostEur } from "@/domain/pricing";
 import { customerTexts, disclosure, voiceFromStudio } from "@/domain/voice";
 
 export type EngineDeps = {
@@ -281,10 +282,12 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
   });
 
   if (adapter.isExternal) {
+    const tokens = result.usage.inputTokens + result.usage.outputTokens;
     await db.from("usage_events").insert({
       studio_id: input.studioId,
       kind: "model_call",
-      units: result.usage.inputTokens + result.usage.outputTokens,
+      units: tokens,
+      cost_eur: modelCallCostEur(tokens, config.costs.modelEurPer1kTokens),
     });
   }
 

@@ -133,6 +133,9 @@ im Connected-Modus und nach ausdrücklicher Freigabe (`*_PROCESSING_TERMS_CONFIR
 - Reaktivierung/Excel-Import: nur mit dokumentierter Einwilligung, höchstens eine Marketing-Nachricht
   pro Person und Quartal (DB-Constraint), Versand in kleinen Paketen durch den Scheduler, nur über
   freigegebene WhatsApp-Vorlagen.
+- Umsetzung: Migration `20261104130000_campaigns_budgets.sql` (Tabellen + `campaign_claim_batch` prüft Einwilligung,
+  Abmeldung, Telefonnummer und Quartalssperre atomar), `src/domain/pricing.ts`, `src/domain/contact-import.ts`,
+  `src/server/campaigns/*`, `src/server/billing/budget.ts`, Scheduler-Jobs `campaigns` (ein Paket je Takt) und `budget`.
 
 ## 8. Deployment
 

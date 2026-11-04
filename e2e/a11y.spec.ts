@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-const PAGES = ["/", "/nachrichten", "/kalender", "/mitgliedschaften", "/wissen", "/kanaele", "/datenschutz"];
+const PAGES = ["/", "/nachrichten", "/kalender", "/mitgliedschaften", "/kampagnen", "/wissen", "/kanaele", "/datenschutz"];
 
 for (const path of PAGES) {
   test(`Barrierefreiheit (axe, WCAG A/AA): ${path}`, async ({ page }) => {

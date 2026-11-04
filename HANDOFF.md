@@ -81,10 +81,24 @@ Format je Eintrag: **Was** · **Wo** · **Env-Variablen danach** · **Abhängige
 - docs/PRIVACY.md, Hinweise im Chat (KI-Offenlegung, Abmeldung), Einwilligungstexte für Import/Reaktivierung, Impressum/Datenschutzerklärung der Landingpage.
 
 ### R4 WhatsApp-Marketing-Regeln
-- Einwilligungsnachweise der Studios für importierte Kontakte; Vorlagen-Kategorie „Marketing“ korrekt wählen.
+- Einwilligungsnachweise der Studios für importierte Kontakte (Import verlangt eine Bestätigung, speichert Datei + Zeile als Nachweis); Vorlagen-Kategorie „Marketing“ korrekt wählen; Texte der Abmeldehinweise juristisch prüfen.
+- Rechtsgrundlage für Reaktivierung (UWG § 7, DSGVO Art. 6 Abs. 1 a) mit Anwalt bestätigen; Quartalsgrenze (1 Nachricht/Person/Quartal) ist technisch erzwungen.
 
 ## Offene technische Punkte
-_(werden während der Umsetzung ergänzt)_
+
+### T1 Kampagnenversand über Chatwoot gegen echtes WhatsApp prüfen (Aufgabe 13)
+- **Was:** `src/server/campaigns/sender.ts` (`createChatwootSender`) legt Kontakt + Gespräch mit `template_params` an. Lokal nur gegen den Demo-Sender getestet; das Format der Vorlagenparameter muss mit einer freigegebenen Meta-Vorlage und einer echten WhatsApp-Inbox verifiziert werden.
+- **Wo:** Kanäle → WhatsApp-Inbox-ID + API-Token eines Inbox-Nutzers eintragen; Testkampagne mit 1 Empfänger (eigene Nummer, Einwilligung).
+- **Abhängig von:** H4 (Meta/WhatsApp), H8 (Chatwoot)
+
+### T2 Vorlagenstatus aus Meta/Chatwoot synchronisieren
+- Derzeit markiert Inhaber·in „Von Meta freigegeben“ manuell. Sobald WhatsApp angebunden ist: Status aus der Chatwoot-Inbox (`message_templates`) übernehmen.
+
+### T3 Budget-Warnung per E-Mail
+- Warnungen (80 %/100 %) erscheinen in der App und im Audit-Log. E-Mail-Versand braucht einen Mail-Dienst (SMTP, z. B. derselbe wie für Supabase Auth): `SMTP_*` in `app.env`, dann `src/server/billing/budget.ts → recordBudgetAlerts` um Versand ergänzen.
+
+### T4 Kostenannahmen pflegen
+- `COST_WHATSAPP_TEMPLATE_EUR` (Standard 0,11 €, Meta-Preis DE Marketing, Näherung) und `COST_MODEL_EUR_PER_1K_TOKENS` an aktuelle Preise anpassen – sie bestimmen den Budgetverbrauch.
 
 ## Go-Live-Reihenfolge
 _(wird mit Aufgabe 16 finalisiert)_
