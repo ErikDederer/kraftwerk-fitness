@@ -1,0 +1,107 @@
+import Link from "next/link";
+import { BellRing, CalendarClock, Megaphone, MessagesSquare, Phone, ShieldCheck, WalletCards } from "lucide-react";
+import { NotesEditor } from "@/components/inbox/notes-editor";
+import { RevokeButton } from "@/components/inbox/revoke-buttons";
+import { MembershipRowActions } from "@/components/membership/row-actions";
+import { ContactPrivacyActions } from "@/components/privacy/contact-privacy-actions";
+import { Button } from "@/components/ui/button";
+import { FOLLOWUP_LABELS, LIFECYCLE_LABELS, MEMBERSHIP_LABELS, SOURCE_LABELS, type ContactSource, type MembershipStatus } from "@/domain/labels";
+import { formatDateTime, formatSlotLong } from "@/lib/time";
+import type { ContactDetail } from "@/server/queries/contacts";
+
+function Section({ icon: Icon, title, children }: { icon: React.ComponentType<{ className?: string }>; title: string; children: React.ReactNode }) {
+  return (
+    <section className="space-y-1.5">
+      <h3 className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+        <Icon className="size-3.5" aria-hidden /> {title}
+      </h3>
+      <div className="text-sm">{children}</div>
+    </section>
+  );
+}
+
+/** Kontaktkarte: alles zu einer Person an einem Ort – Anmeldung, Erlaubnisse, Notizen, Datenschutz. */
+export function ContactPanel({ detail, isAdmin, isDemo }: { detail: ContactDetail; isAdmin: boolean; isDemo: boolean }) {
+  const { contact, membership, permissions, reminder, appointments, conversation } = detail;
+  const perm = (kind: "followup" | "marketing") => permissions.find((p) => p.kind === kind)?.status;
+  const followup = perm("followup");
+  const marketing = perm("marketing");
+  const status = (membership?.status ?? "not_sent") as MembershipStatus;
+  const anonymized = Boolean(contact.anonymized_at);
+
+  return (
+    <div className="space-y-5 p-4">
+      <div>
+        <h2 className="text-lg font-semibold break-words">{contact.display_name}</h2>
+        <p className="text-sm text-muted-foreground">
+          {anonymized ? `Anonymisiert am ${formatDateTime(contact.anonymized_at!)}` : LIFECYCLE_LABELS[contact.lifecycle as "lead" | "member"]} ·{" "}
+          {SOURCE_LABELS[contact.source as ContactSource] ?? contact.source}
+        </p>
+        {conversation && (
+          <Button size="sm" variant="outline" className="mt-3" asChild>
+            <Link href={`/gespraeche?c=${conversation.id}`}>
+              <MessagesSquare aria-hidden /> Gespräch öffnen
+            </Link>
+          </Button>
+        )}
+      </div>
+
+      {!anonymized && (
+        <>
+          <Section icon={Phone} title="Telefon">
+            {contact.phone ? <span className="font-mono text-xs">{contact.phone}</span> : "—"}
+          </Section>
+
+          <Section icon={WalletCards} title="Anmeldung">
+            <p>{MEMBERSHIP_LABELS[status]}</p>
+            {membership?.link_sent_at && <p className="text-xs text-muted-foreground">Link gesendet {formatDateTime(membership.link_sent_at)}</p>}
+            {membership?.completed_at && <p className="text-xs text-muted-foreground">Abgeschlossen {formatDateTime(membership.completed_at)}</p>}
+            {reminder && (
+              <p className="text-xs text-muted-foreground">
+                Erinnerung: {FOLLOWUP_LABELS[reminder.status as keyof typeof FOLLOWUP_LABELS] ?? reminder.status}
+                {reminder.status === "scheduled" ? ` · fällig ${formatDateTime(reminder.due_at)}` : reminder.status_reason ? ` · ${reminder.status_reason}` : ""}
+              </p>
+            )}
+            {membership && (
+              <div className="mt-2 flex justify-start">
+                <MembershipRowActions id={membership.id} token={membership.token} status={membership.status} isDemo={isDemo} />
+              </div>
+            )}
+          </Section>
+
+          <Section icon={CalendarClock} title="Nächster Termin">
+            {appointments[0] ? (
+              <>
+                {appointments[0].service} · {formatSlotLong(new Date(appointments[0].startsAt))}
+                <span className="block text-xs text-muted-foreground">bei {appointments[0].trainer}</span>
+              </>
+            ) : (
+              "Kein Termin"
+            )}
+          </Section>
+
+          <Section icon={BellRing} title="Erinnerungen">
+            {followup === "revoked" ? "Widersprochen" : followup === "granted" ? "Erlaubt (einmalig, im Chat zugestimmt)" : "Nicht erlaubt"}
+            {followup !== "revoked" && <RevokeButton contactId={contact.id} kind="followup" label="Widerspruch erfassen" />}
+          </Section>
+
+          <Section icon={Megaphone} title="Werbung">
+            {marketing === "revoked" ? "Widersprochen" : marketing === "granted" ? "Eingewilligt" : "Keine Einwilligung"}
+            {marketing !== "revoked" && <RevokeButton contactId={contact.id} kind="marketing" label="Widerspruch erfassen" />}
+          </Section>
+
+          <NotesEditor key={contact.id} contactId={contact.id} initial={contact.notes} />
+        </>
+      )}
+
+      {isAdmin && (
+        <Section icon={ShieldCheck} title="Datenschutz">
+          <p className="mb-2 text-xs text-muted-foreground">Auskunft als Datei herunterladen oder alle Daten dieser Person entfernen.</p>
+          <div className="flex justify-start">
+            <ContactPrivacyActions contactId={contact.id} name={contact.display_name} anonymized={anonymized} />
+          </div>
+        </Section>
+      )}
+    </div>
+  );
+}

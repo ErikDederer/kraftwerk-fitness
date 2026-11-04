@@ -1,26 +1,16 @@
-import {
-  BookOpenText,
-  CalendarDays,
-  LayoutDashboard,
-  Megaphone,
-  MessagesSquare,
-  Plug,
-  ShieldCheck,
-  WalletCards,
-  type LucideIcon,
-} from "lucide-react";
+import { CalendarDays, Home, MessagesSquare, RotateCcw, Settings, Sparkles, Users, type LucideIcon } from "lucide-react";
 
 export type NavItem = { href: string; label: string; icon: LucideIcon };
 
+/** Hauptnavigation: sieben Punkte, sortiert nach den Fragen einer Studio-Inhaberin. */
 export const NAV_ITEMS: NavItem[] = [
-  { href: "/uebersicht", label: "Übersicht", icon: LayoutDashboard },
-  { href: "/nachrichten", label: "Nachrichten", icon: MessagesSquare },
-  { href: "/kalender", label: "Kalender", icon: CalendarDays },
-  { href: "/mitgliedschaften", label: "Mitgliedschaften", icon: WalletCards },
-  { href: "/kampagnen", label: "Kampagnen", icon: Megaphone },
-  { href: "/wissen", label: "Wissen & Regeln", icon: BookOpenText },
-  { href: "/kanaele", label: "Kanäle", icon: Plug },
-  { href: "/datenschutz", label: "Datenschutz", icon: ShieldCheck },
+  { href: "/start", label: "Start", icon: Home },
+  { href: "/gespraeche", label: "Gespräche", icon: MessagesSquare },
+  { href: "/termine", label: "Termine", icon: CalendarDays },
+  { href: "/kontakte", label: "Kontakte", icon: Users },
+  { href: "/zurueckholen", label: "Kunden zurückholen", icon: RotateCcw },
+  { href: "/assistentin", label: "Assistentin", icon: Sparkles },
+  { href: "/einstellungen", label: "Einstellungen", icon: Settings },
 ];
 
 export function isActive(pathname: string, href: string) {

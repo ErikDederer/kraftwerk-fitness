@@ -1,0 +1,74 @@
+import { expect, test } from "@playwright/test";
+
+const NAV: [string, string][] = [
+  ["Start", "/start"],
+  ["Gespräche", "/gespraeche"],
+  ["Termine", "/termine"],
+  ["Kontakte", "/kontakte"],
+  ["Kunden zurückholen", "/zurueckholen"],
+  ["Assistentin", "/assistentin"],
+  ["Einstellungen", "/einstellungen"],
+];
+
+test("Hauptnavigation: sieben Punkte, jeder öffnet seine Seite", async ({ page }) => {
+  await page.goto("/start");
+  const nav = page.getByRole("navigation", { name: "Hauptnavigation" });
+  await expect(nav.getByRole("link")).toHaveCount(7);
+  for (const [label, path] of NAV) {
+    await nav.getByRole("link", { name: label, exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
+    await expect(page.getByRole("heading", { level: 1 }).first()).toHaveText(label === "Gespräche" ? "Gespräche" : label);
+    await expect(nav.getByRole("link", { name: label, exact: true })).toHaveAttribute("aria-current", "page");
+  }
+});
+
+test("Alte Pfade leiten weiter und behalten Parameter", async ({ page }) => {
+  const cases: [string, RegExp][] = [
+    ["/uebersicht", /\/start$/],
+    ["/nachrichten?status=team_required", /\/gespraeche\?status=team_required$/],
+    ["/kalender", /\/termine$/],
+    ["/mitgliedschaften?status=completed&tage=30", /\/kontakte\?status=completed&tage=30$/],
+    ["/datenschutz", /\/kontakte$/],
+    ["/kampagnen", /\/zurueckholen$/],
+    ["/wissen", /\/assistentin$/],
+    ["/kanaele", /\/einstellungen$/],
+  ];
+  for (const [from, to] of cases) {
+    await page.goto(from);
+    await expect(page).toHaveURL(to);
+  }
+});
+
+test("Start: Anmeldungen der letzten 30 Tage stimmen mit Kontakte überein", async ({ page }) => {
+  await page.goto("/start");
+  await page.getByText("Mehr Details").click();
+  const value = await page.getByText("Anmeldungen abgeschlossen").locator("xpath=following-sibling::p[1]").textContent();
+  await page.getByRole("link", { name: "Abgeschlossene Anmeldungen ansehen" }).click();
+  await expect(page).toHaveURL(/status=completed&tage=30/);
+  await expect(page.getByRole("link", { name: new RegExp(`Anmeldung abgeschlossen · letzte 30 Tage \\(${value!.trim()}\\)`) })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Kontakte" }).getByRole("listitem")).toHaveCount(Number(value));
+});
+
+test("Kontakte: Kontaktkarte bündelt Anmeldung, Erlaubnisse und Datenschutz", async ({ page }) => {
+  await page.goto("/kontakte?status=unknown");
+  await page.getByRole("list", { name: "Kontakte" }).getByRole("link").first().click();
+  const card = page.getByRole("complementary", { name: "Kontaktkarte" });
+  await expect(card.getByText("Status unbekannt")).toBeVisible();
+  await expect(card.getByText("Erinnerungen")).toBeVisible();
+  await expect(card.getByText("Werbung")).toBeVisible();
+  await expect(card.getByRole("button", { name: "Export" })).toBeVisible();
+  await expect(card.getByRole("button", { name: "Abschluss bestätigen" })).toBeVisible();
+});
+
+test("Assistentin: Fragebogen und Testchat antworten mit den Angaben", async ({ page }) => {
+  await page.goto("/assistentin");
+  await expect(page.getByRole("heading", { name: "Über dein Studio" })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Wann hast du geöffnet?" })).toBeVisible();
+  const chat = page.getByRole("region", { name: "Testchat" });
+  await chat.getByRole("button", { name: "Wann habt ihr geöffnet?" }).click();
+  await expect(page).toHaveURL(/test=/);
+  await expect(chat.getByText(/Montag bis Freitag 6:00–23:00 Uhr/)).toBeVisible();
+  await chat.getByLabel("Nachricht an die Assistentin").fill("Und was kostet ein Abo?");
+  await chat.getByRole("button", { name: "Senden" }).click();
+  await expect(chat.getByText(/Flex: 39,90 €/)).toBeVisible();
+});

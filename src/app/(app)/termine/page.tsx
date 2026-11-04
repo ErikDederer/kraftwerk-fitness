@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight, Info } from "lucide-react";
 import { AppointmentBlock } from "@/components/calendar/appointment-block";
 import { trainerColor } from "@/components/calendar/trainer-colors";
+import { ScheduleEditor } from "@/components/knowledge/schedule-editor";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { computeSlots } from "@/domain/slots";
@@ -11,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { requireStaffPage } from "@/server/auth/context";
 import { getCalendarWeek } from "@/server/queries/calendar";
 
-export const metadata: Metadata = { title: "Kalender" };
+export const metadata: Metadata = { title: "Termine" };
 
 const DAY_START = 7 * 60;
 const DAY_END = 21 * 60;
@@ -31,7 +32,7 @@ function clampTop(min: number) {
   return Math.max(0, Math.min(GRID_HEIGHT, (min - DAY_START) * PX_PER_MIN));
 }
 
-export default async function KalenderPage({ searchParams }: PageProps<"/kalender">) {
+export default async function TerminePage({ searchParams }: PageProps<"/termine">) {
   const ctx = await requireStaffPage();
   const sp = await searchParams;
   const now = new Date();
@@ -47,7 +48,12 @@ export default async function KalenderPage({ searchParams }: PageProps<"/kalende
   const appts = data.appointments.filter((a) => shownIds.has(a.trainerId));
   const trainerById = new Map(data.trainers.map((t) => [t.id, t]));
 
-  const { data: studio } = await ctx.db.from("studios").select("booking_lead_minutes").eq("id", ctx.studioId).single();
+  const canEdit = ctx.role === "owner" || ctx.role === "admin";
+  const [{ data: studio }, { data: allTrainers }, { data: avail }] = await Promise.all([
+    ctx.db.from("studios").select("booking_lead_minutes").eq("id", ctx.studioId).single(),
+    ctx.db.from("trainers").select("id, name, active").eq("studio_id", ctx.studioId).order("name"),
+    ctx.db.from("trainer_availability").select("id, trainer_id, weekday, start_time, end_time").eq("studio_id", ctx.studioId).order("weekday").order("start_time"),
+  ]);
   const freeSlots = computeSlots({
     rules: data.rules,
     busy: data.appointments.map((a) => ({ trainerId: a.trainerId, startsAt: new Date(a.startsAt), endsAt: new Date(a.endsAt) })),
@@ -71,7 +77,7 @@ export default async function KalenderPage({ searchParams }: PageProps<"/kalende
     const tr = "trainer" in params ? params.trainer : trainerFilter;
     if (tr) q.set("trainer", tr);
     const s = q.toString();
-    return `/kalender${s ? `?${s}` : ""}`;
+    return `/termine${s ? `?${s}` : ""}`;
   };
 
   const weekLabel = `${formatBerlin(berlinToUtc(weekStart, "12:00"), "d. MMMM")} – ${formatBerlin(berlinToUtc(addDaysYmd(weekStart, 6), "12:00"), "d. MMMM yyyy")}`;
@@ -79,8 +85,8 @@ export default async function KalenderPage({ searchParams }: PageProps<"/kalende
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Kalender"
-        description="Arbeitszeiten, freie Zeiten und Termine. Quelle: Kalender dieser Anwendung (keine externe Studiosoftware angebunden)."
+        title="Termine"
+        description="Gebuchte Termine und freie Zeiten deiner Trainer·innen."
         actions={
           <div className="flex items-center gap-1">
             <Button variant="outline" size="icon" asChild>
@@ -236,10 +242,28 @@ export default async function KalenderPage({ searchParams }: PageProps<"/kalende
         <span className="inline-flex items-center gap-1.5">
           <span className="size-3 rounded-sm border bg-emerald-50" aria-hidden /> Arbeitszeit (frei buchbar, sofern kein Termin)
         </span>
-        <span className="inline-flex items-center gap-1.5">
-          <Info className="size-3.5" aria-hidden /> Zeiten in Europe/Berlin. Buchungen prüft die Datenbank erneut auf Überschneidungen.
+        <span className="inline-flex items-center gap-1.5" title="Buchungen prüft die Datenbank erneut auf Überschneidungen.">
+          <Info className="size-3.5" aria-hidden /> Alle Zeiten in deutscher Zeit.
         </span>
       </div>
+
+      <details className="rounded-xl border bg-card p-4">
+        <summary className="cursor-pointer font-semibold">Zeiten der Trainer·innen</summary>
+        <p className="mt-1 text-sm text-muted-foreground">In diesen Zeiten bucht die Assistentin Termine.</p>
+        <div className="mt-3">
+          <ScheduleEditor
+            canEdit={canEdit}
+            trainers={(allTrainers ?? []).map((t) => ({
+              id: t.id,
+              name: t.name,
+              active: t.active,
+              slots: (avail ?? [])
+                .filter((x) => x.trainer_id === t.id)
+                .map((x) => ({ id: x.id, weekday: x.weekday, start: x.start_time.slice(0, 5), end: x.end_time.slice(0, 5) })),
+            }))}
+          />
+        </div>
+      </details>
     </div>
   );
 }

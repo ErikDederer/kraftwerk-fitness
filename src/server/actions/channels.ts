@@ -85,7 +85,7 @@ export async function saveChatwootLink(input: LinkInput): Promise<ActionResult<{
       action: existing ? "channels.chatwoot_updated" : "channels.chatwoot_linked",
       details: { account_id: v.accountId, token_changed: Boolean(v.botToken), secret_changed: Boolean(v.webhookSecret) },
     });
-    revalidatePath("/kanaele");
+    revalidatePath("/einstellungen");
     return { ok: true, data: { webhookToken } };
   });
 }
@@ -102,7 +102,7 @@ export async function rotateWebhookToken(): Promise<ActionResult<{ webhookToken:
       .select("studio_id");
     if (error || !data?.length) return { ok: false, error: "Keine Verknüpfung vorhanden." };
     await db.from("audit_events").insert({ studio_id: ctx.studioId, actor_type: "staff", actor_user_id: ctx.userId, action: "channels.webhook_rotated" });
-    revalidatePath("/kanaele");
+    revalidatePath("/einstellungen");
     return { ok: true, data: { webhookToken: t.token } };
   });
 }
@@ -114,7 +114,7 @@ export async function setChatwootLinkStatus(status: "active" | "disabled"): Prom
     const { data, error } = await db.from("chatwoot_links").update({ status }).eq("studio_id", ctx.studioId).select("studio_id");
     if (error || !data?.length) return { ok: false, error: "Keine Verknüpfung vorhanden." };
     await db.from("audit_events").insert({ studio_id: ctx.studioId, actor_type: "staff", actor_user_id: ctx.userId, action: `channels.chatwoot_${status}` });
-    revalidatePath("/kanaele");
+    revalidatePath("/einstellungen");
     return { ok: true };
   });
 }
@@ -128,7 +128,7 @@ export async function deliverPendingNow(): Promise<ActionResult<{ sent: number; 
     const client = defaultClientFactory(ctx.config)(link);
     if (!client) return { ok: false, error: "Chatwoot-API nicht konfiguriert (CHATWOOT_BASE_URL, Bot-Token, APP_ENCRYPTION_KEY)." };
     const r = await deliverOutbox(db, link, client);
-    revalidatePath("/kanaele");
+    revalidatePath("/einstellungen");
     return { ok: true, data: { sent: r.sent, failed: r.failed + r.actionsFailed } };
   });
 }
@@ -155,7 +155,7 @@ export async function createMcpToken(input: { name: string; write: boolean }): P
     });
     if (error) return { ok: false, error: "Zugang konnte nicht angelegt werden." };
     await db.from("audit_events").insert({ studio_id: ctx.studioId, actor_type: "staff", actor_user_id: ctx.userId, action: "mcp.token_created", details: { write: parsed.data.write } });
-    revalidatePath("/kanaele");
+    revalidatePath("/einstellungen");
     return { ok: true, data: { token } };
   });
 }
@@ -173,7 +173,7 @@ export async function revokeMcpToken(tokenId: string): Promise<ActionResult> {
       .select("id");
     if (!data?.length) return { ok: false, error: "Zugang nicht gefunden." };
     await db.from("audit_events").insert({ studio_id: ctx.studioId, actor_type: "staff", actor_user_id: ctx.userId, action: "mcp.token_revoked", entity_type: "mcp_token", entity_id: tokenId });
-    revalidatePath("/kanaele");
+    revalidatePath("/einstellungen");
     return { ok: true };
   });
 }

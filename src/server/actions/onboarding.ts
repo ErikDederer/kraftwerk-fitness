@@ -51,7 +51,7 @@ export async function registerAccount(_prev: RegisterState, formData: FormData):
 
 const studioSchema = z.object({
   studioName: z.string().trim().min(2, { error: "Bitte den Namen des Studios angeben." }).max(120),
-  displayName: z.string().trim().min(2, { error: "Bitte Ihren Namen angeben." }).max(80),
+  displayName: z.string().trim().min(2, { error: "Bitte gib deinen Namen an." }).max(80),
   planCode: z.string().regex(/^[a-z0-9_]{2,30}$/),
 });
 
@@ -89,7 +89,7 @@ export async function setupInbox(): Promise<ActionResult<ProvisionResult>> {
     const r = await provisionChatwoot(createServiceClient(), ctx.config, { id: ctx.studioId, name: ctx.studioName }, { email: user?.email ?? "", name: ctx.displayName });
     if (!r.ok) return { ok: false, error: r.error };
     revalidatePath("/onboarding");
-    revalidatePath("/kanaele");
+    revalidatePath("/einstellungen");
     return { ok: true, data: r };
   } catch (e) {
     return { ok: false, error: e instanceof AuthorizationError ? e.message : "Einrichtung fehlgeschlagen." };
@@ -123,5 +123,5 @@ export async function openBillingPortal(): Promise<ActionResult<{ url: string }>
 export async function completeOnboarding(): Promise<void> {
   const ctx = await requireStaff(["owner", "admin"]);
   await ctx.db.from("studios").update({ onboarding_completed_at: new Date().toISOString() }).eq("id", ctx.studioId);
-  redirect("/uebersicht");
+  redirect("/start");
 }

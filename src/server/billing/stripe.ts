@@ -66,7 +66,7 @@ export async function createPortalSession(db: Db, config: AppConfig, studioId: s
   const { data } = await db.from("studio_subscriptions").select("billing_accounts(stripe_customer_id)").eq("studio_id", studioId).single();
   const customer = data?.billing_accounts?.stripe_customer_id;
   if (!customer) throw new BillingError("Noch kein Kundenkonto bei Stripe.");
-  const portal = await stripe.billingPortal.sessions.create({ customer, return_url: `${config.baseUrl}/kampagnen`, locale: "de" });
+  const portal = await stripe.billingPortal.sessions.create({ customer, return_url: `${config.baseUrl}/zurueckholen`, locale: "de" });
   return portal.url;
 }
 

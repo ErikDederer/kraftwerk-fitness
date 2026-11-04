@@ -1,0 +1,250 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { CalendarCheck, CalendarDays, ChevronRight, Hand, History, Inbox, PiggyBank, Presentation, Receipt, UserRound, type LucideIcon } from "lucide-react";
+import { SavingsCard } from "@/components/dashboard/savings-card";
+import { EmptyState } from "@/components/empty-state";
+import { AutoRefresh } from "@/components/inbox/auto-refresh";
+import { PageHeader } from "@/components/page-header";
+import { DEFAULT_WHATSAPP_PRICES, maskName, savings, whatsappSavings } from "@/domain/kpis";
+import { formatBerlin, formatSlotLong } from "@/lib/time";
+import { cn } from "@/lib/utils";
+import { requireStaffPage } from "@/server/auth/context";
+import { getStudioBilling } from "@/server/billing/budget";
+import { getAttention, getOverview } from "@/server/queries/overview";
+import { createServiceClient } from "@/server/supabase/clients";
+
+export const metadata: Metadata = { title: "Start" };
+
+const eur = (v: number) => new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" }).format(v);
+
+function Metric({ icon: Icon, label, value, hint, href, warn }: { icon: LucideIcon; label: string; value: number | string; hint: string; href: string; warn?: boolean }) {
+  return (
+    <Link href={href} className="group rounded-xl border bg-card p-4 transition hover:border-primary/40">
+      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+        <Icon className={cn("size-4", warn && "text-status-team-required")} aria-hidden />
+        {label}
+      </div>
+      <p className="mt-2 text-3xl font-semibold tabular-nums">{value}</p>
+      <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
+    </Link>
+  );
+}
+
+function Detail({ label, value, hint }: { label: string; value: string; hint: string }) {
+  return (
+    <div>
+      <p className="text-sm text-muted-foreground">{label}</p>
+      <p className="text-xl font-semibold tabular-nums">{value}</p>
+      <p className="text-xs text-muted-foreground">{hint}</p>
+    </div>
+  );
+}
+
+function formatSeconds(s: number | null) {
+  if (s === null) return "–";
+  if (s < 60) return `${Math.round(s)} s`;
+  return `${Math.round(s / 60)} min`;
+}
+
+export default async function StartPage({ searchParams }: PageProps<"/start">) {
+  const ctx = await requireStaffPage();
+  const sp = await searchParams;
+  const presentation = sp.praesentation === "1";
+  const canEdit = ctx.role === "owner" || ctx.role === "admin";
+  const [o, attention, billing] = await Promise.all([
+    getOverview(ctx),
+    getAttention(ctx),
+    canEdit ? getStudioBilling(createServiceClient(), ctx.studioId, new Date()) : Promise.resolve(null),
+  ]);
+  const prices = ctx.config.costs.whatsapp ?? DEFAULT_WHATSAPP_PRICES;
+  const saved =
+    savings(o.month.replies, o.savingsAssumptions.minutesPerReply, o.savingsAssumptions.hourlyRateEur).eur +
+    whatsappSavings(o.month.channels, prices).savedEur;
+  const since = formatBerlin(new Date(`${o.month.periodStart}T12:00:00Z`), "d. MMMM");
+  const names = new Map<string, string>();
+  const showName = (n: string) => {
+    if (!presentation) return n;
+    if (!names.has(n)) names.set(n, maskName(n, names.size));
+    return names.get(n)!;
+  };
+  // Budget-Hinweis gehört zu „Braucht deine Aufmerksamkeit“, wenn 80 % erreicht sind
+  const items = [...attention];
+  if (billing && billing.budget.percent >= 80 && items.length < 5) {
+    items.push({
+      id: "budget",
+      title: billing.budget.percent >= 100 ? "Budget aufgebraucht" : `${billing.budget.percent.toLocaleString("de-DE")} % des Budgets verbraucht`,
+      detail: billing.budget.marketingAllowed ? "Antworten an Kund·innen laufen immer weiter." : "Werbe-Nachrichten sind pausiert. Antworten laufen weiter.",
+      href: "/einstellungen#tarif",
+      tone: "warn",
+    });
+  }
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-6">
+      <AutoRefresh intervalMs={15_000} />
+      <PageHeader
+        title="Start"
+        description={`${presentation ? "Willkommen" : `Hallo ${ctx.displayName.split(" ")[0]}`} – das ist heute wichtig.`}
+        actions={
+          <Link
+            href={presentation ? "/start" : "/start?praesentation=1"}
+            className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+          >
+            <Presentation className="size-4" aria-hidden /> {presentation ? "Präsentationsmodus beenden" : "Präsentationsmodus (Namen ausblenden)"}
+          </Link>
+        }
+      />
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Metric icon={Inbox} label="Neue Anfragen" value={o.metrics.newConversations} hint="letzte 7 Tage" href="/gespraeche" />
+        <Metric icon={CalendarCheck} label="Gebuchte Termine" value={o.metrics.booked7} hint="letzte 7 Tage" href="/termine" />
+        <Metric
+          icon={Hand}
+          label="Wartet auf dich"
+          value={o.metrics.waiting}
+          hint={o.metrics.teamActive ? `${o.metrics.teamActive} weitere beim Team` : "Gespräche für dein Team"}
+          href="/gespraeche?status=team_required"
+          warn={o.metrics.waiting > 0}
+        />
+        <Metric icon={PiggyBank} label="Ersparnis" value={eur(saved)} hint={`seit ${since}`} href="#details" />
+      </div>
+
+      <section aria-labelledby="attention" className="rounded-xl border bg-card">
+        <h2 id="attention" className="border-b px-4 py-3 font-semibold">
+          Braucht deine Aufmerksamkeit
+        </h2>
+        {items.length === 0 ? (
+          <p className="px-4 py-6 text-sm text-muted-foreground">Alles erledigt. Die Assistentin kümmert sich um neue Anfragen.</p>
+        ) : (
+          <ul className="divide-y">
+            {items.map((a) => (
+              <li key={a.id}>
+                <Link href={a.href} className="flex items-center gap-3 px-4 py-3 hover:bg-muted/50">
+                  <span className={cn("size-2 shrink-0 rounded-full", a.tone === "warn" ? "bg-status-team-required" : "bg-status-team-active")} aria-hidden />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium">{a.name ? `${showName(a.name)} ${a.title}` : a.title}</span>
+                    <span className="block truncate text-xs text-muted-foreground">{a.detail}</span>
+                  </span>
+                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <details id="details" className="group space-y-6">
+        <summary className="cursor-pointer list-none text-sm font-medium text-primary hover:underline">
+          <span className="group-open:hidden">Mehr Details</span>
+          <span className="hidden group-open:inline">Weniger Details</span>
+        </summary>
+
+        <div className="mt-4 space-y-6">
+          <section className="grid gap-4 rounded-xl border bg-card p-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Weitere Kennzahlen">
+            <Detail
+              label="Von der KI gelöst"
+              value={o.kpis.aiResolution === null ? "–" : `${o.kpis.aiResolution} %`}
+              hint={`${o.kpis.conversations30} Gespräche, ${o.kpis.handoffs30} Übergaben · 30 Tage`}
+            />
+            <Detail label="Antwortzeit (Median)" value={formatSeconds(o.kpis.medianResponseSeconds)} hint="bis zur Antwort der Assistentin · 30 Tage" />
+            <Detail label="Anmeldungen abgeschlossen" value={String(o.metrics.completed)} hint="bestätigt · 30 Tage" />
+            <Detail
+              label="Budget verbraucht"
+              value={billing ? `${billing.budget.percent.toLocaleString("de-DE")} %` : "–"}
+              hint={billing ? `${eur(billing.budget.spentEur)} von ${eur(billing.budget.budgetEur)} seit ${since}` : "nur für Inhaber·in/Admin"}
+            />
+          </section>
+          <p className="-mt-4 text-xs">
+            <Link href="/kontakte?status=completed&tage=30" className="text-primary hover:underline">
+              Abgeschlossene Anmeldungen ansehen
+            </Link>
+          </p>
+
+          <SavingsCard
+            periodStart={o.month.periodStart}
+            replies={o.month.replies}
+            channels={o.month.channels}
+            prices={prices}
+            minutesPerReply={o.savingsAssumptions.minutesPerReply}
+            hourlyRateEur={o.savingsAssumptions.hourlyRateEur}
+            canEdit={canEdit && !presentation}
+          />
+
+          <div className="grid gap-6 lg:grid-cols-2">
+            <section className="rounded-xl border bg-card p-4" aria-labelledby="upcoming">
+              <h2 id="upcoming" className="flex items-center gap-2 font-semibold">
+                <CalendarDays className="size-4" aria-hidden /> Nächste Termine
+              </h2>
+              {o.upcoming.length === 0 ? (
+                <div className="mt-3">
+                  <EmptyState icon={CalendarDays} title="Keine anstehenden Termine" />
+                </div>
+              ) : (
+                <ul className="mt-3 divide-y">
+                  {o.upcoming.map((a) => (
+                    <li key={a.id} className="flex items-center justify-between gap-3 py-2.5">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium">
+                          {a.service} · {showName(a.contact)}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {formatSlotLong(new Date(a.startsAt))} · {a.trainer}
+                        </p>
+                      </div>
+                      {a.conversationId && (
+                        <Link href={`/gespraeche?c=${a.conversationId}`} className="shrink-0 text-xs font-medium text-primary hover:underline">
+                          Gespräch
+                        </Link>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            <section className="rounded-xl border bg-card p-4" aria-labelledby="events">
+              <h2 id="events" className="flex items-center gap-2 font-semibold">
+                <History className="size-4" aria-hidden /> Letzte Ereignisse
+              </h2>
+              {o.events.length === 0 ? (
+                <div className="mt-3">
+                  <EmptyState icon={History} title="Noch keine Ereignisse" />
+                </div>
+              ) : (
+                <ul className="mt-3 space-y-2.5">
+                  {o.events.map((e) => (
+                    <li key={e.id} className="flex gap-2.5 text-sm">
+                      <UserRound className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+                      <div className="min-w-0">
+                        <Link href={`/gespraeche?c=${e.conversationId}`} className="font-medium hover:underline">
+                          {showName(e.contact)}
+                        </Link>
+                        <span className="text-muted-foreground"> – {e.body}</span>
+                        <p className="text-xs text-muted-foreground">{formatBerlin(new Date(e.createdAt), "dd.MM. HH:mm")}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
+
+          {billing && (
+            <section className="rounded-xl border bg-card p-4" aria-labelledby="costs">
+              <h2 id="costs" className="flex items-center gap-2 font-semibold">
+                <Receipt className="size-4" aria-hidden /> Verbrauch seit {since}
+                {ctx.config.isDemo && <span className="text-xs font-normal text-muted-foreground">(Beispielwerte)</span>}
+              </h2>
+              <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <Detail label="Assistentin (Sprachmodell)" value={eur(billing.breakdown.modelEur)} hint={`${billing.breakdown.modelCalls} Modellaufrufe`} />
+                <Detail label="WhatsApp-Werbung" value={eur(billing.breakdown.marketingEur)} hint={`${billing.breakdown.marketingMessages} Vorlagen-Nachrichten`} />
+                <Detail label="WhatsApp-Service" value={eur(billing.breakdown.serviceEur)} hint="Antworten auf Kundennachrichten" />
+                <Detail label="Summe (zählt aufs Budget)" value={eur(billing.budget.spentEur)} hint={`von ${eur(billing.budget.budgetEur)} inklusive`} />
+              </div>
+            </section>
+          )}
+        </div>
+      </details>
+    </div>
+  );
+}

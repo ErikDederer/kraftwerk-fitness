@@ -14,37 +14,41 @@ async function linkAndConsent(page: Page) {
   return contactName;
 }
 
+async function openCard(page: Page, name: string) {
+  await page.goto(`/kontakte?q=${encodeURIComponent(name)}`);
+  await page.getByRole("list", { name: "Kontakte" }).getByRole("link", { name: new RegExp(name.replace(/[()]/g, "\\$&")) }).click();
+  return page.getByRole("complementary", { name: "Kontaktkarte" });
+}
+
 test("B: Abschluss simulieren storniert die Erinnerung", async ({ page }) => {
   const name = await linkAndConsent(page);
-  await page.goto("/mitgliedschaften");
-  const row = page.getByRole("row", { name });
-  await expect(row.getByText("Link gesendet")).toBeVisible();
-  await expect(row.getByText("Geplant")).toBeVisible();
+  let card = await openCard(page, name);
+  await expect(card.getByText("Link gesendet", { exact: true })).toBeVisible();
+  await expect(card.getByText(/Erinnerung: Geplant/)).toBeVisible();
 
-  const href = await row.getByRole("link", { name: "Demo-Seite" }).getAttribute("href");
+  const href = await card.getByRole("link", { name: "Demo-Seite" }).getAttribute("href");
   await page.goto(href!);
   await expect(page.getByText(/keine Zahlung ausgelöst und kein Vertrag geschlossen/)).toBeVisible();
   await page.getByRole("button", { name: "Abschluss simulieren" }).click();
   await expect(page.getByText("Anmeldung abgeschlossen")).toBeVisible();
 
-  await page.goto("/mitgliedschaften");
-  await expect(row.getByText("Anmeldung abgeschlossen").first()).toBeVisible();
-  await expect(row.getByText("Storniert")).toBeVisible();
+  card = await openCard(page, name);
+  await expect(card.getByText("Anmeldung abgeschlossen", { exact: true })).toBeVisible();
+  await expect(card.getByText(/Erinnerung: Storniert/)).toBeVisible();
   await page.getByRole("button", { name: "24 Stunden simulieren" }).click();
   await expect(page.getByText(/Erinnerungen verarbeitet/)).toBeVisible();
-  await expect(row.getByText("Storniert")).toBeVisible();
+  await expect(card.getByText(/Erinnerung: Storniert/)).toBeVisible();
 });
 
 test("B: ohne Abschluss genau eine Erinnerung – auch bei wiederholtem Simulieren", async ({ page }) => {
   const name = await linkAndConsent(page);
-  await page.goto("/mitgliedschaften");
-  const row = page.getByRole("row", { name });
+  const card = await openCard(page, name);
   await page.getByRole("button", { name: "24 Stunden simulieren" }).click();
-  await expect(row.getByText("Gesendet")).toBeVisible();
+  await expect(card.getByText(/Erinnerung: Gesendet/)).toBeVisible();
   await page.getByRole("button", { name: "24 Stunden simulieren" }).click();
   await expect(page.getByText(/Erinnerungen verarbeitet: 0 gesendet/).first()).toBeVisible();
 
-  await row.getByRole("link", { name }).click();
+  await card.getByRole("link", { name: "Gespräch öffnen" }).click();
   const thread = page.getByRole("region", { name: "Gesprächsverlauf" });
   await expect(thread.getByText(/Dies ist die einzige Erinnerung/)).toHaveCount(1);
 });

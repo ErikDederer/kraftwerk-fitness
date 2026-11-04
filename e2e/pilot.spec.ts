@@ -14,8 +14,9 @@ const ids = () => ++counter;
 
 test("Pilot: Kanal-Nachricht → Antwort → Übergabe → Team → Abschluss", async ({ page, request }) => {
   // 1. Verbindung anlegen bzw. Webhook-URL neu erzeugen (Inhaber·in)
-  await page.goto("/kanaele");
-  await expect(page.getByRole("heading", { level: 1, name: "Kanäle" })).toBeVisible();
+  await page.goto("/einstellungen");
+  await expect(page.getByRole("heading", { level: 1, name: "Einstellungen" })).toBeVisible();
+  await page.getByText("Erweitert", { exact: true }).click();
   await expect(page.getByLabel("Inbox-Account-ID")).toBeVisible();
   const accountId = 600_000 + (counter % 99_999);
   const hasLink = await page.getByRole("button", { name: "Webhook-URL neu erzeugen" }).isVisible();
@@ -51,7 +52,7 @@ test("Pilot: Kanal-Nachricht → Antwort → Übergabe → Team → Abschluss", 
   expect(await r1.json()).toEqual({ accepted: "customer_message" });
 
   await expect(async () => {
-    await page.goto("/nachrichten");
+    await page.goto("/gespraeche");
     await page.getByRole("link", { name: /Pilot Kundin/ }).first().click();
     await expect(page.getByText(/Samstag und Sonntag/).first()).toBeVisible({ timeout: 2000 });
   }).toPass({ timeout: 20_000 });

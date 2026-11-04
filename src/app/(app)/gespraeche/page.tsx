@@ -19,11 +19,11 @@ import { requireStaffPage } from "@/server/auth/context";
 import { createServiceClient } from "@/server/supabase/clients";
 import { getConversationDetail, listConversations } from "@/server/queries/inbox";
 
-export const metadata: Metadata = { title: "Nachrichten" };
+export const metadata: Metadata = { title: "Gespräche" };
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export default async function NachrichtenPage({ searchParams }: PageProps<"/nachrichten">) {
+export default async function GespraechePage({ searchParams }: PageProps<"/gespraeche">) {
   const ctx = await requireStaffPage();
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.slice(0, 80) : undefined;
@@ -41,7 +41,7 @@ export default async function NachrichtenPage({ searchParams }: PageProps<"/nach
   const { data: cwLink } = inboxBase
     ? await createServiceClient().from("chatwoot_links").select("account_id").eq("studio_id", ctx.studioId).maybeSingle()
     : { data: null };
-  const backHref = `/nachrichten${q || status ? `?${new URLSearchParams({ ...(q ? { q } : {}), ...(status ? { status } : {}) })}` : ""}`;
+  const backHref = `/gespraeche${q || status ? `?${new URLSearchParams({ ...(q ? { q } : {}), ...(status ? { status } : {}) })}` : ""}`;
 
   return (
     <div className="-mx-4 -my-6 flex h-[calc(100dvh-var(--banner-h)-3.25rem)] sm:-mx-6 lg:-mx-8 lg:h-[calc(100dvh-var(--banner-h))]">
@@ -52,7 +52,7 @@ export default async function NachrichtenPage({ searchParams }: PageProps<"/nach
         className={cn("flex w-full flex-col border-r bg-card lg:w-80 lg:shrink-0", detail && "hidden lg:flex")}
       >
         <div className="flex items-center justify-between gap-2 border-b px-3 py-3">
-          <h1 className="text-lg font-semibold">Nachrichten</h1>
+          <h1 className="text-lg font-semibold">Gespräche</h1>
           {simulatorEnabled && <NewConversationButton />}
         </div>
         <ConversationList items={items} selectedId={selectedId} q={q} status={status} />

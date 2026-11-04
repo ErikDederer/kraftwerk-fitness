@@ -14,7 +14,7 @@ export async function getOverview(ctx: StaffContext, now = new Date()) {
   const sinceMonth = berlinToUtc(periodStart as typeof today, "00:00").toISOString();
   const count = async (q: PromiseLike<{ count: number | null }>) => (await q).count ?? 0;
 
-  const [newConversations, waiting, teamActive, trialsBooked, completed, upcoming, events, usage] = await Promise.all([
+  const [newConversations, waiting, teamActive, trialsBooked, completed, upcoming, events, usage, booked7] = await Promise.all([
     count(ctx.db.from("conversations").select("id", { count: "exact", head: true }).eq("studio_id", s).gte("created_at", since7)),
     count(ctx.db.from("conversations").select("id", { count: "exact", head: true }).eq("studio_id", s).eq("status", "team_required")),
     count(ctx.db.from("conversations").select("id", { count: "exact", head: true }).eq("studio_id", s).eq("status", "team_active")),
@@ -44,6 +44,7 @@ export async function getOverview(ctx: StaffContext, now = new Date()) {
       .order("created_at", { ascending: false })
       .limit(8),
     ctx.db.from("usage_events").select("kind, units").eq("studio_id", s).gte("created_at", since30).limit(10000),
+    count(ctx.db.from("appointments").select("id", { count: "exact", head: true }).eq("studio_id", s).eq("status", "confirmed").gte("created_at", since7)),
   ]);
 
   const [handoffs30, conversations30, replies30, recentMessages, campaignSends, studio] = await Promise.all([
@@ -102,7 +103,7 @@ export async function getOverview(ctx: StaffContext, now = new Date()) {
   }
 
   return {
-    metrics: { newConversations, waiting, teamActive, trialsBooked, completed },
+    metrics: { newConversations, waiting, teamActive, trialsBooked, completed, booked7 },
     upcoming: (upcoming.data ?? []).map((a) => ({
       id: a.id,
       startsAt: a.starts_at,
@@ -136,4 +137,62 @@ export async function getOverview(ctx: StaffContext, now = new Date()) {
     onboardingDone: Boolean(studio.data?.onboarding_completed_at),
     month: { periodStart, replies: monthReplies, channels: channelCounts },
   };
+}
+
+export type AttentionItem = { id: string; name?: string; title: string; detail: string; href: string; tone: "warn" | "info" };
+
+/**
+ * „Braucht deine Aufmerksamkeit“: höchstens `limit` Einträge mit direktem Link, wichtigste zuerst.
+ * Reihenfolge: wartende Gespräche (älteste zuerst) → unklare Anmeldungen → Zustellfehler.
+ */
+export async function getAttention(ctx: StaffContext, limit = 5): Promise<AttentionItem[]> {
+  const s = ctx.studioId;
+  const [waiting, unclear, failed] = await Promise.all([
+    ctx.db
+      .from("conversations")
+      .select("id, handoff_reason, last_message_at, contacts!inner(display_name)")
+      .eq("studio_id", s)
+      .eq("status", "team_required")
+      .order("last_message_at", { ascending: true })
+      .limit(limit),
+    ctx.db
+      .from("membership_flows")
+      .select("id, contact_id, contacts!inner(display_name)")
+      .eq("studio_id", s)
+      .eq("status", "unknown")
+      .order("updated_at", { ascending: true })
+      .limit(limit),
+    ctx.db.from("messages").select("id", { count: "exact", head: true }).eq("studio_id", s).eq("delivery_status", "failed"),
+  ]);
+  const items: AttentionItem[] = [];
+  for (const c of waiting.data ?? []) {
+    items.push({
+      id: `c-${c.id}`,
+      name: c.contacts.display_name,
+      title: "wartet auf eine Antwort",
+      detail: c.handoff_reason ?? "Die Assistentin hat an dein Team übergeben.",
+      href: `/gespraeche?c=${c.id}`,
+      tone: "warn",
+    });
+  }
+  for (const m of unclear.data ?? []) {
+    items.push({
+      id: `m-${m.id}`,
+      name: m.contacts.display_name,
+      title: "– Anmeldung unklar",
+      detail: "Bitte kurz prüfen, ob der Vertrag abgeschlossen wurde.",
+      href: `/kontakte?k=${m.contact_id}`,
+      tone: "info",
+    });
+  }
+  if ((failed.count ?? 0) > 0) {
+    items.push({
+      id: "delivery",
+      title: `${failed.count} Nachricht${failed.count === 1 ? "" : "en"} nicht zugestellt`,
+      detail: "Wir versuchen es automatisch erneut. Prüfe die Kanäle, falls das so bleibt.",
+      href: "/einstellungen#kanaele",
+      tone: "warn",
+    });
+  }
+  return items.slice(0, limit);
 }

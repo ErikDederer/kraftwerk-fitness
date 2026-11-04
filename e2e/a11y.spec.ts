@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-const PAGES = ["/", "/nachrichten", "/kalender", "/mitgliedschaften", "/kampagnen", "/wissen", "/kanaele", "/datenschutz"];
+const PAGES = ["/", "/start", "/gespraeche", "/termine", "/kontakte", "/zurueckholen", "/assistentin", "/einstellungen"];
 
 for (const path of PAGES) {
   test(`Barrierefreiheit (axe, WCAG A/AA): ${path}`, async ({ page }) => {
@@ -14,7 +14,7 @@ for (const path of PAGES) {
 }
 
 test("Barrierefreiheit: geöffnetes Gespräch", async ({ page }) => {
-  await page.goto("/nachrichten");
+  await page.goto("/gespraeche");
   await page.getByRole("list", { name: "Gespräche" }).getByRole("link").first().click();
   await page.waitForURL(/c=/);
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();

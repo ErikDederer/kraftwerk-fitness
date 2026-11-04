@@ -14,8 +14,8 @@ async function admin(fn: (ctx: StaffContext) => Promise<ActionResult>): Promise<
     if (!rateLimit(`schedule:${ctx.userId}`, 60, 60_000).ok) return { ok: false, error: "Zu viele Änderungen." };
     const r = await fn(ctx);
     if (r.ok) {
-      revalidatePath("/wissen");
-      revalidatePath("/kalender");
+      revalidatePath("/assistentin");
+      revalidatePath("/termine");
     }
     return r;
   } catch (e) {

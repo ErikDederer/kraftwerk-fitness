@@ -21,7 +21,7 @@ export function StudioStep({ plans }: { plans: Plan[] }) {
           <Input id="studioName" name="studioName" required maxLength={120} />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="displayName">Ihr Name</Label>
+          <Label htmlFor="displayName">Dein Name</Label>
           <Input id="displayName" name="displayName" required maxLength={80} />
         </div>
       </div>
@@ -92,7 +92,7 @@ export function InboxStep({ connected, inboxBase, accountId }: { connected: bool
             <p>Demo: Die Verbindung wurde simuliert – Antworten werden nicht wirklich versendet.</p>
           ) : (
             <>
-              <p>Ihre Team-Inbox ist bereit. {result.ownerInvited ? "Setzen Sie dort über „Passwort vergessen“ Ihr Passwort." : "Ihr Zugang wird vom Support freigeschaltet."}</p>
+              <p>Deine Team-Inbox ist bereit. {result.ownerInvited ? "Setz dort über „Passwort vergessen“ dein Passwort." : "Dein Zugang wird vom Support freigeschaltet."}</p>
               {result.inboxUrl && (
                 <a className="inline-flex items-center gap-1 underline" href={result.inboxUrl} target="_blank" rel="noopener noreferrer">
                   Kanal hinzufügen (WhatsApp, Instagram, Messenger, Website) <ExternalLink className="size-3.5" aria-hidden />
@@ -115,7 +115,7 @@ export function BillingStep({ status, hasStripe, hasCustomer }: { status: string
       if (r.data?.url) window.location.assign(r.data.url);
     });
   if (!hasStripe) {
-    return <p className="text-sm text-muted-foreground">Die Online-Zahlung wird gerade eingerichtet. Ihr Testzeitraum läuft weiter – wir melden uns vor Ablauf.</p>;
+    return <p className="text-sm text-muted-foreground">Die Online-Zahlung wird gerade eingerichtet. Dein Testzeitraum läuft weiter – wir melden uns vor Ablauf.</p>;
   }
   return (
     <div className="flex flex-wrap gap-2">

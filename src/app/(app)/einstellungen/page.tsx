@@ -1,0 +1,206 @@
+import type { Metadata } from "next";
+import { AlertTriangle, ChevronDown } from "lucide-react";
+import { OveragePolicyForm } from "@/components/campaigns/forms";
+import { ChatwootLinkForm } from "@/components/channels/chatwoot-link-form";
+import { McpTokens } from "@/components/channels/mcp-tokens";
+import { ProfileForm } from "@/components/knowledge/profile-form";
+import { BillingStep } from "@/components/onboarding/steps";
+import { PageHeader } from "@/components/page-header";
+import { RetentionForm } from "@/components/privacy/retention-form";
+import { formatBerlin } from "@/lib/time";
+import { ROLE_LABELS, requireStaffPage, type StaffRole } from "@/server/auth/context";
+import { getStudioBilling } from "@/server/billing/budget";
+import { createServiceClient } from "@/server/supabase/clients";
+
+export const metadata: Metadata = { title: "Einstellungen" };
+
+const eur = (v: number) => v.toLocaleString("de-DE", { style: "currency", currency: "EUR" });
+
+function Card({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
+  return (
+    <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-20 rounded-xl border bg-card p-5">
+      <h2 id={`${id}-h`} className="mb-3 font-semibold">
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+export default async function EinstellungenPage() {
+  const ctx = await requireStaffPage();
+  const canEdit = ctx.role === "owner" || ctx.role === "admin";
+  if (!canEdit) {
+    return (
+      <div className="mx-auto max-w-3xl space-y-6">
+        <PageHeader title="Einstellungen" />
+        <p className="rounded-lg border bg-muted p-3 text-sm">Einstellungen ändert die Inhaberin oder ein Admin deines Studios.</p>
+      </div>
+    );
+  }
+  const svc = createServiceClient();
+  const [billing, { data: link }, { data: team }, { data: studio }, { data: sub }, { data: tokens }, { count: failed }] = await Promise.all([
+    getStudioBilling(svc, ctx.studioId, new Date()),
+    ctx.db
+      .from("chatwoot_links")
+      .select("account_id, handoff_team_id, handoff_label, whatsapp_inbox_id, status, last_event_at")
+      .eq("studio_id", ctx.studioId)
+      .maybeSingle(),
+    ctx.db.from("staff_memberships").select("user_id, display_name, role").eq("studio_id", ctx.studioId).order("role"),
+    ctx.db.from("studios").select("name, assistant_name, address_form, crm_provider, retention_days_closed_conversations").eq("id", ctx.studioId).single(),
+    svc.from("studio_subscriptions").select("status, billing_accounts(stripe_customer_id)").eq("studio_id", ctx.studioId).maybeSingle(),
+    ctx.db.from("mcp_tokens").select("id, name, scopes, created_at, last_used_at, revoked_at").eq("studio_id", ctx.studioId).order("created_at", { ascending: false }).limit(20),
+    ctx.db.from("messages").select("id", { count: "exact", head: true }).eq("studio_id", ctx.studioId).eq("delivery_status", "failed"),
+  ]);
+  const b = billing.budget;
+  const c = ctx.config;
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-6">
+      <PageHeader title="Einstellungen" description="Kanäle, Abo, Team und Aufbewahrung." />
+
+      <Card id="kanaele" title="Kanäle">
+        {link ? (
+          <p className="text-sm">
+            Verbunden mit deiner Team-Inbox{link.status === "disabled" ? " (pausiert)" : ""}.
+            {link.last_event_at && <span className="text-muted-foreground"> Letzte Nachricht: {formatBerlin(new Date(link.last_event_at), "d. MMMM, HH:mm")} Uhr.</span>}
+          </p>
+        ) : (
+          <p className="text-sm">{c.isDemo ? "Im Demo-Modus sind keine echten Kanäle verbunden – nutze den Testchat." : "Noch kein Kanal verbunden."}</p>
+        )}
+        {(failed ?? 0) > 0 && (
+          <p className="mt-2 flex gap-2 text-sm text-status-team-required">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden /> {failed} Nachricht{failed === 1 ? "" : "en"} nicht zugestellt – wir versuchen es automatisch erneut.
+          </p>
+        )}
+      </Card>
+
+      <Card id="tarif" title="Tarif & Budget">
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+          <dt className="text-muted-foreground">Tarif</dt>
+          <dd>{billing.plan ? `${billing.plan.name} · ${eur(billing.plan.monthly_price_cents / 100)} im Monat` : "Kein Abo"}</dd>
+          <dt className="text-muted-foreground">Inklusive</dt>
+          <dd>{eur(b.budgetEur)} für WhatsApp und Assistentin</dd>
+          <dt className="text-muted-foreground">Verbraucht</dt>
+          <dd>
+            {eur(b.spentEur)} seit {formatBerlin(new Date(`${billing.periodStart}T12:00:00Z`), "d. MMMM")} ({b.percent.toLocaleString("de-DE")} %)
+          </dd>
+        </dl>
+        <div
+          className="mt-3 h-2 overflow-hidden rounded bg-muted"
+          role="progressbar"
+          aria-label="Budgetverbrauch"
+          aria-valuenow={Math.min(100, b.percent)}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        >
+          <div className={b.percent >= 100 ? "h-full bg-destructive" : b.percent >= 80 ? "h-full bg-status-team-required" : "h-full bg-primary"} style={{ width: `${Math.min(100, b.percent)}%` }} />
+        </div>
+        {b.thresholds.length > 0 && (
+          <p role="alert" className="mt-3 text-sm text-status-team-required">
+            {b.percent >= 100
+              ? b.marketingAllowed
+                ? `Budget überschritten – ${eur(b.overageEur)} werden zusätzlich abgerechnet.`
+                : "Budget aufgebraucht – Werbe-Nachrichten pausieren. Antworten an Kund·innen laufen weiter."
+              : "80 % des Budgets erreicht."}
+          </p>
+        )}
+        <div className="mt-4 max-w-md">
+          <OveragePolicyForm initial={billing.policy} disabled={!billing.plan} />
+        </div>
+        {ctx.role === "owner" && (
+          <div className="mt-4">
+            <BillingStep status={sub?.status ?? null} hasStripe={Boolean(c.stripe?.secretKey)} hasCustomer={Boolean(sub?.billing_accounts?.stripe_customer_id)} />
+          </div>
+        )}
+      </Card>
+
+      <Card id="team" title="Team">
+        <ul className="divide-y text-sm">
+          {(team ?? []).map((m) => (
+            <li key={m.user_id} className="flex items-center justify-between gap-3 py-2">
+              <span className="truncate">{m.display_name}</span>
+              <span className="shrink-0 text-muted-foreground">{ROLE_LABELS[m.role as StaffRole] ?? m.role}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-3 text-xs text-muted-foreground">Dein Team antwortet in der Team-Inbox. Neue Teammitglieder richten wir dir während des Pilots gern ein.</p>
+      </Card>
+
+      <Card id="aufbewahrung" title="Datenaufbewahrung">
+        <p className="mb-3 text-sm text-muted-foreground">Wie lange abgeschlossene Gespräche gespeichert bleiben. Ohne Angabe wird nichts automatisch gelöscht.</p>
+        <RetentionForm days={studio?.retention_days_closed_conversations ?? null} canEdit={canEdit} />
+      </Card>
+
+      <details className="group rounded-xl border bg-card p-5">
+        <summary className="flex cursor-pointer list-none items-center justify-between font-semibold">
+          Erweitert
+          <ChevronDown className="size-4 transition group-open:rotate-180" aria-hidden />
+        </summary>
+        <div className="mt-4 space-y-8">
+          <p className="text-sm text-muted-foreground">Technische Einstellungen. Normalerweise musst du hier nichts ändern.</p>
+
+          {studio && (
+            <section className="space-y-2">
+              <h3 className="text-sm font-semibold">Studio & Studiosoftware</h3>
+              <ProfileForm
+                initial={{
+                  name: studio.name,
+                  assistant_name: studio.assistant_name,
+                  address_form: studio.address_form === "sie" ? "sie" : "du",
+                  crm_provider: studio.crm_provider === "magicline" ? "magicline" : "internal",
+                }}
+                canEdit={canEdit}
+              />
+            </section>
+          )}
+
+          <section className="space-y-2">
+            <h3 className="text-sm font-semibold">Team-Inbox (Chatwoot)</h3>
+            <ChatwootLinkForm
+              webhookBase={`${c.baseUrl}/api/channels/chatwoot/`}
+              initial={
+                link
+                  ? {
+                      accountId: String(link.account_id),
+                      handoffTeamId: link.handoff_team_id ? String(link.handoff_team_id) : "",
+                      handoffLabel: link.handoff_label,
+                      whatsappInboxId: link.whatsapp_inbox_id ? String(link.whatsapp_inbox_id) : "",
+                      status: link.status === "disabled" ? "disabled" : "active",
+                    }
+                  : null
+              }
+            />
+          </section>
+
+          <section className="space-y-2">
+            <h3 className="text-sm font-semibold">KI-Agenten (MCP-Zugänge)</h3>
+            <McpTokens
+              endpoint={`${c.baseUrl}/api/mcp`}
+              tokens={(tokens ?? []).map((t) => ({
+                id: t.id,
+                name: t.name,
+                scopes: t.scopes,
+                createdAt: t.created_at,
+                lastUsed: t.last_used_at ? formatBerlin(new Date(t.last_used_at), "dd.MM.yyyy, HH:mm") : null,
+                revoked: Boolean(t.revoked_at),
+              }))}
+            />
+          </section>
+
+          <section className="space-y-1 text-xs text-muted-foreground">
+            <h3 className="text-sm font-semibold text-foreground">Sprachmodell</h3>
+            <p>
+              {c.assistant.provider === "anthropic"
+                ? `Anthropic ${c.assistant.anthropicModel}`
+                : c.assistant.provider === "openai"
+                  ? `OpenAI ${c.assistant.openaiModel}`
+                  : "Demo-Modus ohne externes Sprachmodell"}{" "}
+              · max. {c.assistant.maxToolCalls} Werkzeugaufrufe je Nachricht · {c.assistant.timeoutMs / 1000} s Zeitlimit · Tageslimit {c.assistant.dailyModelCallLimit} Aufrufe
+            </p>
+          </section>
+        </div>
+      </details>
+    </div>
+  );
+}
