@@ -1,0 +1,29 @@
+# Lokale Entwicklung: Chatwoot CE auf http://localhost:3100, ohne Caddy/TLS.
+# Die Tresen-App läuft daneben mit `pnpm dev` (Port 3000), Supabase mit `pnpm db:start`.
+# Start: scripts/dev-up.sh
+
+services:
+  chatwoot-migrate:
+    environment:
+      FRONTEND_URL: http://localhost:3100
+      RAILS_ENV: production
+
+  chatwoot-rails:
+    environment:
+      FRONTEND_URL: http://localhost:3100
+    ports:
+      - "127.0.0.1:3100:3000"
+
+  chatwoot-sidekiq:
+    environment:
+      FRONTEND_URL: http://localhost:3100
+
+  # Lokal nicht benötigt (App läuft per pnpm dev, kein TLS, kein Scheduler-Container)
+  app:
+    profiles: ["full"]
+  caddy:
+    profiles: ["full"]
+  cron:
+    profiles: ["full"]
+  backup:
+    profiles: ["full"]

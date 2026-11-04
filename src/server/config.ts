@@ -43,6 +43,7 @@ const envSchema = z
     COST_MODEL_EUR_PER_1K_TOKENS: optionalNumber,
     COST_WHATSAPP_EUR_PER_CONVERSATION: optionalNumber,
     COST_OTHER_EUR_PER_MONTH: optionalNumber,
+    CRON_SECRET: z.string().min(32, { error: "mindestens 32 Zeichen" }).optional(),
   })
   .superRefine((env, ctx) => {
     if (env.ASSISTANT_PROVIDER === "openai") {
@@ -90,6 +91,8 @@ export type AppConfig = {
     maxHistoryMessages: number;
     dailyModelCallLimit: number;
   };
+  /** Geheimnis für den Scheduler-Endpunkt; ohne Wert ist /api/cron/* deaktiviert */
+  cronSecret?: string;
   costs: {
     modelEurPer1kTokens?: number;
     whatsappEurPerConversation?: number;
@@ -144,6 +147,7 @@ export function parseConfig(
         maxHistoryMessages: env.ASSISTANT_MAX_HISTORY_MESSAGES,
         dailyModelCallLimit: env.ASSISTANT_DAILY_MODEL_CALL_LIMIT,
       },
+      cronSecret: env.CRON_SECRET,
       costs: {
         modelEurPer1kTokens: env.COST_MODEL_EUR_PER_1K_TOKENS,
         whatsappEurPerConversation: env.COST_WHATSAPP_EUR_PER_CONVERSATION,

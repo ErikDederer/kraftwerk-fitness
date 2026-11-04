@@ -55,6 +55,12 @@ Demo-Zugänge (fiktiv, nur lokal; Passwort = `SEED_STAFF_PASSWORD`, Standard `tr
 
 Das Seed-Skript läuft nur gegen lokale Supabase-URLs (sonst ausdrücklich `SEED_ALLOW_REMOTE=true`). Es gibt keine Selbstregistrierung; Konten legt die Studio-Verwaltung an.
 
+## Deployment & lokales Gesamtsetup
+
+- Produktion: ein Server mit Docker Compose (Chatwoot CE, App, Caddy, Cron, Backup) – siehe [deploy/README.md](deploy/README.md)
+- Lokal mit Chatwoot: `scripts/dev-up.sh` (Chatwoot auf http://localhost:3100)
+- Healthcheck: `GET /api/health`; Scheduler: `POST /api/cron/tick` (nur mit `CRON_SECRET`)
+
 ## Skripte
 
 | Befehl | Zweck |
