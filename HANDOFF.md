@@ -120,6 +120,10 @@ Format je Eintrag: **Was** · **Wo** · **Env-Variablen danach** · **Abhängige
 - Magicline-Adapter ist ein Stub (H6). Besuche (Check-ins) liefert nur Magicline; der eigene Kalender kennt keine Besuche → Reaktivierung nutzt „Letzter Besuch“ aus dem Import.
 - Mitgliedschaftslink zeigt auf eine Demo-Anmeldeseite; echte Anmeldung hängt von der Studiosoftware ab.
 
+### T6 Team selbst einladen
+- Einstellungen → Team zeigt Mitglieder und Rollen. Eine Einladung per E-Mail aus der App (Supabase `auth.admin.inviteUserByEmail` + `staff_memberships`, plus Agent in Chatwoot) ist noch nicht umgesetzt, weil sie einen echten Mailversand (SMTP, H3) braucht.
+- Bis dahin: Teammitglieder im Pilot manuell anlegen (Supabase → Authentication → Invite, dann Zeile in `staff_memberships`; in Chatwoot als Agent einladen).
+
 ## Go-Live-Reihenfolge
 
 Abhaken von oben nach unten. Was die App betrifft, ist umgesetzt und getestet; offen sind nur die Punkte, die Zugänge,
