@@ -11,7 +11,7 @@ pnpm db:seed                  # oder in der App: Sidebar → „Demo zurücksetz
 pnpm dev                      # http://localhost:3000
 ```
 
-Anmelden als `inhaberin@kraftwerk.test` / `kraftwerk-demo-2026`. Browserfenster auf Laptopbreite (≥ 1280 px), damit Liste, Verlauf und Kundenkarte nebeneinander stehen.
+Anmelden als `inhaber@studio-nord.test` / `tresen-demo-2026`. Browserfenster auf Laptopbreite (≥ 1280 px), damit Liste, Verlauf und Kundenkarte nebeneinander stehen.
 
 > Tipp: Den Simulator öffnen Sie über **Nachrichten → Gespräch → „Simulator öffnen“**. Die Schnellantworten unten im Simulator enthalten alle Sätze dieses Ablaufs.
 
@@ -25,10 +25,10 @@ Anmelden als `inhaberin@kraftwerk.test` / `kraftwerk-demo-2026`. Browserfenster 
 ## 2. Frage als Kund·in → Antwort aus dem Wissen (45 s)
 1. **Nachrichten → „Testkontakt“ → Website**. Es entsteht ein fiktiver Kontakt.
 2. **Simulator öffnen** → „Wann habt ihr geöffnet?“
-3. Zeigen: Mia stellt sich **als KI** vor und antwortet wörtlich aus *Wissen & Regeln*.
+3. Zeigen: Die Assistenz „Tresa“ stellt sich **als KI** vor und antwortet wörtlich aus *Wissen & Regeln*.
 
 ## 3. Probetraining buchen → Kalender (1 min 30 s)
-1. „Hallo, ich möchte ein Probetraining buchen.“ → Mia fragt nach Tag und Tageszeit.
+1. „Hallo, ich möchte ein Probetraining buchen.“ → Die Assistenz fragt nach Tag und Tageszeit.
 2. „Morgen Nachmittag“ (falls morgen Sonntag ist: „Montag nachmittags“) → bis zu **drei** freie Termine.
 3. „1“ → Zusammenfassung mit Datum, Uhrzeit, Leistung, Trainer·in und Rückfrage.
 4. „Ja“ → erst **nach** dem Speichern in der Datenbank: „Dein Termin ist bestätigt“.
@@ -50,9 +50,9 @@ Anmelden als `inhaberin@kraftwerk.test` / `kraftwerk-demo-2026`. Browserfenster 
 ## 5. Übergabe an das Team (1 min)
 1. Neuer Testkontakt oder bestehendes Gespräch → Simulator: „Ich möchte mit einem Mitarbeiter sprechen.“
 2. Status **„Team erforderlich“** (Badge, Übersicht).
-3. **„Übernehmen“** → „Vom Team übernommen“; Mia schweigt (im Simulator eine Frage stellen – keine KI-Antwort).
+3. **„Übernehmen“** → „Vom Team übernommen“; die Assistenz schweigt (im Simulator eine Frage stellen – keine KI-Antwort).
 4. Als Team antworten (Eingabefeld unten).
-5. **„An Mia zurückgeben“** – nur durch diese ausdrückliche Aktion.
+5. **„An Assistenz zurückgeben“** – nur durch diese ausdrückliche Aktion.
 
 ## 6. Abmeldung (30 s)
 1. Simulator: „Bitte keine weiteren Nachrichten.“ → **einmalige** Bestätigung.

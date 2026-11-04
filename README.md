@@ -1,11 +1,11 @@
-# Kraftwerk Fitness – Assistenz-Prototyp
+# Tresen AI – KI-Assistenz für Fitnessstudios
 
-Prototyp einer Kommunikations- und Buchungsanwendung für das (fiktive) Studio **Kraftwerk Fitness** mit der KI-Assistentin **Mia**.
+Mandantenfähige SaaS-Anwendung (tresen.ai): Eine digitale Assistenz beantwortet Anfragen über WhatsApp, Instagram, Messenger und Website, bucht Probetrainings und übergibt an das Team. Kanäle und Team-Inbox laufen über Chatwoot (Community Edition), Wissen, Regeln, Buchungen, Einwilligungen und Kampagnen über diese App. Zielbild: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), Fortschritt: [TASKS.md](TASKS.md), offene menschliche Schritte: [HANDOFF.md](HANDOFF.md).
 
 Umfang der ersten Version:
 
 - WhatsApp-Kommunikation mit Interessenten und Mitgliedern (vorerst über einen Simulator)
-- Antworten der Assistentin auf Basis der Studio-Informationen
+- Antworten der Assistenz auf Basis der Studio-Informationen
 - Terminbuchung im Trainerkalender
 - Versand eines Links zur Mitgliedschaftsanmeldung
 - genau eine Folge-Erinnerung (nur mit Grundlage, ohne Widerspruch)
@@ -45,12 +45,13 @@ pnpm db:seed                   # fiktive Demo-Daten (Daten relativ zu heute)
 pnpm dev                       # http://localhost:3000
 ```
 
-Demo-Zugänge (fiktiv, nur lokal; Passwort = `SEED_STAFF_PASSWORD`, Standard `kraftwerk-demo-2026`):
+Demo-Zugänge (fiktiv, nur lokal; Passwort = `SEED_STAFF_PASSWORD`, Standard `tresen-demo-2026`):
 
 | E-Mail | Rolle |
 |---|---|
-| `inhaberin@kraftwerk.test` | Inhaber·in (alle Rechte) |
-| `team@kraftwerk.test` | Team (keine Einstellungen, kein Export/Löschen) |
+| `inhaber@studio-nord.test` | Inhaber·in von „Demo-Studio Nord“ und „Demo-Studio Süd“ (Kette, Studio-Wechsel) |
+| `team@studio-nord.test` | Team „Nord“ (keine Einstellungen, kein Export/Löschen) |
+| `team@studio-sued.test` | Team „Süd“ (sieht nur Studio Süd) |
 
 Das Seed-Skript läuft nur gegen lokale Supabase-URLs (sonst ausdrücklich `SEED_ALLOW_REMOTE=true`). Es gibt keine Selbstregistrierung; Konten legt die Studio-Verwaltung an.
 

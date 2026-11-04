@@ -82,7 +82,7 @@ export function ConversationList({
                     </time>
                   </div>
                   <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
-                    {c.previewRole === "assistant" ? "Mia: " : c.previewRole === "staff" ? "Team: " : ""}
+                    {c.previewRole === "assistant" ? "KI: " : c.previewRole === "staff" ? "Team: " : ""}
                     {c.preview || "—"}
                   </p>
                   <div className="mt-1.5 flex items-center gap-1.5">

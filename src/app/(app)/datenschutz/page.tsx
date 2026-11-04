@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Search, ShieldCheck } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { ContactPrivacyActions } from "@/components/privacy/contact-privacy-actions";
@@ -94,7 +93,7 @@ export default async function DatenschutzPage({ searchParams }: PageProps<"/date
               <li>Protokolle enthalten keine Nachrichteninhalte oder Telefonnummern.</li>
             </ul>
             <p>
-              Details: <Link href="https://github.com/ErikDederer/kraftwerk-fitness/blob/dev/docs/PRIVACY.md" className="underline">docs/PRIVACY.md</Link>
+              Details: <code>docs/PRIVACY.md</code> im Repository.
             </p>
           </section>
         </aside>

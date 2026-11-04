@@ -27,7 +27,7 @@ export const QUICK_REPLIES = [
 ];
 
 const OUTCOME_HINTS: Partial<Record<string, string>> = {
-  silent: "Das Team ist zuständig – Mia antwortet nicht.",
+  silent: "Das Team ist zuständig – die Assistenz antwortet nicht.",
   duplicate: "Doppelte Zustellung erkannt – ignoriert.",
   opt_out_recorded: "Abmeldung bereits gespeichert – keine erneute Bestätigung.",
   discarded: "Antwort verworfen, weil sich der Gesprächsstatus geändert hat.",
@@ -38,7 +38,11 @@ export function Simulator({
   contactName,
   messages,
   allowedOrigin,
+  studioName,
+  assistantName,
 }: {
+  studioName: string;
+  assistantName: string;
   conversationId: string;
   contactName: string;
   messages: ThreadMessage[];
@@ -89,7 +93,7 @@ export function Simulator({
                   <div className={cn("max-w-[85%] rounded-lg px-3 py-1.5 text-sm shadow-xs", mine ? "bg-[#d9fdd3]" : "bg-white")}>
                     {!mine && (
                       <span className="block text-[11px] font-semibold text-[#075e54]">
-                        {m.role === "assistant" ? "Kraftwerk Fitness · Mia (KI)" : "Kraftwerk Fitness · Team"}
+                        {m.role === "assistant" ? `${studioName} · ${assistantName} (KI)` : `${studioName} · Team`}
                       </span>
                     )}
                     <MessageText text={m.body} allowedOrigin={allowedOrigin} />

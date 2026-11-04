@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Bot, ShieldCheck } from "lucide-react";
 import { KnowledgeEditor } from "@/components/knowledge/knowledge-editor";
+import { ProfileForm } from "@/components/knowledge/profile-form";
 import { SettingsForm } from "@/components/knowledge/settings-form";
 import { PageHeader } from "@/components/page-header";
 import { requireStaffPage } from "@/server/auth/context";
@@ -12,7 +13,7 @@ export default async function WissenPage() {
   const canEdit = ctx.role === "owner" || ctx.role === "admin";
   const [{ data: items }, { data: studio }] = await Promise.all([
     ctx.db.from("knowledge_items").select("key, title, content, updated_at").eq("studio_id", ctx.studioId).order("sort"),
-    ctx.db.from("studios").select("assistant_enabled, followup_enabled, booking_lead_minutes").eq("id", ctx.studioId).single(),
+    ctx.db.from("studios").select("name, assistant_name, address_form, assistant_enabled, followup_enabled, booking_lead_minutes").eq("id", ctx.studioId).single(),
   ]);
   const a = ctx.config.assistant;
   const modelLabel =
@@ -20,7 +21,7 @@ export default async function WissenPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Wissen & Regeln" description="Grundlage für Mias Antworten. Preise und Bedingungen nennt Mia nur, wenn sie hier stehen." />
+      <PageHeader title="Wissen & Regeln" description="Grundlage für die Antworten der Assistenz. Preise und Bedingungen nennt sie nur, wenn sie hier stehen." />
       {!canEdit && (
         <p className="rounded-lg border bg-muted p-3 text-sm">Nur Inhaber·in oder Admin können Inhalte und Schalter ändern.</p>
       )}
@@ -32,8 +33,24 @@ export default async function WissenPage() {
           ))}
         </div>
         <aside className="space-y-4">
+          <h2 className="text-sm font-semibold">Studio-Profil</h2>
+          {studio && (
+            <ProfileForm
+              initial={{ name: studio.name, assistant_name: studio.assistant_name, address_form: studio.address_form === "sie" ? "sie" : "du" }}
+              canEdit={canEdit}
+            />
+          )}
           <h2 className="text-sm font-semibold">Schalter</h2>
-          {studio && <SettingsForm initial={studio} canEdit={canEdit} />}
+          {studio && (
+            <SettingsForm
+              initial={{
+                assistant_enabled: studio.assistant_enabled,
+                followup_enabled: studio.followup_enabled,
+                booking_lead_minutes: studio.booking_lead_minutes,
+              }}
+              canEdit={canEdit}
+            />
+          )}
           <div className="space-y-2 rounded-xl border bg-card p-4 text-sm">
             <h2 className="flex items-center gap-2 font-semibold">
               <Bot className="size-4" aria-hidden /> Assistenz
@@ -54,7 +71,7 @@ export default async function WissenPage() {
           <div className="flex gap-2 rounded-xl border bg-card p-4 text-xs text-muted-foreground">
             <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
             <p>
-              Mia stellt sich in jedem Gespräch als KI vor. Buchungen, Einwilligungen, Abmeldungen und Versand entscheidet der Server –
+              Die Assistenz stellt sich in jedem Gespräch als KI vor. Buchungen, Einwilligungen, Abmeldungen und Versand entscheidet der Server –
               nicht das Sprachmodell. Gesundheitsangaben werden nicht an das Modell weitergegeben.
             </p>
           </div>

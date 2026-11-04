@@ -1,4 +1,4 @@
--- Kraftwerk Fitness – Kernschema
+-- Kernschema (Prototyp)
 -- Grundsätze:
 --   * Jede fachliche Tabelle trägt studio_id; Fremdschlüssel innerhalb eines Studios
 --     sind zusammengesetzt (studio_id, id), damit keine studioübergreifenden Verweise

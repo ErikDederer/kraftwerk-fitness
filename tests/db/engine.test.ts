@@ -40,7 +40,7 @@ describe("Antworten aus dem Wissen", () => {
     const msgs = await messagesOf(conversationId);
     const reply = msgs.at(-1)!;
     expect(reply.role).toBe("assistant");
-    expect(reply.body).toContain("digitale Assistentin (KI)");
+    expect(reply.body).toContain("digitale Assistenz (KI)");
     expect(reply.body).toContain("Mo–Fr 6–23 Uhr (Test)");
 
     // Wissen ändern → nächste Antwort nutzt den neuen Stand, ohne erneute Offenlegung
@@ -177,7 +177,7 @@ describe("D: Abmeldung", () => {
     expect(await send(a.studioId, conversationId, "Wirklich, keine Nachrichten mehr!")).toBe("opt_out_recorded");
 
     const msgs = await messagesOf(conversationId);
-    expect(msgs.filter((m) => m.body.startsWith("Hallo, ich bin Mia") && m.body.includes("keine weiteren Nachrichten von uns"))).toHaveLength(1);
+    expect(msgs.filter((m) => m.body.startsWith("Hallo, ich bin Tresa") && m.body.includes("keine weiteren Nachrichten von uns"))).toHaveLength(1);
     const { data: perms } = await db.from("communication_permissions").select("kind, status, source").eq("contact_id", contactId);
     expect(perms).toEqual(expect.arrayContaining([
       { kind: "followup", status: "revoked", source: "chat_opt_out" },

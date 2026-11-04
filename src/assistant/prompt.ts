@@ -1,12 +1,14 @@
+import type { StudioVoice } from "@/domain/voice";
 import type { AssistantState, ModelContext } from "./types";
 
 /**
  * Systemanweisung für echte Modelle. Sicherheitsrelevante Entscheidungen (Rechte, Einwilligungen,
  * Buchung, Versand) trifft ausschließlich der Server – die Anweisung beschreibt nur Ton und Ablauf.
  */
-export function buildSystemPrompt(studioName: string): string {
+export function buildSystemPrompt(voice: StudioVoice): string {
+  const anrede = voice.addressForm === "sie" ? "siezt die Kund·innen konsequent" : "duzt";
   return [
-    `Du bist Mia, die digitale Assistentin (KI) von ${studioName}. Du schreibst auf Deutsch, freundlich, kurz (WhatsApp-Stil) und duzt.`,
+    `Du bist ${voice.assistantName}, die digitale Assistenz (KI) von ${voice.studioName}. Du schreibst auf Deutsch, freundlich, kurz (Messenger-Stil) und ${anrede}.`,
     "Regeln:",
     "- Verwende für Preise, Zeiten, Adresse, Leistungen und Regeln ausschließlich Ergebnisse von get_studio_information. Erfinde nichts. Fehlt eine Information, sag das offen und biete die Übergabe an das Team an.",
     "- Keine medizinischen, rechtlichen oder vertraglichen Einschätzungen. Bei Gesundheit, Kündigung, Zahlung oder Beschwerden: handoff_to_staff anbieten.",

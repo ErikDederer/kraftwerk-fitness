@@ -4,7 +4,7 @@ import { newTestConversation, simSay } from "./helpers";
 test("Frage aus dem Wissen wird mit KI-Hinweis beantwortet", async ({ page }) => {
   const { sim } = await newTestConversation(page);
   await simSay(page, "Wann habt ihr geöffnet?");
-  await expect(sim.getByText(/digitale Assistentin \(KI\)/)).toBeVisible();
+  await expect(sim.getByText(/digitale Assistenz \(KI\)/)).toBeVisible();
   await expect(sim.getByText(/Montag bis Freitag 6:00–23:00 Uhr/)).toBeVisible();
 });
 
@@ -18,17 +18,17 @@ test("C: Übergabe an das Team, Übernahme, Antwort und Rückgabe", async ({ pag
   await thread.getByRole("button", { name: "Übernehmen" }).click();
   await expect(thread.getByText("Vom Team übernommen").first()).toBeVisible();
 
-  // Mia schweigt, solange das Team zuständig ist
+  // Die Assistenz schweigt, solange das Team zuständig ist
   await thread.getByRole("button", { name: "Simulator öffnen" }).click();
   await simSay(page, "Was kostet eine Mitgliedschaft?");
   await expect(sim.getByText("Unsere aktuellen Tarife")).toHaveCount(0);
   await page.keyboard.press("Escape");
 
-  await thread.getByLabel("Antwort als Team").fill("Hallo, hier ist Jana vom Team!");
+  await thread.getByLabel("Antwort als Team").fill("Hallo, hier ist Sam vom Team!");
   await thread.getByRole("button", { name: "Antwort senden" }).click();
-  await expect(thread.getByText("Hallo, hier ist Jana vom Team!")).toBeVisible();
+  await expect(thread.getByText("Hallo, hier ist Sam vom Team!")).toBeVisible();
 
-  await thread.getByRole("button", { name: "An Mia zurückgeben" }).click();
+  await thread.getByRole("button", { name: "An Assistenz zurückgeben" }).click();
   await expect(thread.getByText("KI aktiv")).toBeVisible();
 });
 

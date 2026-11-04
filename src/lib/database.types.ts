@@ -337,14 +337,14 @@ isOneToOne: false
                   ]
                 },"studios": {
                   Row: {
-                    "assistant_enabled": boolean,"booking_lead_minutes": number,"created_at": string,"followup_enabled": boolean,"id": string,"marketing_broadcasts_enabled": boolean,"name": string,"retention_days_closed_conversations": number | null,"timezone": string
+                    "address_form": string,"assistant_enabled": boolean,"assistant_name": string,"booking_lead_minutes": number,"created_at": string,"followup_enabled": boolean,"id": string,"marketing_broadcasts_enabled": boolean,"name": string,"retention_days_closed_conversations": number | null,"slug": string | null,"timezone": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "assistant_enabled"?: boolean,"booking_lead_minutes"?: number,"created_at"?: string,"followup_enabled"?: boolean,"id"?: string,"marketing_broadcasts_enabled"?: boolean,"name": string,"retention_days_closed_conversations"?: number | null,"timezone"?: string
+                    "address_form"?: string,"assistant_enabled"?: boolean,"assistant_name"?: string,"booking_lead_minutes"?: number,"created_at"?: string,"followup_enabled"?: boolean,"id"?: string,"marketing_broadcasts_enabled"?: boolean,"name": string,"retention_days_closed_conversations"?: number | null,"slug"?: string | null,"timezone"?: string
                   }
                   Update: {
-                    "assistant_enabled"?: boolean,"booking_lead_minutes"?: number,"created_at"?: string,"followup_enabled"?: boolean,"id"?: string,"marketing_broadcasts_enabled"?: boolean,"name"?: string,"retention_days_closed_conversations"?: number | null,"timezone"?: string
+                    "address_form"?: string,"assistant_enabled"?: boolean,"assistant_name"?: string,"booking_lead_minutes"?: number,"created_at"?: string,"followup_enabled"?: boolean,"id"?: string,"marketing_broadcasts_enabled"?: boolean,"name"?: string,"retention_days_closed_conversations"?: number | null,"slug"?: string | null,"timezone"?: string
                   }
                   Relationships: [
                     

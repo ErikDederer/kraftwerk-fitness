@@ -25,7 +25,7 @@ export function MessageList({ messages, allowedOrigin }: { messages: ThreadMessa
           );
         }
         const isCustomer = m.role === "customer";
-        const label = m.role === "assistant" ? "Mia · KI" : m.role === "staff" ? (m.authorName ?? "Team") : "Kund·in";
+        const label = m.role === "assistant" ? "Assistenz · KI" : m.role === "staff" ? (m.authorName ?? "Team") : "Kund·in";
         return (
           <li key={m.id} className={cn("flex", isCustomer ? "justify-start" : "justify-end")}>
             <div

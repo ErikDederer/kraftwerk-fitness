@@ -10,15 +10,8 @@ import type { AppConfig } from "@/server/config";
 import type { Db } from "@/server/supabase/clients";
 import { parseAssistantState } from "./state";
 import { createOpenAiModel } from "./openai-model";
-import { availableTools, createToolExecutor, HANDOFF_TEXT, type ToolContext } from "./tool-executors";
-
-export const OPT_OUT_CONFIRMATION =
-  "Alles klar – wir senden dir keine weiteren Nachrichten von uns aus. Wenn du uns schreibst, antworten wir natürlich gern.";
-export const HEALTH_REPLY =
-  "Danke, dass du das teilst. Zu gesundheitlichen Fragen kann ich keine Empfehlung geben – bitte sprich das mit deiner Ärztin oder deinem Arzt ab. Soll ich dich mit unserem Team verbinden?";
-export const ASSISTANT_OFF_REPLY = "Danke für deine Nachricht! Unser Team meldet sich hier im Chat bei dir.";
-export const FAILURE_REPLY =
-  "Entschuldige, ich konnte deine Nachricht gerade nicht verarbeiten. Ich gebe sie an unser Team weiter.";
+import { availableTools, createToolExecutor, type ToolContext } from "./tool-executors";
+import { customerTexts, disclosure, voiceFromStudio } from "@/domain/voice";
 
 export type EngineDeps = {
   /** Service-Client – alle Zugriffe werden auf studioId begrenzt */
@@ -50,11 +43,6 @@ export type EngineOutcome =
   | "failed";
 
 export const FOLLOWUP_DELAY_MS = 24 * 60 * 60 * 1000;
-export const CONSENT_CONFIRMED =
-  "Alles klar, ich melde mich einmal in 24 Stunden. Du kannst jederzeit „Stopp“ schreiben, dann bleibt es bei keiner Nachricht.";
-export const CONSENT_DECLINED = "Kein Problem – ich melde mich nicht von selbst. Bei Fragen schreib einfach hier.";
-export const CONSENT_NOT_POSSIBLE = "Danke! Eine Erinnerung ist in deinem Fall nicht vorgesehen. Bei Fragen schreib einfach hier.";
-
 export function getModelAdapter(config: AppConfig): ModelAdapter {
   const a = config.assistant;
   if (a.provider === "openai") {
@@ -68,7 +56,7 @@ export function getModelAdapter(config: AppConfig): ModelAdapter {
 async function loadContext(db: Db, studioId: string, conversationId: string) {
   const { data: conv, error } = await db
     .from("conversations")
-    .select("id, studio_id, contact_id, status, ai_epoch, assistant_state, studios(name, assistant_enabled)")
+    .select("id, studio_id, contact_id, status, ai_epoch, assistant_state, studios(name, assistant_name, address_form, assistant_enabled)")
     .eq("id", conversationId)
     .eq("studio_id", studioId)
     .single();
@@ -122,12 +110,13 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
   const messageId = rec.message_id!;
 
   const { conv, hasAssistantMessage } = await loadContext(db, input.studioId, input.conversationId);
-  const studioName = conv.studios?.name ?? "deinem Studio";
+  const voice = voiceFromStudio(conv.studios);
+  const texts = customerTexts(voice);
   let disclosed = hasAssistantMessage;
   const withDisclosure = (body: string) => {
     if (disclosed) return body;
     disclosed = true;
-    return `Hallo, ich bin Mia, die digitale Assistentin (KI) von ${studioName}. ${body}`;
+    return `${disclosure(voice)} ${body}`;
   };
   const appendAssistant = async (body: string, meta: Record<string, unknown> = {}) => {
     const { data } = await db.rpc("assistant_append_message", {
@@ -149,7 +138,7 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
       p_message_id: messageId,
     });
     if (isNew && conv.status === "ai_active") {
-      await appendAssistant(OPT_OUT_CONFIRMATION, { kind: "opt_out_confirmation" });
+      await appendAssistant(texts.optOutConfirmation, { kind: "opt_out_confirmation" });
       return "opt_out_confirmed";
     }
     return "opt_out_recorded";
@@ -164,7 +153,7 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
       p_conversation_id: input.conversationId,
       p_expected_epoch: conv.ai_epoch,
       p_reason: "Assistenz ist deaktiviert",
-      p_customer_text: ASSISTANT_OFF_REPLY,
+      p_customer_text: texts.assistantOff,
     });
     return "assistant_disabled";
   }
@@ -181,6 +170,8 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
     state: parseAssistantState(conv.assistant_state),
     withDisclosure,
     appendAssistant,
+    voice,
+    texts,
   };
   const saveState = (state: AssistantState) =>
     db.rpc("assistant_set_state", {
@@ -201,12 +192,12 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
         p_message_id: messageId,
         p_due_at: due,
       });
-      await appendAssistant(created ? CONSENT_CONFIRMED : CONSENT_NOT_POSSIBLE, { kind: "followup_consent" });
+      await appendAssistant(created ? texts.consentConfirmed : texts.consentNotPossible, { kind: "followup_consent" });
       await saveState({});
       return "followup_consent";
     }
     if (isNegative(text)) {
-      await appendAssistant(CONSENT_DECLINED, { kind: "followup_consent" });
+      await appendAssistant(texts.consentDeclined, { kind: "followup_consent" });
       await saveState({});
       return "followup_consent";
     }
@@ -220,7 +211,7 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
       .update({ meta: { possible_health_data: true } })
       .eq("id", messageId)
       .eq("studio_id", input.studioId);
-    if (await appendAssistant(HEALTH_REPLY, { kind: "health_notice" })) {
+    if (await appendAssistant(texts.healthReply, { kind: "health_notice" })) {
       await saveState({ awaiting: "handoff_offer" });
     }
     return "health_notice";
@@ -242,7 +233,7 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
         p_conversation_id: input.conversationId,
         p_expected_epoch: conv.ai_epoch,
         p_reason: "Tageslimit der Assistenz erreicht",
-        p_customer_text: withDisclosure(HANDOFF_TEXT),
+        p_customer_text: withDisclosure(texts.handoff),
       });
       return "handed_off";
     }
@@ -259,7 +250,7 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
   };
   const history = await buildHistory(db, input.studioId, input.conversationId, config.assistant.maxHistoryMessages);
   const messages: ModelMessage[] = [
-    { role: "system", content: buildSystemPrompt(studioName) },
+    { role: "system", content: buildSystemPrompt(voice) },
     { role: "system", content: buildContextMessage(modelContext) },
     ...history,
   ];
@@ -315,7 +306,7 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
         p_conversation_id: input.conversationId,
         p_expected_epoch: conv.ai_epoch,
         p_reason: `Technischer Fehler der Assistenz (${result.reason})`,
-        p_customer_text: withDisclosure(FAILURE_REPLY),
+        p_customer_text: withDisclosure(texts.failure),
       });
       return handed.data ? "handed_off" : "discarded";
     }
@@ -328,7 +319,7 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
           p_conversation_id: input.conversationId,
           p_expected_epoch: conv.ai_epoch,
           p_reason: "Leere Antwort der Assistenz",
-          p_customer_text: withDisclosure(FAILURE_REPLY),
+          p_customer_text: withDisclosure(texts.failure),
         });
         return handed.data ? "handed_off" : "discarded";
       }

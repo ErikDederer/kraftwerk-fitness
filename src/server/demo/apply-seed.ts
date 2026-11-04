@@ -6,7 +6,12 @@ import {
   AVAILABILITY,
   CONTACTS,
   DEMO_STAFF,
+  DEMO_STUDIO,
+  DEMO_STUDIO_2,
   DEMO_STUDIO_ID,
+  STUDIO_2_CONTACT,
+  STUDIO_2_KNOWLEDGE,
+  STUDIO_2_TRAINERS,
   KNOWLEDGE,
   SERVICES,
   TRAINERS,
@@ -48,26 +53,38 @@ export async function applyDemoSeed(db: ServiceDb, opts: { now: Date; staffPassw
   const { now, staffPassword } = opts;
   const today = seedToday(now);
 
-  must(await db.from("studios").delete().eq("id", DEMO_STUDIO_ID), "reset studio");
-  must(
-    await db.from("studios").insert({ id: DEMO_STUDIO_ID, name: "Kraftwerk Fitness" }),
-    "studio",
-  );
+  must(await db.from("studios").delete().in("id", [DEMO_STUDIO.id, DEMO_STUDIO_2.id]), "reset studios");
+  for (const st of [DEMO_STUDIO, DEMO_STUDIO_2]) {
+    must(
+      await db.from("studios").insert({
+        id: st.id,
+        name: st.name,
+        slug: st.slug,
+        assistant_name: st.assistantName,
+        address_form: st.addressForm,
+      }),
+      "studio",
+    );
+  }
 
   const staffIds = new Map<string, string>();
   for (const s of DEMO_STAFF) {
     const userId = await ensureStaffUser(db, s.email, staffPassword);
     staffIds.set(s.email, userId);
-    must(
-      await db.from("staff_memberships").insert({
-        studio_id: DEMO_STUDIO_ID,
-        user_id: userId,
-        role: s.role,
-        display_name: s.displayName,
-      }),
-      "membership",
-    );
+    for (const studioId of s.studios) {
+      must(
+        await db.from("staff_memberships").insert({
+          studio_id: studioId,
+          user_id: userId,
+          role: s.role,
+          display_name: s.displayName,
+        }),
+        "membership",
+      );
+    }
   }
+
+  await seedSecondStudio(db, now);
 
   const trainers = must(
     await db
@@ -241,4 +258,75 @@ export async function applyDemoSeed(db: ServiceDb, opts: { now: Date; staffPassw
   );
 
   return { studioId: DEMO_STUDIO_ID, contacts: CONTACTS.length };
+}
+
+/** Zweites Demo-Studio: wenige Daten, eigene Stimme (Sie-Form) – nur zur Sichtbarkeit der Mandantentrennung. */
+async function seedSecondStudio(db: ServiceDb, now: Date) {
+  const studioId = DEMO_STUDIO_2.id;
+  const trainers = must(
+    await db
+      .from("trainers")
+      .insert(STUDIO_2_TRAINERS.map((t) => ({ studio_id: studioId, name: t.name, color: t.color })))
+      .select("id"),
+    "trainers (2)",
+  );
+  must(
+    await db.from("services").insert(
+      SERVICES.filter((s) => s.code !== "personal_training").map((s) => ({
+        studio_id: studioId,
+        code: s.code,
+        name: s.name,
+        duration_minutes: s.duration,
+      })),
+    ),
+    "services (2)",
+  );
+  must(
+    await db.from("trainer_availability").insert(
+      [1, 2, 3, 4, 5, 6].map((weekday) => ({
+        studio_id: studioId,
+        trainer_id: trainers[0].id,
+        weekday,
+        start_time: "09:00",
+        end_time: "18:00",
+      })),
+    ),
+    "availability (2)",
+  );
+  must(
+    await db
+      .from("knowledge_items")
+      .insert(STUDIO_2_KNOWLEDGE.map((k, i) => ({ studio_id: studioId, key: k.key, title: k.title, content: k.content, sort: i }))),
+    "knowledge (2)",
+  );
+  const contact = must(
+    await db
+      .from("contacts")
+      .insert({ studio_id: studioId, display_name: STUDIO_2_CONTACT.name, phone: STUDIO_2_CONTACT.phone, source: "website" })
+      .select("id")
+      .single(),
+    "contact (2)",
+  );
+  const started = now.getTime() - 30 * 60_000;
+  const conv = must(
+    await db
+      .from("conversations")
+      .insert({
+        studio_id: studioId,
+        contact_id: contact.id,
+        status: "ai_active",
+        last_message_at: new Date(started + 120_000).toISOString(),
+        created_at: new Date(started).toISOString(),
+      })
+      .select("id")
+      .single(),
+    "conversation (2)",
+  );
+  must(
+    await db.from("messages").insert([
+      { studio_id: studioId, conversation_id: conv.id, role: "customer", body: STUDIO_2_CONTACT.question, created_at: new Date(started + 60_000).toISOString() },
+      { studio_id: studioId, conversation_id: conv.id, role: "assistant", body: STUDIO_2_CONTACT.answer, created_at: new Date(started + 120_000).toISOString() },
+    ]),
+    "messages (2)",
+  );
 }

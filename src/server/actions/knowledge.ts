@@ -52,3 +52,29 @@ export async function updateStudioSettings(input: z.infer<typeof settingsSchema>
     return { ok: false, error: "Speichern nicht möglich." };
   }
 }
+
+const profileSchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  assistant_name: z
+    .string()
+    .trim()
+    .regex(/^\p{L}[\p{L} .'-]{0,39}$/u, "Name der Assistenz: 1–40 Buchstaben"),
+  address_form: z.enum(["du", "sie"]),
+});
+
+/** Studio-Profil (Name, Assistenz, Anrede) – nur Inhaber·in/Admin, zusätzlich RLS + Spaltenrechte. */
+export async function updateStudioProfile(input: z.infer<typeof profileSchema>): Promise<ActionResult> {
+  try {
+    const ctx = await requireStaff(["owner", "admin"]);
+    const parsed = profileSchema.safeParse(input);
+    if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Ungültige Angaben." };
+    if (!rateLimit(`profile:${ctx.userId}`, 20, 60_000).ok) return { ok: false, error: "Zu viele Änderungen." };
+    const { data, error } = await ctx.db.from("studios").update(parsed.data).eq("id", ctx.studioId).select("id");
+    if (error || !data?.length) return { ok: false, error: "Speichern nicht möglich." };
+    revalidatePath("/", "layout");
+    return { ok: true };
+  } catch (e) {
+    if (e instanceof AuthorizationError) return { ok: false, error: e.message };
+    return { ok: false, error: "Speichern nicht möglich." };
+  }
+}

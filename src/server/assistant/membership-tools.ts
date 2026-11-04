@@ -1,16 +1,6 @@
 import "server-only";
 import type { HandlerMap } from "./tool-executors";
 
-export const CONSENT_QUESTION =
-  "Darf ich dich in 24 Stunden einmal kurz daran erinnern? Antworte einfach mit „Ja“ oder „Nein“. (Es bleibt bei dieser einen Erinnerung.)";
-
-const STATUS_MESSAGES: Record<string, string> = {
-  completed: "Laut unserem System ist deine Online-Anmeldung abgeschlossen. Willkommen bei uns!",
-  sent: "Der Anmeldelink wurde dir geschickt. Eine Bestätigung über einen Abschluss liegt uns bisher nicht vor – falls du schon fertig bist, kann die Rückmeldung etwas dauern.",
-  unknown: "Den aktuellen Stand deiner Anmeldung kann ich gerade nicht verlässlich sehen. Unser Team prüft das gern für dich.",
-  not_sent: "Du hast von uns noch keinen Anmeldelink erhalten. Soll ich ihn dir schicken?",
-};
-
 export const membershipHandlers: HandlerMap = {
   async get_membership_status(ctx) {
     const { data } = await ctx.db
@@ -20,7 +10,7 @@ export const membershipHandlers: HandlerMap = {
       .eq("contact_id", ctx.contactId)
       .maybeSingle();
     const status = data?.status ?? "not_sent";
-    return { result: { status, message: STATUS_MESSAGES[status] } };
+    return { result: { status, message: ctx.texts.membershipStatus[status as keyof typeof ctx.texts.membershipStatus] ?? ctx.texts.membershipStatus.unknown } };
   },
 
   async get_membership_link(ctx) {
@@ -36,7 +26,7 @@ export const membershipHandlers: HandlerMap = {
     // Der Link wird ausschließlich vom Server erzeugt und als eigene Nachricht gesendet
     const url = `${ctx.config.baseUrl}/mitgliedschaft/${row.token}`;
     const sent = await ctx.appendAssistant(
-      `Hier ist dein persönlicher Link zur Online-Anmeldung:\n${url}\nDer Vertrag wird direkt beim Anmeldeanbieter abgeschlossen.`,
+      ctx.texts.membershipLink(url),
       { kind: "membership_link" },
     );
     if (!sent) return { result: { error: "Gespräch wird inzwischen vom Team betreut" } };
@@ -48,7 +38,7 @@ export const membershipHandlers: HandlerMap = {
       ctx.db.from("scheduled_followups").select("id").eq("studio_id", ctx.studioId).eq("contact_id", ctx.contactId).eq("kind", "membership_reminder").maybeSingle(),
     ]);
     if (studio?.followup_enabled && perm?.status !== "revoked" && !existing && row.status === "sent") {
-      ctx.postReply = { text: CONSENT_QUESTION, awaiting: "followup_consent" };
+      ctx.postReply = { text: ctx.texts.consentQuestion, awaiting: "followup_consent" };
     }
     return { result: { status: "sent" } };
   },

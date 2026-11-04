@@ -1,3 +1,4 @@
+import { DEFAULT_ASSISTANT_NAME, disclosure } from "@/domain/voice";
 import { addDaysYmd, berlinToUtc, berlinYmd, isoWeekday, type Ymd } from "@/lib/time";
 
 /**
@@ -7,10 +8,39 @@ import { addDaysYmd, berlinToUtc, berlinYmd, isoWeekday, type Ymd } from "@/lib/
  */
 
 export const DEMO_STUDIO_ID = "6b1d6c2e-1f0a-4c55-9a51-0c9a3e7e1a01";
+/** Zweites Studio derselben (fiktiven) Kette – zeigt Mandantentrennung und Studio-Wechsel. */
+export const DEMO_STUDIO_2_ID = "6b1d6c2e-1f0a-4c55-9a51-0c9a3e7e1a02";
 
-export const DEMO_STAFF = [
-  { email: "inhaberin@kraftwerk.test", displayName: "Jana Brandt", role: "owner" as const },
-  { email: "team@kraftwerk.test", displayName: "Tobias Lang", role: "staff" as const },
+export const DEMO_OWNER_EMAIL = "inhaber@studio-nord.test";
+
+export const DEMO_STUDIO = {
+  id: DEMO_STUDIO_ID,
+  name: "Demo-Studio Nord",
+  slug: "demo-studio-nord",
+  assistantName: DEFAULT_ASSISTANT_NAME,
+  addressForm: "du" as const,
+};
+
+export const DEMO_STUDIO_2 = {
+  id: DEMO_STUDIO_2_ID,
+  name: "Demo-Studio Süd",
+  slug: "demo-studio-sued",
+  assistantName: "Nova",
+  addressForm: "sie" as const,
+};
+
+const HELLO_NORD = disclosure({
+  studioName: DEMO_STUDIO.name,
+  assistantName: DEMO_STUDIO.assistantName,
+  addressForm: DEMO_STUDIO.addressForm,
+});
+
+export type DemoStaff = { email: string; displayName: string; role: "owner" | "admin" | "staff"; studios: string[] };
+
+export const DEMO_STAFF: DemoStaff[] = [
+  { email: DEMO_OWNER_EMAIL, displayName: "Sam Berger", role: "owner", studios: [DEMO_STUDIO_ID, DEMO_STUDIO_2_ID] },
+  { email: "team@studio-nord.test", displayName: "Tobias Lang", role: "staff", studios: [DEMO_STUDIO_ID] },
+  { email: "team@studio-sued.test", displayName: "Ida Roth", role: "staff", studios: [DEMO_STUDIO_2_ID] },
 ];
 
 export const TRAINERS = [
@@ -48,7 +78,7 @@ export const KNOWLEDGE: { key: string; title: string; content: string }[] = [
     key: "address",
     title: "Adresse & Anfahrt",
     content:
-      "Kraftwerk Fitness, Beispielallee 12, 10999 Berlin (fiktive Adresse).\nFahrradstellplätze im Hof, nächste Haltestelle „Beispielplatz“ (2 Minuten zu Fuß).",
+      "Demo-Studio Nord, Beispielallee 12, 10999 Berlin (fiktive Adresse).\nFahrradstellplätze im Hof, nächste Haltestelle „Beispielplatz“ (2 Minuten zu Fuß).",
   },
   {
     key: "services",
@@ -91,11 +121,11 @@ export type SeedContact = {
   notes: string;
   conversation?: {
     status: "ai_active" | "team_required" | "team_active" | "closed";
-    assignedTo?: "team@kraftwerk.test";
+    assignedTo?: "team@studio-nord.test";
     handoffReason?: string;
     /** Minuten vor „jetzt“ */
     startedMinutesAgo: number;
-    messages: { role: "customer" | "assistant" | "staff" | "system"; body: string; staff?: "team@kraftwerk.test" }[];
+    messages: { role: "customer" | "assistant" | "staff" | "system"; body: string; staff?: "team@studio-nord.test" }[];
   };
   membership?: { status: "sent" | "completed" | "unknown"; plan: string; sentDaysAgo: number };
   permissions?: { kind: "followup" | "marketing"; status: "granted" | "revoked"; source: "chat_consent" | "chat_opt_out" | "staff" }[];
@@ -117,7 +147,7 @@ export const CONTACTS: SeedContact[] = [
         { role: "customer", body: "Hi, wie lange habt ihr am Wochenende geöffnet?" },
         {
           role: "assistant",
-          body: "Hallo, ich bin Mia, die digitale Assistentin (KI) von Kraftwerk Fitness. Am Samstag und Sonntag haben wir von 8:00 bis 20:00 Uhr geöffnet. Kann ich dir sonst noch helfen?",
+          body: `${HELLO_NORD} Am Samstag und Sonntag haben wir von 8:00 bis 20:00 Uhr geöffnet. Kann ich dir sonst noch helfen?`,
         },
       ],
     },
@@ -137,7 +167,7 @@ export const CONTACTS: SeedContact[] = [
         { role: "customer", body: "Gibt es bei euch Rabatte für Firmen? Wir wären etwa 15 Leute." },
         {
           role: "assistant",
-          body: "Hallo, ich bin Mia, die digitale Assistentin (KI) von Kraftwerk Fitness. Zu Firmenkonditionen habe ich leider keine verlässlichen Informationen. Ich gebe dein Anliegen an unser Team weiter – jemand meldet sich hier im Chat bei dir.",
+          body: `${HELLO_NORD} Zu Firmenkonditionen habe ich leider keine verlässlichen Informationen. Ich gebe dein Anliegen an unser Team weiter – jemand meldet sich hier im Chat bei dir.`,
         },
         { role: "system", body: "An das Team übergeben: Frage zu Firmenkonditionen" },
       ],
@@ -157,7 +187,7 @@ export const CONTACTS: SeedContact[] = [
         { role: "customer", body: "Was kostet bei euch eine Mitgliedschaft?" },
         {
           role: "assistant",
-          body: "Hallo, ich bin Mia, die digitale Assistentin (KI) von Kraftwerk Fitness. Unsere Tarife: Flex 39,90 € pro Monat (monatlich kündbar), Basic 29,90 € pro Monat (12 Monate), Premium 44,90 € pro Monat (12 Monate, inkl. Kurse und Getränke). Einmalige Startgebühr: 19,00 €. Soll ich dir den Link zur Online-Anmeldung schicken?",
+          body: `${HELLO_NORD} Unsere Tarife: Flex 39,90 € pro Monat (monatlich kündbar), Basic 29,90 € pro Monat (12 Monate), Premium 44,90 € pro Monat (12 Monate, inkl. Kurse und Getränke). Einmalige Startgebühr: 19,00 €. Soll ich dir den Link zur Online-Anmeldung schicken?`,
         },
         { role: "customer", body: "Ja gerne" },
         { role: "assistant", body: "Hier ist dein persönlicher Link zur Anmeldung. Der Vertrag wird direkt beim Anbieter abgeschlossen." },
@@ -182,7 +212,7 @@ export const CONTACTS: SeedContact[] = [
       startedMinutesAgo: 60 * 24 * 3,
       messages: [
         { role: "customer", body: "Kann ich nächste Woche ein Personal Training bei Markus buchen?" },
-        { role: "staff", body: "Hi David, klar – ich habe dir einen Termin eingetragen. Viele Grüße, Tobias", staff: "team@kraftwerk.test" },
+        { role: "staff", body: "Hi David, klar – ich habe dir einen Termin eingetragen. Viele Grüße, Tobias", staff: "team@studio-nord.test" },
         { role: "system", body: "Gespräch abgeschlossen" },
       ],
     },
@@ -202,7 +232,7 @@ export const CONTACTS: SeedContact[] = [
         { role: "customer", body: "Ich würde gern ein Probetraining machen." },
         {
           role: "assistant",
-          body: "Hallo, ich bin Mia, die digitale Assistentin (KI) von Kraftwerk Fitness. Dein Probetraining ist gebucht. Bis bald!",
+          body: `${HELLO_NORD} Dein Probetraining ist gebucht. Bis bald!`,
         },
       ],
     },
@@ -216,18 +246,18 @@ export const CONTACTS: SeedContact[] = [
     notes: "",
     conversation: {
       status: "team_active",
-      assignedTo: "team@kraftwerk.test",
+      assignedTo: "team@studio-nord.test",
       handoffReason: "Wunsch nach persönlichem Gespräch",
       startedMinutesAgo: 25,
       messages: [
         { role: "customer", body: "Kann ich bitte mit jemandem aus dem Team sprechen?" },
         {
           role: "assistant",
-          body: "Hallo, ich bin Mia, die digitale Assistentin (KI) von Kraftwerk Fitness. Gern, ich gebe dich an unser Team weiter.",
+          body: `${HELLO_NORD} Gern, ich gebe dich an unser Team weiter.`,
         },
         { role: "system", body: "An das Team übergeben: Wunsch nach persönlichem Gespräch" },
         { role: "system", body: "Vom Team übernommen (Tobias Lang)" },
-        { role: "staff", body: "Hallo Paul, hier ist Tobias. Wie kann ich dir helfen?", staff: "team@kraftwerk.test" },
+        { role: "staff", body: "Hallo Paul, hier ist Tobias. Wie kann ich dir helfen?", staff: "team@studio-nord.test" },
       ],
     },
   },
@@ -269,7 +299,7 @@ export const CONTACTS: SeedContact[] = [
       startedMinutesAgo: 60 * 24 * 2,
       messages: [
         { role: "customer", body: "Schickt ihr mir den Anmeldelink?" },
-        { role: "assistant", body: "Hallo, ich bin Mia, die digitale Assistentin (KI) von Kraftwerk Fitness. Hier ist dein persönlicher Link zur Anmeldung." },
+        { role: "assistant", body: `${HELLO_NORD} Hier ist dein persönlicher Link zur Anmeldung.` },
         { role: "system", body: "Rückmeldung des Anmeldeanbieters fehlt – Abschlussstatus unbekannt." },
       ],
     },
@@ -305,3 +335,21 @@ export function resolveAppointmentDay(today: Ymd, trainer: TrainerKey, dayOffset
 export function seedToday(now: Date): Ymd {
   return berlinYmd(now);
 }
+
+/** Kleiner Datensatz für das zweite Studio (Sie-Form, eigene Assistenz „Nova“). */
+export const STUDIO_2_TRAINERS = [{ name: "Lena Fuchs", color: "amber" }] as const;
+export const STUDIO_2_KNOWLEDGE: { key: string; title: string; content: string }[] = [
+  { key: "opening_hours", title: "Öffnungszeiten", content: "Montag bis Samstag 7:00–22:00 Uhr, Sonntag 9:00–18:00 Uhr." },
+  { key: "address", title: "Adresse & Anfahrt", content: "Demo-Studio Süd, Musterweg 5, 80331 München (fiktive Adresse)." },
+  { key: "services", title: "Leistungen", content: "Probetraining (30 Minuten, kostenlos) und Trainingsberatung (30 Minuten)." },
+  { key: "pricing", title: "Tarife", content: "Monatlich kündbar: 34,90 € pro Monat. 12 Monate: 27,90 € pro Monat." },
+  { key: "booking_rules", title: "Buchungsregeln", content: "Termine frühestens 2 Stunden im Voraus." },
+  { key: "what_to_bring", title: "Was mitbringen?", content: "Sportkleidung, Hallenschuhe, Handtuch." },
+  { key: "handoff_rules", title: "Übergabe an das Team", content: "Bei Vertrag, Zahlung, Beschwerden, Gesundheit oder Wunsch nach einem Menschen." },
+];
+export const STUDIO_2_CONTACT = {
+  name: "Mara Vogt",
+  phone: "+493023125101",
+  question: "Haben Sie am Sonntag geöffnet?",
+  answer: `${disclosure({ studioName: DEMO_STUDIO_2.name, assistantName: DEMO_STUDIO_2.assistantName, addressForm: "sie" })} Ja, sonntags haben wir von 9:00 bis 18:00 Uhr geöffnet.`,
+};
