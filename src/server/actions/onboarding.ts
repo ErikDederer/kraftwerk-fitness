@@ -123,5 +123,5 @@ export async function openBillingPortal(): Promise<ActionResult<{ url: string }>
 export async function completeOnboarding(): Promise<void> {
   const ctx = await requireStaff(["owner", "admin"]);
   await ctx.db.from("studios").update({ onboarding_completed_at: new Date().toISOString() }).eq("id", ctx.studioId);
-  redirect("/");
+  redirect("/uebersicht");
 }

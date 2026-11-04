@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { login, OWNER } from "./helpers";
 
@@ -20,7 +21,7 @@ test("Anmeldung und Abmeldung", async ({ page }) => {
   await expect(page.getByText(OWNER.name).first()).toBeVisible();
   await page.getByRole("button", { name: "Abmelden" }).first().click();
   await expect(page).toHaveURL(/\/login/);
-  await page.goto("/");
+  await page.goto("/uebersicht");
   await expect(page).toHaveURL(/\/login/);
 });
 
@@ -87,4 +88,21 @@ test("Angemeldet ohne Studio → Einrichtung", async ({ page }) => {
   await expect(page).toHaveURL(/\/onboarding/);
   await page.goto("/nachrichten");
   await expect(page).toHaveURL(/\/onboarding/);
+});
+
+test("Landingpage ist öffentlich und zeigt die Tarife aus der Datenbank", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1, name: "Die KI-Rezeption für Ihr Fitnessstudio" })).toBeVisible();
+  await expect(page.getByText("249 €").first()).toBeVisible();
+  await expect(page.getByText("449 €").first()).toBeVisible();
+  await expect(page.getByText(/Ketten: jedes weitere Studio −20 %/).first()).toBeVisible();
+  await page.getByRole("link", { name: "Impressum" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Impressum" })).toBeVisible();
+});
+
+test("Landingpage: Barrierefreiheit (axe, WCAG A/AA)", async ({ page }) => {
+  await page.goto("/");
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+  expect(serious.map((v) => v.id)).toEqual([]);
 });

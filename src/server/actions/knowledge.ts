@@ -79,3 +79,24 @@ export async function updateStudioProfile(input: z.infer<typeof profileSchema>):
     return { ok: false, error: "Speichern nicht möglich." };
   }
 }
+
+const savingsSchema = z.object({
+  savings_minutes_per_reply: z.coerce.number().min(0).max(60),
+  savings_hourly_rate_eur: z.coerce.number().min(0).max(200),
+});
+
+/** Annahmen der Ersparnisrechnung (Dashboard) – nur Inhaber·in/Admin. */
+export async function updateSavingsAssumptions(input: { minutes: number; rate: number }): Promise<ActionResult> {
+  try {
+    const ctx = await requireStaff(["owner", "admin"]);
+    const parsed = savingsSchema.safeParse({ savings_minutes_per_reply: input.minutes, savings_hourly_rate_eur: input.rate });
+    if (!parsed.success) return { ok: false, error: "Bitte Minuten (0–60) und Stundensatz (0–200 €) angeben." };
+    const { data, error } = await ctx.db.from("studios").update(parsed.data).eq("id", ctx.studioId).select("id");
+    if (error || !data?.length) return { ok: false, error: "Speichern nicht möglich." };
+    revalidatePath("/uebersicht");
+    return { ok: true };
+  } catch (e) {
+    if (e instanceof AuthorizationError) return { ok: false, error: e.message };
+    return { ok: false, error: "Speichern nicht möglich." };
+  }
+}

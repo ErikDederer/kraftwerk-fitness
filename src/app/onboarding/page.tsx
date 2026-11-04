@@ -71,7 +71,7 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
       <header className="flex items-center justify-between border-b bg-card px-4 py-3 sm:px-8">
         <Brand />
         {staff && (
-          <Link href="/" className="text-sm underline">
+          <Link href="/uebersicht" className="text-sm underline">
             Zur Übersicht
           </Link>
         )}

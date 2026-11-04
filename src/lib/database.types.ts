@@ -587,14 +587,14 @@ isOneToOne: true
                   ]
                 },"studios": {
                   Row: {
-                    "address_form": string,"assistant_enabled": boolean,"assistant_name": string,"booking_lead_minutes": number,"created_at": string,"crm_provider": string,"followup_enabled": boolean,"id": string,"marketing_broadcasts_enabled": boolean,"name": string,"onboarding_completed_at": string | null,"retention_days_closed_conversations": number | null,"slug": string | null,"timezone": string
+                    "address_form": string,"assistant_enabled": boolean,"assistant_name": string,"booking_lead_minutes": number,"created_at": string,"crm_provider": string,"followup_enabled": boolean,"id": string,"marketing_broadcasts_enabled": boolean,"name": string,"onboarding_completed_at": string | null,"retention_days_closed_conversations": number | null,"savings_hourly_rate_eur": number,"savings_minutes_per_reply": number,"slug": string | null,"timezone": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address_form"?: string,"assistant_enabled"?: boolean,"assistant_name"?: string,"booking_lead_minutes"?: number,"created_at"?: string,"crm_provider"?: string,"followup_enabled"?: boolean,"id"?: string,"marketing_broadcasts_enabled"?: boolean,"name": string,"onboarding_completed_at"?: string | null,"retention_days_closed_conversations"?: number | null,"slug"?: string | null,"timezone"?: string
+                    "address_form"?: string,"assistant_enabled"?: boolean,"assistant_name"?: string,"booking_lead_minutes"?: number,"created_at"?: string,"crm_provider"?: string,"followup_enabled"?: boolean,"id"?: string,"marketing_broadcasts_enabled"?: boolean,"name": string,"onboarding_completed_at"?: string | null,"retention_days_closed_conversations"?: number | null,"savings_hourly_rate_eur"?: number,"savings_minutes_per_reply"?: number,"slug"?: string | null,"timezone"?: string
                   }
                   Update: {
-                    "address_form"?: string,"assistant_enabled"?: boolean,"assistant_name"?: string,"booking_lead_minutes"?: number,"created_at"?: string,"crm_provider"?: string,"followup_enabled"?: boolean,"id"?: string,"marketing_broadcasts_enabled"?: boolean,"name"?: string,"onboarding_completed_at"?: string | null,"retention_days_closed_conversations"?: number | null,"slug"?: string | null,"timezone"?: string
+                    "address_form"?: string,"assistant_enabled"?: boolean,"assistant_name"?: string,"booking_lead_minutes"?: number,"created_at"?: string,"crm_provider"?: string,"followup_enabled"?: boolean,"id"?: string,"marketing_broadcasts_enabled"?: boolean,"name"?: string,"onboarding_completed_at"?: string | null,"retention_days_closed_conversations"?: number | null,"savings_hourly_rate_eur"?: number,"savings_minutes_per_reply"?: number,"slug"?: string | null,"timezone"?: string
                   }
                   Relationships: [
                     

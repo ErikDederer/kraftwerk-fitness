@@ -1,6 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+// Öffentliche Seiten: Landingpage und Rechtstexte
+const PUBLIC_EXACT = ["/", "/impressum", "/datenschutzerklaerung", "/agb"];
 const PUBLIC_PATHS = ["/login", "/mitgliedschaft/", "/api/health", "/api/cron/", "/api/channels/", "/api/mcp", "/api/stripe/", "/registrieren"];
 
 const COOKIE_OPTIONS = {
@@ -37,7 +39,8 @@ export async function proxy(request: NextRequest) {
   });
 
   const { data } = await supabase.auth.getClaims();
-  const isPublic = PUBLIC_PATHS.some((p) => request.nextUrl.pathname.startsWith(p));
+  const path = request.nextUrl.pathname;
+  const isPublic = PUBLIC_EXACT.includes(path) || PUBLIC_PATHS.some((p) => path.startsWith(p));
   if (!data?.claims && !isPublic) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/login";

@@ -13,7 +13,7 @@ import {
 export type NavItem = { href: string; label: string; icon: LucideIcon };
 
 export const NAV_ITEMS: NavItem[] = [
-  { href: "/", label: "Übersicht", icon: LayoutDashboard },
+  { href: "/uebersicht", label: "Übersicht", icon: LayoutDashboard },
   { href: "/nachrichten", label: "Nachrichten", icon: MessagesSquare },
   { href: "/kalender", label: "Kalender", icon: CalendarDays },
   { href: "/mitgliedschaften", label: "Mitgliedschaften", icon: WalletCards },

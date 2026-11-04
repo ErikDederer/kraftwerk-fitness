@@ -1,5 +1,6 @@
 import "server-only";
 import { addDaysYmd, berlinToUtc, berlinYmd } from "@/lib/time";
+import { aiResolutionRate, medianResponseSeconds } from "@/domain/kpis";
 import type { StaffContext } from "@/server/auth/context";
 
 export async function getOverview(ctx: StaffContext, now = new Date()) {
@@ -41,6 +42,30 @@ export async function getOverview(ctx: StaffContext, now = new Date()) {
     ctx.db.from("usage_events").select("kind, units").eq("studio_id", s).gte("created_at", since30).limit(10000),
   ]);
 
+  const [handoffs30, conversations30, replies30, recentMessages, campaignSends, studio] = await Promise.all([
+    count(
+      ctx.db
+        .from("messages")
+        .select("id", { count: "exact", head: true })
+        .eq("studio_id", s)
+        .eq("role", "system")
+        .like("body", "An das Team übergeben:%")
+        .gte("created_at", since30),
+    ),
+    count(ctx.db.from("conversations").select("id", { count: "exact", head: true }).eq("studio_id", s).gte("created_at", since30)),
+    count(ctx.db.from("messages").select("id", { count: "exact", head: true }).eq("studio_id", s).eq("role", "assistant").gte("created_at", since30)),
+    ctx.db
+      .from("messages")
+      .select("role, created_at, conversation_id")
+      .eq("studio_id", s)
+      .in("role", ["customer", "assistant", "staff"])
+      .gte("created_at", since30)
+      .order("created_at", { ascending: false })
+      .limit(1000),
+    count(ctx.db.from("campaign_recipients").select("id", { count: "exact", head: true }).eq("studio_id", s).eq("status", "sent").gte("sent_at", since30)),
+    ctx.db.from("studios").select("savings_minutes_per_reply, savings_hourly_rate_eur, onboarding_completed_at").eq("id", s).single(),
+  ]);
+
   const usageTotals = { modelCalls: 0, modelTokens: 0, whatsappOutbound: 0, whatsappInbound: 0 };
   for (const u of usage.data ?? []) {
     if (u.kind === "model_call") {
@@ -68,5 +93,20 @@ export async function getOverview(ctx: StaffContext, now = new Date()) {
       contact: e.conversations?.contacts?.display_name ?? "",
     })),
     usage: usageTotals,
+    kpis: {
+      conversations30,
+      handoffs30,
+      aiResolution: aiResolutionRate(conversations30, handoffs30),
+      medianResponseSeconds: medianResponseSeconds(
+        (recentMessages.data ?? []).map((m) => ({ role: m.role, createdAt: m.created_at, conversationId: m.conversation_id })),
+      ),
+      replies30,
+      campaignSends,
+    },
+    savingsAssumptions: {
+      minutesPerReply: Number(studio.data?.savings_minutes_per_reply ?? 3),
+      hourlyRateEur: Number(studio.data?.savings_hourly_rate_eur ?? 18),
+    },
+    onboardingDone: Boolean(studio.data?.onboarding_completed_at),
   };
 }
