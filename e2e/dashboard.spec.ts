@@ -4,12 +4,15 @@ test("Dashboard: Kennzahlen, Ersparnis mit einstellbaren Annahmen, Präsentation
   await page.goto("/uebersicht");
   await expect(page.getByText("Von der KI gelöst")).toBeVisible();
   await expect(page.getByText("Antwortzeit (Median)")).toBeVisible();
-  await expect(page.getByRole("heading", { name: /WhatsApp-Ersparnis/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Ersparnis seit/ })).toBeVisible();
+  await expect(page.getByText(/WhatsApp-Gespräche von Kund·innen begonnen/)).toBeVisible();
+  await expect(page.getByText(/Instagram, Messenger und Website-Chat – kostenlos/)).toBeVisible();
   await expect(page.getByText("Budget verbraucht")).toBeVisible();
 
+  await page.getByText("So rechnen wir").click();
   await page.getByLabel("Minuten je Antwort").fill("4");
   await page.getByRole("button", { name: "Annahmen speichern" }).click();
-  await expect(page.getByText("Annahme: 4 Minuten je Antwort")).toBeVisible();
+  await expect(page.getByText(/Arbeitszeit: 4 Minuten je Antwort/)).toBeVisible();
 
   await page.getByRole("link", { name: /Präsentationsmodus \(Namen ausblenden\)/ }).click();
   await expect(page).toHaveURL(/praesentation=1/);
