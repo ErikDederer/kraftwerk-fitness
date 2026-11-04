@@ -48,13 +48,20 @@ Mitgliedschaften werden ausschließlich über die Service-Rolle verwaltet (z. B.
 - Keine Protokollierung von Nachrichteninhalten, Telefonnummern oder Schlüsseln; Fehler werden nur mit Fehlertyp geloggt.
 - Audit-Ereignisse enthalten Aktion, Objekt-ID, Akteur-Typ – keine Inhalte (getestet).
 
-## 6. Webhooks (vorbereitet)
+## 6. Webhooks & Kanäle (Chatwoot)
 
-`/api/webhooks/whatsapp`: ohne `WHATSAPP_APP_SECRET`/`WHATSAPP_VERIFY_TOKEN` → 503. Mit Konfiguration: Signaturprüfung → 401 bei Fehler; Verarbeitung (Studio-Zuordnung über Telefonnummern-ID, Deduplizierung über `channel_record_customer_message`) ist noch nicht angebunden (501).
+`POST /api/channels/chatwoot/<token>` (Agent-Bot-Webhook):
+- Studio-Zuordnung ausschließlich über das zufällige Token in der URL (256 Bit, in der DB nur als SHA-256-Hash); unbekannt → 404.
+- Optional HMAC-Prüfung (`X-Chatwoot-Signature` über `<timestamp>.<body>`, max. 5 Min. alt), sobald ein Webhook-Secret hinterlegt ist; sonst 401.
+- Account-ID im Payload muss zur Verknüpfung passen (403); Deduplizierung über `inbound_events` (Chatwoot-Message-ID).
+- Antwort sofort, Verarbeitung im Hintergrund (`after`); Größenlimit 512 KB; keine Inhalte in Logs.
+- Bot-Token und Webhook-Secret AES-256-GCM-verschlüsselt (`APP_ENCRYPTION_KEY`), für Nutzer nicht lesbar (Spaltenrechte, getestet).
+- Ausgehende Aufrufe nur mit dem Agent-Bot-Token des Studios (von Chatwoot auf Nachrichten, Status, Team, Labels beschränkt).
+- Chatwoot-SSRF-Schutz bleibt in Produktion aktiv (`SAFE_FETCH_ALLOW_PRIVATE_NETWORK` nur lokal); der Bot ruft die öffentliche URL über Caddy auf.
 
 ## 7. Abhängigkeiten
 
-- Exakt gepinnte Versionen, Lockfile, `pnpm` mit `minimumReleaseAge` (keine Ausnahmen), `allowBuilds` explizit.
+- Exakt gepinnte Versionen, Lockfile, `pnpm` mit `minimumReleaseAge` (Ausnahmen nur für Sicherheitsupdates, in `pnpm-workspace.yaml` dokumentiert), `allowBuilds` explizit.
 - Empfohlen: Dependabot/Renovate und `pnpm audit` in CI ergänzen.
 
 ## 8. Tests (Auszug)

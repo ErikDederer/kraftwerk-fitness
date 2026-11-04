@@ -3,6 +3,7 @@ import {
   CalendarDays,
   LayoutDashboard,
   MessagesSquare,
+  Plug,
   ShieldCheck,
   WalletCards,
   type LucideIcon,
@@ -16,6 +17,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/kalender", label: "Kalender", icon: CalendarDays },
   { href: "/mitgliedschaften", label: "Mitgliedschaften", icon: WalletCards },
   { href: "/wissen", label: "Wissen & Regeln", icon: BookOpenText },
+  { href: "/kanaele", label: "Kanäle", icon: Plug },
   { href: "/datenschutz", label: "Datenschutz", icon: ShieldCheck },
 ];
 

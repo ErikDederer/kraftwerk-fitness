@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, IdCard, MessagesSquare } from "lucide-react";
+import { ArrowLeft, ExternalLink, IdCard, MessagesSquare } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
 import { AutoRefresh } from "@/components/inbox/auto-refresh";
 import { ContactCard } from "@/components/inbox/contact-card";
@@ -16,6 +16,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { isConversationStatus } from "@/domain/labels";
 import { cn } from "@/lib/utils";
 import { requireStaffPage } from "@/server/auth/context";
+import { createServiceClient } from "@/server/supabase/clients";
 import { getConversationDetail, listConversations } from "@/server/queries/inbox";
 
 export const metadata: Metadata = { title: "Nachrichten" };
@@ -35,6 +36,11 @@ export default async function NachrichtenPage({ searchParams }: PageProps<"/nach
   ]);
   const allowedOrigin = new URL(ctx.config.baseUrl).origin;
   const simulatorEnabled = ctx.config.isDemo || process.env.NODE_ENV !== "production";
+  // Link in die Team-Inbox (Account-ID ist nicht geheim; Lesen studio-gebunden über den Server)
+  const inboxBase = ctx.config.chatwoot.publicUrl;
+  const { data: cwLink } = inboxBase
+    ? await createServiceClient().from("chatwoot_links").select("account_id").eq("studio_id", ctx.studioId).maybeSingle()
+    : { data: null };
   const backHref = `/nachrichten${q || status ? `?${new URLSearchParams({ ...(q ? { q } : {}), ...(status ? { status } : {}) })}` : ""}`;
 
   return (
@@ -76,6 +82,17 @@ export default async function NachrichtenPage({ searchParams }: PageProps<"/nach
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2">
+                {cwLink && detail.conversation.chatwootConversationId && (
+                  <Button size="sm" variant="outline" asChild>
+                    <a
+                      href={`${inboxBase}/app/accounts/${cwLink.account_id}/conversations/${detail.conversation.chatwootConversationId}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <ExternalLink aria-hidden /> In Team-Inbox öffnen
+                    </a>
+                  </Button>
+                )}
                 {simulatorEnabled && (
                   <Simulator
                     conversationId={detail.conversation.id}

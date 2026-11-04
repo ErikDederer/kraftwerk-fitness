@@ -44,6 +44,12 @@ const envSchema = z
     COST_WHATSAPP_EUR_PER_CONVERSATION: optionalNumber,
     COST_OTHER_EUR_PER_MONTH: optionalNumber,
     CRON_SECRET: z.string().min(32, { error: "mindestens 32 Zeichen" }).optional(),
+    APP_ENCRYPTION_KEY: z
+      .string()
+      .refine((v) => Buffer.from(v, "base64").length === 32, { error: "muss 32 Byte (base64) lang sein" })
+      .optional(),
+    CHATWOOT_BASE_URL: z.url().optional(),
+    CHATWOOT_PUBLIC_URL: z.url().optional(),
   })
   .superRefine((env, ctx) => {
     if (env.ASSISTANT_PROVIDER === "openai") {
@@ -93,6 +99,14 @@ export type AppConfig = {
   };
   /** Geheimnis für den Scheduler-Endpunkt; ohne Wert ist /api/cron/* deaktiviert */
   cronSecret?: string;
+  /** Schlüssel für gespeicherte Zugangsdaten (AES-256-GCM); ohne Wert keine Kanalanbindung */
+  encryptionKey?: string;
+  chatwoot: {
+    /** Interne Basis-URL für API-Aufrufe (z. B. http://chatwoot-rails:3000) */
+    baseUrl?: string;
+    /** Öffentliche URL der Team-Inbox (Links für Menschen) */
+    publicUrl?: string;
+  };
   costs: {
     modelEurPer1kTokens?: number;
     whatsappEurPerConversation?: number;
@@ -148,6 +162,11 @@ export function parseConfig(
         dailyModelCallLimit: env.ASSISTANT_DAILY_MODEL_CALL_LIMIT,
       },
       cronSecret: env.CRON_SECRET,
+      encryptionKey: env.APP_ENCRYPTION_KEY,
+      chatwoot: {
+        baseUrl: env.CHATWOOT_BASE_URL?.replace(/\/$/, ""),
+        publicUrl: (env.CHATWOOT_PUBLIC_URL ?? env.CHATWOOT_BASE_URL)?.replace(/\/$/, ""),
+      },
       costs: {
         modelEurPer1kTokens: env.COST_MODEL_EUR_PER_1K_TOKENS,
         whatsappEurPerConversation: env.COST_WHATSAPP_EUR_PER_CONVERSATION,

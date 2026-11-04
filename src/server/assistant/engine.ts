@@ -25,7 +25,7 @@ export type InboundMessage = {
   studioId: string;
   conversationId: string;
   text: string;
-  provider: "simulator" | "whatsapp";
+  provider: "simulator" | "whatsapp" | "chatwoot";
   externalId: string;
 };
 

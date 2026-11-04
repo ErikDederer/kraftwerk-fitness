@@ -65,7 +65,8 @@ die Assistenz beantwortet Fragen aus dem hinterlegten Wissen, bucht Probetrainin
 
 ```
 1  Kundin schreibt per WhatsApp ─► Meta ─► Chatwoot (Inbox des Studios, Status „pending“, Agent Bot aktiv)
-2  Chatwoot ─► POST /api/channels/chatwoot/<webhook-token>   (event=message_created, message_type=incoming)
+2  Chatwoot ─► POST https://app.<domain>/api/channels/chatwoot/<webhook-token>   (event=message_created, incoming)
+   (öffentliche URL über Caddy – Chatwoots SSRF-Schutz bleibt aktiv)
 3  App: Token → Studio; optional HMAC-Prüfung (X-Chatwoot-Signature über "<timestamp>.<body>")
 4  App: Kontakt + Gespräch per chatwoot_*_id finden oder anlegen (Upsert, studio-gebunden)
 5  App: channel_record_customer_message – Deduplizierung über (provider, external_id = Chatwoot-Message-ID)
@@ -87,7 +88,10 @@ Rückkanal aus Chatwoot (Team arbeitet ausschließlich in Chatwoot):
 | `message_created`, outgoing, Absender = unser Bot | ignoriert (Echo) |
 | `conversation_status_changed` → `resolved` | Gespräch → `closed`, geplante Erinnerungen storniert |
 | `conversation_status_changed` → `pending` | zurück an die Assistenz (`ai_active`) |
-| `conversation_status_changed` → `open` durch Mitarbeitende | Übernahme (`team_active`) |
+| `conversation_status_changed` → `open` (nicht durch unsere Übergabe) | Übernahme (`team_active`) |
+
+Umgesetzt in `src/server/chatwoot/` (Einordnung, Signatur, Client, Outbox, Webhook) und Migration
+`20261104110000_chatwoot_channels.sql`; lokal Ende-zu-Ende gegen Chatwoot 4.19.1 geprüft (`scripts/chatwoot-smoke.ts`).
 
 **Antworten an Kund·innen werden nie aus Budgetgründen gestoppt.** Budgetgrenzen betreffen nur
 Marketing (Kampagnen/Reaktivierung). Das technische Tageslimit für Modellaufrufe führt zur
