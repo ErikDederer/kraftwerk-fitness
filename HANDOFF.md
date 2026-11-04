@@ -6,7 +6,7 @@ führt in Production zu einer klaren Fehlerseite bzw. einem deaktivierten Bereic
 
 Format je Eintrag: **Was** · **Wo** · **Env-Variablen danach** · **Abhängige Aufgabe**
 
-> Wird laufend gepflegt. Die geordnete Go-Live-Reihenfolge steht am Ende (wird mit Aufgabe 16 finalisiert).
+> Stand: Produktplan 9–16 umgesetzt. Die geordnete Go-Live-Reihenfolge steht am Ende.
 
 ## Zugänge & Accounts
 
@@ -113,5 +113,43 @@ Format je Eintrag: **Was** · **Wo** · **Env-Variablen danach** · **Abhängige
 ### T4 Kostenannahmen pflegen
 - `COST_WHATSAPP_TEMPLATE_EUR` (Standard 0,11 €, Meta-Preis DE Marketing, Näherung) und `COST_MODEL_EUR_PER_1K_TOKENS` an aktuelle Preise anpassen – sie bestimmen den Budgetverbrauch.
 
+### T5 Offene Funktionslücken (kein Blocker für den Pilot)
+- Team-Antworten aus der App (Testchat) werden bei Chatwoot-Gesprächen über die Outbox zugestellt; das Team arbeitet aber vorgesehen in der Inbox.
+- Chatwoot-Dashboard-App (Verwaltung in der Inbox eingebettet) ist optional und nicht umgesetzt; CSP erlaubt derzeit kein Einbetten (`frame-ancestors 'none'`).
+- Magicline-Adapter ist ein Stub (H6). Besuche (Check-ins) liefert nur Magicline; der eigene Kalender kennt keine Besuche → Reaktivierung nutzt „Letzter Besuch“ aus dem Import.
+- Mitgliedschaftslink zeigt auf eine Demo-Anmeldeseite; echte Anmeldung hängt von der Studiosoftware ab.
+
 ## Go-Live-Reihenfolge
-_(wird mit Aufgabe 16 finalisiert)_
+
+Abhaken von oben nach unten. Was die App betrifft, ist umgesetzt und getestet; offen sind nur die Punkte, die Zugänge,
+Verträge oder Entscheidungen brauchen. Details je Punkt oben (H = Zugang, R = Recht, T = Technik).
+
+### Phase 1 – Grundlagen (Woche 1)
+1. [ ] **T0** Repository aus dem iCloud-Ordner verschieben (z. B. `~/dev/tresen-ai`).
+2. [ ] **R2** Markenrecherche „Tresen AI“ beauftragen; Domain **H2** registrieren.
+3. [ ] **R1/R3/H10** Anwalt: AVV-Vorlage, Datenschutzerklärung, AGB, Impressum, Einwilligungs- und Abmeldetexte, Marketing-Rechtsgrundlage (**R4**).
+4. [ ] **H3** Supabase Pro (Frankfurt) anlegen, `supabase link` + `supabase db push`, Auth (Sign-up, E-Mail-Bestätigung, SMTP, Redirect `/onboarding`).
+
+### Phase 2 – Infrastruktur (Woche 1–2)
+5. [ ] **H1** Hetzner-Server (DE), Firewall 22/80/443, Docker.
+6. [ ] DNS `app.` und `inbox.` → Server; `deploy/.env`, `app.env`, `chatwoot.env` aus den Vorlagen befüllen (`openssl rand …`), `APP_ENCRYPTION_KEY` und `CRON_SECRET` im Passwort-Manager sichern.
+7. [ ] `docker compose config --quiet && docker compose up -d --build`; `/api/health` = ok.
+8. [ ] **H8** Chatwoot: Super-Admin, `branding.rb`, Platform-App → `CHATWOOT_PLATFORM_TOKEN`; App neu starten.
+9. [ ] **H9** Offsite-Backup einrichten und eine Wiederherstellung testen.
+10. [ ] Uptime-Monitoring auf `/api/health` (docs/PILOT.md A).
+
+### Phase 3 – Kanäle & KI (Woche 2–3, Meta-Prüfungen können dauern)
+11. [ ] **H4** Meta-Business-Verifizierung, Meta-App, Tech-Provider/Embedded Signup; Werte in Chatwoot (`WHATSAPP_*`, `FB_*`, `IG_*`) und `META_*` in der App.
+12. [ ] **H5** Anthropic: DPA prüfen, API-Key, `ASSISTANT_PROVIDER=anthropic`, `ANTHROPIC_MODEL=claude-haiku-5-5`, `ANTHROPIC_PROCESSING_TERMS_CONFIRMED=true`; **T4** Kostenwerte setzen.
+13. [ ] Eigenes Test-Studio registrieren, WhatsApp-Testnummer verbinden, Abnahmetests docs/PILOT.md C 1–7 mit eigener Nummer.
+
+### Phase 4 – Abrechnung (parallel zu Phase 3)
+14. [ ] **H7** Stripe: Sandbox → Produkte/Preise/Coupon/Portal/Webhook, `plans.stripe_price_id` setzen, Ende-zu-Ende testen; Steuern mit Steuerberatung klären, dann Live-Schlüssel (rk_…).
+15. [ ] Entscheidung Verbrauchsabrechnung (Metronome oder manuell) für die Budgetregel „nach Verbrauch“.
+
+### Phase 5 – Pilot (ab Woche 3–4)
+16. [ ] Pilotstudios gewinnen; AVV unterschreiben; Einrichtung nach docs/PILOT.md B.
+17. [ ] Optional Kampagnen: Vorlage bei Meta freigeben lassen, **T1** Testversand an eigene Nummer, erst dann echte Kampagnen.
+18. [ ] **H6** Magicline-API beantragen, sobald ein Pilotstudio Magicline nutzt.
+19. [ ] Wöchentliche Pilot-Routine (docs/PILOT.md D); **T2/T3** nach Bedarf umsetzen.
+20. [ ] Pilotende: Erfolgskriterien (docs/PILOT.md E) → Entscheidung über öffentlichen Start (Landingpage-Indexierung, Preise).

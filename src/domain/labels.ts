@@ -1,5 +1,14 @@
 export type ConversationStatus = "ai_active" | "team_required" | "team_active" | "closed";
-export type ContactSource = "website" | "instagram_form" | "import" | "whatsapp_link";
+export type ContactSource =
+  | "website"
+  | "instagram_form"
+  | "import"
+  | "whatsapp_link"
+  | "whatsapp"
+  | "instagram"
+  | "facebook"
+  | "web_widget"
+  | "other";
 export type MembershipStatus = "not_sent" | "sent" | "completed" | "unknown";
 
 export const STATUS_LABELS: Record<ConversationStatus, string> = {
@@ -21,6 +30,11 @@ export const SOURCE_LABELS: Record<ContactSource, string> = {
   instagram_form: "Instagram-Formular",
   import: "Bestandskundenimport",
   whatsapp_link: "WhatsApp-Link",
+  whatsapp: "WhatsApp",
+  instagram: "Instagram",
+  facebook: "Messenger",
+  web_widget: "Website-Chat",
+  other: "Sonstiger Kanal",
 };
 
 export const LIFECYCLE_LABELS = { lead: "Interessent", member: "Mitglied" } as const;

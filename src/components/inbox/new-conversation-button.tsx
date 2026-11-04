@@ -9,6 +9,9 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { SOURCE_LABELS, type ContactSource } from "@/domain/labels";
 import { createSimulatedConversation } from "@/server/actions/inbox";
 
+/** Quellen für fiktive Testkontakte (Kanal-Quellen entstehen nur über echte Kanäle) */
+const TEST_SOURCES: ContactSource[] = ["website", "instagram_form", "import", "whatsapp_link"];
+
 export function NewConversationButton() {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -21,7 +24,7 @@ export function NewConversationButton() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuLabel>Fiktiven Kontakt anlegen – Quelle:</DropdownMenuLabel>
-        {(Object.keys(SOURCE_LABELS) as ContactSource[]).map((s) => (
+        {TEST_SOURCES.map((s) => (
           <DropdownMenuItem
             key={s}
             onSelect={() =>

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Bot, ShieldCheck } from "lucide-react";
 import { KnowledgeEditor } from "@/components/knowledge/knowledge-editor";
 import { ProfileForm } from "@/components/knowledge/profile-form";
+import { ScheduleEditor } from "@/components/knowledge/schedule-editor";
 import { SettingsForm } from "@/components/knowledge/settings-form";
 import { PageHeader } from "@/components/page-header";
 import { requireStaffPage } from "@/server/auth/context";
@@ -11,9 +12,11 @@ export const metadata: Metadata = { title: "Wissen & Regeln" };
 export default async function WissenPage() {
   const ctx = await requireStaffPage();
   const canEdit = ctx.role === "owner" || ctx.role === "admin";
-  const [{ data: items }, { data: studio }] = await Promise.all([
+  const [{ data: items }, { data: studio }, { data: trainers }, { data: slots }] = await Promise.all([
     ctx.db.from("knowledge_items").select("key, title, content, updated_at").eq("studio_id", ctx.studioId).order("sort"),
     ctx.db.from("studios").select("name, assistant_name, address_form, crm_provider, assistant_enabled, followup_enabled, booking_lead_minutes").eq("id", ctx.studioId).single(),
+    ctx.db.from("trainers").select("id, name, active").eq("studio_id", ctx.studioId).order("name"),
+    ctx.db.from("trainer_availability").select("id, trainer_id, weekday, start_time, end_time").eq("studio_id", ctx.studioId).order("weekday").order("start_time"),
   ]);
   const a = ctx.config.assistant;
   const modelLabel =
@@ -44,6 +47,18 @@ export default async function WissenPage() {
               canEdit={canEdit}
             />
           )}
+          <h2 className="text-sm font-semibold">Trainer·innen & buchbare Zeiten</h2>
+          <ScheduleEditor
+            canEdit={canEdit}
+            trainers={(trainers ?? []).map((t) => ({
+              id: t.id,
+              name: t.name,
+              active: t.active,
+              slots: (slots ?? [])
+                .filter((s) => s.trainer_id === t.id)
+                .map((s) => ({ id: s.id, weekday: s.weekday, start: s.start_time.slice(0, 5), end: s.end_time.slice(0, 5) })),
+            }))}
+          />
           <h2 className="text-sm font-semibold">Schalter</h2>
           {studio && (
             <SettingsForm
