@@ -1,0 +1,127 @@
+"use server";
+
+import { cookies, headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { ACTIVE_STUDIO_COOKIE, AuthorizationError, getSessionUser, requireStaff } from "@/server/auth/context";
+import { BillingError, createCheckoutSession, createPortalSession } from "@/server/billing/stripe";
+import { provisionChatwoot, type ProvisionResult } from "@/server/chatwoot/platform";
+import { getConfig } from "@/server/config";
+import { createStudioForUser } from "@/server/onboarding/studio";
+import { rateLimit } from "@/server/rate-limit";
+import { createServiceClient, createUserClient } from "@/server/supabase/clients";
+import type { ActionResult } from "./inbox";
+
+export type RegisterState = { error?: string; confirmEmail?: boolean };
+
+const registerSchema = z.object({
+  email: z.email({ error: "Bitte eine gültige E-Mail angeben." }).max(200),
+  password: z.string().min(12, { error: "Das Passwort braucht mindestens 12 Zeichen." }).max(200),
+  terms: z.literal("on", { error: "Bitte AGB und Datenschutzhinweise akzeptieren." }),
+  // Honeypot gegen einfache Bots (muss leer bleiben)
+  website: z.string().max(0).optional(),
+});
+
+/** Registrierung (E-Mail + Passwort). Mit E-Mail-Bestätigung geht es nach dem Klick auf den Link weiter. */
+export async function registerAccount(_prev: RegisterState, formData: FormData): Promise<RegisterState> {
+  const config = getConfig();
+  if (!config.signupEnabled) return { error: "Die Registrierung ist derzeit geschlossen." };
+  const parsed = registerSchema.safeParse({
+    email: formData.get("email"),
+    password: formData.get("password"),
+    terms: formData.get("terms"),
+    website: formData.get("website") ?? "",
+  });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Bitte Eingaben prüfen." };
+  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
+  if (!rateLimit(`signup:ip:${ip}`, 5, 60 * 60_000).ok) return { error: "Zu viele Registrierungen. Bitte später erneut versuchen." };
+
+  const db = await createUserClient();
+  const { data, error } = await db.auth.signUp({
+    email: parsed.data.email.toLowerCase(),
+    password: parsed.data.password,
+    options: { emailRedirectTo: `${config.baseUrl}/onboarding` },
+  });
+  // Neutrale Meldung – verrät nicht, ob die E-Mail schon registriert ist
+  if (error) return { error: "Registrierung nicht möglich. Bitte Angaben prüfen oder anmelden." };
+  if (!data.session) return { confirmEmail: true };
+  redirect("/onboarding");
+}
+
+const studioSchema = z.object({
+  studioName: z.string().trim().min(2, { error: "Bitte den Namen des Studios angeben." }).max(120),
+  displayName: z.string().trim().min(2, { error: "Bitte Ihren Namen angeben." }).max(80),
+  planCode: z.string().regex(/^[a-z0-9_]{2,30}$/),
+});
+
+export type StudioState = { error?: string };
+
+/** Schritt 1: Studio anlegen (Inhaber·in = angemeldete Person). */
+export async function createStudio(_prev: StudioState, formData: FormData): Promise<StudioState> {
+  const user = await getSessionUser();
+  if (!user) redirect("/login");
+  const parsed = studioSchema.safeParse({
+    studioName: formData.get("studioName"),
+    displayName: formData.get("displayName"),
+    planCode: formData.get("planCode"),
+  });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Bitte Eingaben prüfen." };
+  if (!rateLimit(`create-studio:${user.id}`, 5, 60 * 60_000).ok) return { error: "Zu viele Versuche. Bitte später erneut." };
+  const r = await createStudioForUser(createServiceClient(), { userId: user.id, ...parsed.data });
+  if (!r.ok) return { error: r.error };
+  (await cookies()).set(ACTIVE_STUDIO_COOKIE, r.studioId, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 180,
+  });
+  redirect("/onboarding?schritt=kanaele");
+}
+
+/** Schritt 2: Team-Inbox automatisch einrichten (Platform API; Demo: simuliert). */
+export async function setupInbox(): Promise<ActionResult<ProvisionResult>> {
+  try {
+    const ctx = await requireStaff(["owner"]);
+    if (!rateLimit(`provision:${ctx.userId}`, 3, 60 * 60_000).ok) return { ok: false, error: "Bitte später erneut versuchen." };
+    const user = await getSessionUser();
+    const r = await provisionChatwoot(createServiceClient(), ctx.config, { id: ctx.studioId, name: ctx.studioName }, { email: user?.email ?? "", name: ctx.displayName });
+    if (!r.ok) return { ok: false, error: r.error };
+    revalidatePath("/onboarding");
+    revalidatePath("/kanaele");
+    return { ok: true, data: r };
+  } catch (e) {
+    return { ok: false, error: e instanceof AuthorizationError ? e.message : "Einrichtung fehlgeschlagen." };
+  }
+}
+
+/** Schritt 5: Abo über Stripe Checkout abschließen. */
+export async function startCheckout(): Promise<ActionResult<{ url: string }>> {
+  try {
+    const ctx = await requireStaff(["owner"]);
+    const user = await getSessionUser();
+    const url = await createCheckoutSession(createServiceClient(), ctx.config, ctx.studioId, user?.email ?? null);
+    return { ok: true, data: { url } };
+  } catch (e) {
+    if (e instanceof AuthorizationError || e instanceof BillingError) return { ok: false, error: e.message };
+    return { ok: false, error: "Zahlung konnte nicht gestartet werden." };
+  }
+}
+
+export async function openBillingPortal(): Promise<ActionResult<{ url: string }>> {
+  try {
+    const ctx = await requireStaff(["owner"]);
+    return { ok: true, data: { url: await createPortalSession(createServiceClient(), ctx.config, ctx.studioId) } };
+  } catch (e) {
+    if (e instanceof AuthorizationError || e instanceof BillingError) return { ok: false, error: e.message };
+    return { ok: false, error: "Kundenportal nicht verfügbar." };
+  }
+}
+
+/** Einrichtung als abgeschlossen markieren. */
+export async function completeOnboarding(): Promise<void> {
+  const ctx = await requireStaff(["owner", "admin"]);
+  await ctx.db.from("studios").update({ onboarding_completed_at: new Date().toISOString() }).eq("id", ctx.studioId);
+  redirect("/");
+}

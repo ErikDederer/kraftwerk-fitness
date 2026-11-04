@@ -1,0 +1,50 @@
+"use client";
+
+import { useActionState } from "react";
+import { LoaderCircle, MailCheck } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { registerAccount, type RegisterState } from "@/server/actions/onboarding";
+
+export function RegisterForm() {
+  const [state, action, pending] = useActionState<RegisterState, FormData>(registerAccount, {});
+  if (state.confirmEmail) {
+    return (
+      <Alert role="status">
+        <MailCheck aria-hidden />
+        <AlertDescription>Fast geschafft! Bitte bestätigen Sie Ihre E-Mail-Adresse über den Link, den wir Ihnen gesendet haben.</AlertDescription>
+      </Alert>
+    );
+  }
+  return (
+    <form action={action} className="space-y-4" noValidate>
+      <div className="space-y-1.5">
+        <Label htmlFor="email">E-Mail</Label>
+        <Input id="email" name="email" type="email" autoComplete="email" required />
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="password">Passwort (mind. 12 Zeichen)</Label>
+        <Input id="password" name="password" type="password" autoComplete="new-password" minLength={12} required />
+      </div>
+      <div aria-hidden className="hidden">
+        <label htmlFor="website">Website</label>
+        <input id="website" name="website" tabIndex={-1} autoComplete="off" />
+      </div>
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" name="terms" className="mt-1" required />
+        <span>Ich akzeptiere die AGB und habe die Datenschutzhinweise gelesen. Auftragsverarbeitung (AVV) wird bei Vertragsschluss vereinbart.</span>
+      </label>
+      {state.error && (
+        <Alert variant="destructive" aria-live="assertive">
+          <AlertDescription>{state.error}</AlertDescription>
+        </Alert>
+      )}
+      <Button type="submit" className="h-10 w-full" disabled={pending}>
+        {pending && <LoaderCircle className="animate-spin" aria-hidden />}
+        Konto anlegen
+      </Button>
+    </form>
+  );
+}

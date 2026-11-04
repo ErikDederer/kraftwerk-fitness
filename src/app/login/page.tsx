@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Brand } from "@/components/app-shell/brand";
 import { DemoBanner } from "@/components/app-shell/demo-banner";
 import { ConfigError } from "@/components/config-error";
@@ -34,6 +35,12 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           <div className="mt-6">
             <LoginForm defaultEmail={isDemo ? DEMO_OWNER_EMAIL : undefined} />
           </div>
+          <p className="mt-4 text-sm text-muted-foreground">
+            Neues Studio?{" "}
+            <Link href="/registrieren" className="underline">
+              Jetzt registrieren
+            </Link>
+          </p>
           {isDemo && (
             <p className="mt-4 text-xs text-muted-foreground">
               Demo-Zugänge (fiktiv) werden beim Seed angelegt – Passwort siehe README bzw.

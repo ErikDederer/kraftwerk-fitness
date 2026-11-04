@@ -93,8 +93,12 @@ export async function updateContactNotes(input: { contactId: string; notes: stri
 
 // ── Simulator ────────────────────────────────────────────────────────────
 
+/**
+ * Simulator/Testchat: in Demo und Entwicklung für alle, in Produktion für Inhaber·in/Admin.
+ * Simuliert wird nur in rein lokalen Gesprächen (ohne Chatwoot) – es verlässt keine Nachricht das System.
+ */
 function simulatorAllowed(ctx: StaffContext) {
-  return ctx.config.isDemo || process.env.NODE_ENV !== "production";
+  return ctx.config.isDemo || process.env.NODE_ENV !== "production" || ctx.role === "owner" || ctx.role === "admin";
 }
 
 const simSchema = z.object({ conversationId: uuid, text: z.string().trim().min(1).max(1000) });
@@ -113,11 +117,12 @@ export async function simulateCustomerMessage(input: { conversationId: string; t
     // Zugehörigkeit über RLS prüfen, bevor der Service-Client verwendet wird
     const { data: conv } = await ctx.db
       .from("conversations")
-      .select("id")
+      .select("id, chatwoot_conversation_id")
       .eq("studio_id", ctx.studioId)
       .eq("id", parsed.data.conversationId)
       .maybeSingle();
     if (!conv) return { ok: false, error: "Gespräch nicht gefunden." };
+    if (conv.chatwoot_conversation_id) return { ok: false, error: "Echte Kanal-Gespräche können nicht simuliert werden." };
 
     const outcome = await handleCustomerMessage(
       { db: createServiceClient(), config: ctx.config },

@@ -26,12 +26,14 @@ Format je Eintrag: **Was** · **Wo** · **Env-Variablen danach** · **Abhängige
 - **Was:** Projekt in Region Frankfurt (eu-central-1) anlegen, Pro-Plan, Migrationen mit `supabase db push` einspielen, Auth-E-Mail-Versand (SMTP) konfigurieren, Site-URL `https://app.tresen.ai`.
 - **Wo:** supabase.com/dashboard
 - **Env:** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`
+- **Auth für Self-Service:** Authentication → Sign-ups erlauben, **E-Mail-Bestätigung an**, Redirect-URL `https://app.tresen.ai/onboarding` erlauben, eigenes SMTP; optional CAPTCHA (hCaptcha/Turnstile) gegen Bot-Registrierungen.
 - **Abhängig:** alle (Echtbetrieb)
 
 ### H4 Meta Business / WhatsApp Cloud API / Instagram / Messenger
 - **Was:** Meta-Business-Verifizierung, Meta-App (Typ Business) mit WhatsApp, Instagram, Messenger; Tech-Provider-Status für Embedded Signup beantragen; Konfigurations-ID für Embedded Signup anlegen.
 - **Wo:** business.facebook.com, developers.facebook.com
 - **Env:** in Chatwoot (Super-Admin → Einstellungen): `WHATSAPP_APP_ID`, `WHATSAPP_CONFIGURATION_ID`, `WHATSAPP_APP_SECRET`, `FB_APP_ID`, `FB_APP_SECRET`, `FB_VERIFY_TOKEN`, `IG_VERIFY_TOKEN`; in der App: `META_APP_ID`, `META_EMBEDDED_SIGNUP_CONFIG_ID`
+- **Embedded Signup:** Läuft in Chatwoot CE („Kanal hinzufügen → WhatsApp“), sobald `WHATSAPP_APP_ID`/`WHATSAPP_CONFIGURATION_ID` in Chatwoot gesetzt sind. In der App `META_APP_ID` und `META_EMBEDDED_SIGNUP_CONFIG_ID` setzen, damit der Assistent den Weg anzeigt.
 - **Abhängig:** 11 (echte Kanäle), 13 (Vorlagen freigeben lassen), 14 (Embedded Signup)
 
 ### H5 Anthropic (Claude Haiku)
@@ -49,14 +51,19 @@ Format je Eintrag: **Was** · **Wo** · **Env-Variablen danach** · **Abhängige
 - **Abhängig:** 12 (Adapter ersetzt Stub)
 
 ### H7 Stripe
-- **Was:** Account (DE), Produkte/Preise für Start (249 €) und Pro (449 €) anlegen, Kundenportal aktivieren, Webhook-Endpunkt `https://app.tresen.ai/api/stripe/webhook` (Events: `checkout.session.completed`, `customer.subscription.*`, `invoice.*`).
-- **Wo:** dashboard.stripe.com
-- **Env:** `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, Preis-IDs in Tabelle `plans.stripe_price_id`
+- **Was:** Stripe-Konto (DE). Zum Entwickeln eine eigene **Sandbox** (nicht den geteilten Testmodus) anlegen. Je Tarif ein **eigenes Produkt** (Start, Pro) mit Monatspreis (249 € / 449 €). Coupon „Kette −20 %“ (prozentual, dauerhaft). Kundenportal aktivieren (Kündigen, Zahlungsart, Rechnungen). Webhook-Endpunkt `https://app.tresen.ai/api/stripe/webhook` mit genau diesen Ereignissen: `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`, `charge.dispute.created`, `charge.refunded`, `radar.early_fraud_warning.created`.
+- **Schlüssel:** Eingeschränkten Schlüssel (`rk_…`) statt Secret Key verwenden (Rechte: Checkout Sessions, Customers, Subscriptions, Billing Portal, Charges lesen).
+- **Preise eintragen:** `update plans set stripe_price_id = 'price_…' where code = 'start';` (bzw. `pro`).
+- **Steuern:** Stripe Tax erst aktivieren (`STRIPE_AUTOMATIC_TAX=true`), wenn eine Steuerregistrierung (DE, ggf. OSS) in Stripe hinterlegt ist – sonst wird keine Steuer berechnet. Mit Steuerberatung klären.
+- **Abrechnung nach Verbrauch (Budget überschritten, Regel „nach Verbrauch“):** wird in der App angezeigt, aber noch nicht automatisch berechnet. Empfehlung von Stripe für neue Verbrauchsabrechnung: Metronome zusätzlich zum bestehenden Abo („Metronome with Stripe Subscriptions“). Bis dahin manuell per Rechnungsposition.
+- **Env:** `STRIPE_SECRET_KEY` (rk_…), `STRIPE_WEBHOOK_SECRET` (whsec_…), `STRIPE_CHAIN_COUPON_ID`, optional `STRIPE_AUTOMATIC_TAX=true`
 - **Abhängig:** 14
+- **Go-Live:** Stripe Go-Live-Checkliste durchgehen (https://docs.stripe.com/get-started/checklist/go-live)
 
 ### H8 Chatwoot-Instanz (nach H1/H2)
 - **Was:** Super-Admin anlegen, Platform-App erzeugen (Token für die Kontoanlage), Installationsname/Logo setzen, Registrierung deaktivieren.
 - **Wo:** `https://inbox.tresen.ai/super_admin`
+- **Platform-App:** Super-Admin → Platform Apps → „Tresen“ anlegen; Token als `CHATWOOT_PLATFORM_TOKEN`. Die automatische Einrichtung (Account, Inhaber·in als Admin, Agent Bot) ist lokal gegen Chatwoot 4.19.1 geprüft. Agent Bots aus der Platform-API haben kein Webhook-Secret → Zuordnung über das 256-Bit-URL-Token.
 - **Env:** `CHATWOOT_PLATFORM_TOKEN` (für die automatische Kontoanlage, Aufgabe 14), `APP_ENCRYPTION_KEY` (32 Byte, base64, `openssl rand -base64 32`, sicher aufbewahren); `CHATWOOT_BASE_URL`/`CHATWOOT_PUBLIC_URL` setzt docker-compose
 - **Pro Studio (bis Aufgabe 14 automatisiert):** Account, Kanal, Team „Empfang“, Agent Bot anlegen und in der App unter „Kanäle“ verbinden – Schritt-für-Schritt in deploy/README.md
 - **Nicht setzen:** `SAFE_FETCH_ALLOW_PRIVATE_NETWORK` (nur lokal)
@@ -67,6 +74,9 @@ Format je Eintrag: **Was** · **Wo** · **Env-Variablen danach** · **Abhängige
 - **Wo:** console.hetzner.cloud → Storage Box
 - **Env:** keine in der App; Zugangsdaten nur auf dem Server (`/root/.restic-env`, `chmod 600`)
 - **Abhängig:** 10 (Betrieb), 16 (Go-Live)
+
+### H10 AGB, Datenschutzerklärung, Impressum, AVV
+- Registrierung verlangt Zustimmung zu AGB/Datenschutzhinweisen; die Texte (Seiten `/agb`, `/datenschutzerklaerung`, `/impressum`) müssen juristisch erstellt werden – siehe R1/R3. Branding-Skript verlinkt bereits auf diese Pfade.
 
 ## Rechtliches
 
@@ -85,6 +95,9 @@ Format je Eintrag: **Was** · **Wo** · **Env-Variablen danach** · **Abhängige
 - Rechtsgrundlage für Reaktivierung (UWG § 7, DSGVO Art. 6 Abs. 1 a) mit Anwalt bestätigen; Quartalsgrenze (1 Nachricht/Person/Quartal) ist technisch erzwungen.
 
 ## Offene technische Punkte
+
+### T0 Repository nicht im iCloud-synchronisierten „Dokumente“-Ordner
+- In `~/Documents/easyfitness` entstehen wiederholt Konfliktkopien (`datei 2.ts`, auch in `.next/`), die Typprüfung und Build stören. Empfehlung: Repo nach z. B. `~/dev/tresen-ai` verschieben oder „Schreibtisch & Dokumente“ in iCloud deaktivieren. `.gitignore` schließt solche Kopien aus; bereits entstandene Kopien wurden nicht gelöscht, sondern außerhalb des Repos abgelegt.
 
 ### T1 Kampagnenversand über Chatwoot gegen echtes WhatsApp prüfen (Aufgabe 13)
 - **Was:** `src/server/campaigns/sender.ts` (`createChatwootSender`) legt Kontakt + Gespräch mit `template_params` an. Lokal nur gegen den Demo-Sender getestet; das Format der Vorlagenparameter muss mit einer freigegebenen Meta-Vorlage und einer echten WhatsApp-Inbox verifiziert werden.

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   anonDb,
@@ -73,10 +74,22 @@ describe("Anonymer Zugriff", () => {
     expect(data ?? []).toHaveLength(0);
   });
 
-  it("kann sich nicht selbst registrieren (Konten nur durch Studio-Verwaltung)", async () => {
-    const { data, error } = await anonDb().auth.signUp({ email: "neu@test.invalid", password: "irgendwas-langes-123" });
-    expect(error).not.toBeNull();
-    expect(data.user).toBeNull();
+  it("Selbstregistrierung gibt keinen Zugriff auf Studios (erst eigenes Studio anlegen)", async () => {
+    const db = anonDb();
+    const email = `neu-${randomUUID().slice(0, 8)}@test.invalid`;
+    const { data, error } = await db.auth.signUp({ email, password: "irgendwas-langes-123" });
+    expect(error).toBeNull();
+    try {
+      for (const t of ["studios", "staff_memberships", "contacts", "conversations", "messages", "studio_subscriptions"] as const) {
+        const { data: rows } = await db.from(t).select("*").limit(5);
+        expect(rows ?? [], t).toHaveLength(0);
+      }
+      // Kein Studio direkt anlegbar und keine Selbst-Zuordnung als Inhaber·in
+      expect((await db.from("studios").insert({ name: "Hack" })).error).not.toBeNull();
+      expect((await db.from("staff_memberships").insert({ studio_id: a.studioId, user_id: data.user!.id, role: "owner", display_name: "x" })).error).not.toBeNull();
+    } finally {
+      if (data.user) await serviceDb().auth.admin.deleteUser(data.user.id);
+    }
   });
 
   it("kann keine Kontakte anlegen", async () => {

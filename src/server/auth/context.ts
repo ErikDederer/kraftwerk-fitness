@@ -68,10 +68,22 @@ export const getStaffContext = cache(async (): Promise<StaffContext | null> => {
   };
 });
 
-/** Für Seiten: leitet ohne gültige Sitzung/Mitgliedschaft zum Login. */
+/** Verifizierte Sitzung (ohne Studio-Bezug) – für Registrierung/Onboarding. */
+export const getSessionUser = cache(async (): Promise<{ id: string; email: string | null; db: Db; config: AppConfig } | null> => {
+  const config = getConfig();
+  const db = await createUserClient();
+  const { data, error } = await db.auth.getUser();
+  if (error || !data.user) return null;
+  return { id: data.user.id, email: data.user.email ?? null, db, config };
+});
+
+/** Für Seiten: ohne Sitzung → Login; angemeldet, aber ohne Studio → Einrichtung. */
 export async function requireStaffPage(): Promise<StaffContext> {
   const ctx = await getStaffContext();
-  if (!ctx) redirect("/login?grund=zugang");
+  if (!ctx) {
+    if (await getSessionUser()) redirect("/onboarding");
+    redirect("/login?grund=zugang");
+  }
   return ctx;
 }
 
