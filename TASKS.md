@@ -1,8 +1,27 @@
-# Aufgaben
+# Aufgaben – Tresen AI
 
-Prozess: Jede Aufgabe = eigener Branch von aktuellem `dev`, PR nach `dev`, CI grün, Merge. `main` bleibt auf dem Initial Commit.
+Prozess: Jede Aufgabe = eigener Branch vom aktuellen `dev`, PR nach `dev`, CI grün, Squash-Merge.
+`main` bleibt unverändert. Diese Datei ist die einzige Wahrheit über den Fortschritt.
+Was menschliches Handeln braucht, steht in [HANDOFF.md](HANDOFF.md); die Zielarchitektur in
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-Status: ⏳ offen · 🚧 in Arbeit · ✅ in `dev` gemergt
+Status: ⏳ offen · 🚧 in Arbeit · ✅ in `dev` gemergt · ⛔ blockiert (siehe HANDOFF.md)
+
+## Produktplan
+
+| # | Branch | Inhalt | Status | PR |
+|---|--------|--------|--------|----|
+| 0 | `docs/product-plan` | Analyse, ARCHITECTURE.md, Produktplan, HANDOFF.md, Aufräumen | 🚧 | |
+| 9 | `feat/rebrand-multitenancy` | Rebranding Tresen AI, Studio-Einstellungen, generische Seed-Daten, Studio-Wechsel | ⏳ | |
+| 10 | `chore/infrastructure` | docker-compose (Chatwoot CE, App, Caddy, Cron, Backup), lokales Setup | ⏳ | |
+| 11 | `feat/chatwoot-channels` | Chatwoot-Webhook → Engine → Antwort, Outbox, Übergabe ans Team, Studio ↔ Account | ⏳ | |
+| 12 | `feat/tool-layer-mcp` | Tool-Layer `src/tools`, MCP-Endpunkt `/api/mcp`, `CrmProvider` (Magicline-Stub, intern), Claude-Adapter | ⏳ | |
+| 13 | `feat/campaigns-budgets` | Tarife, Budgets, Vorlagen, Excel-Import, Reaktivierung, Scheduler | ⏳ | |
+| 14 | `feat/self-service-onboarding` | Registrierung, Studio anlegen, Kanäle verbinden, Wissen, Testchat, Stripe-Abos | ⏳ | |
+| 15 | `feat/dashboard-landing` | Kennzahlen, WhatsApp-Ersparnis, Demo-Modus, Landingpage | ⏳ | |
+| 16 | `test/pilot-readiness` | E2E-Szenarien, Doku, Pilot-Checkliste | ⏳ | |
+
+## Prototyp (abgeschlossen)
 
 | # | Branch | Inhalt | Status | PR |
 |---|--------|--------|--------|----|
@@ -18,50 +37,66 @@ Status: ⏳ offen · 🚧 in Arbeit · ✅ in `dev` gemergt
 ## Definition of Done (alle Aufgaben)
 
 - Lint, TypeScript, Unit-Tests, Production-Build grün (lokal und CI)
-- Relevante Integrationstests (Supabase lokal) grün oder ausdrücklich als nicht ausgeführt vermerkt
-- Keine Secrets, keine echten personenbezogenen Daten im Repo
+- DB-Tests (Supabase lokal) grün; **RLS-Tests für jede neue Tabelle**
+- Keine Secrets, keine echten personenbezogenen Daten; `scripts/check-secrets.sh --staged` vor jedem Commit
 - Autorisierung und RLS für jede neue Datenoperation
-- TASKS.md aktualisiert
+- UI-Texte und Doku auf Deutsch
+- TASKS.md und ggf. HANDOFF.md aktualisiert
 
-## Akzeptanzkriterien je Aufgabe
+## Akzeptanzkriterien
 
-### 1. Fundament
-- `pnpm dev` startet; App-Shell mit Navigation (Übersicht, Nachrichten, Kalender, Mitgliedschaften, Wissen & Regeln)
-- Env-Validierung: fehlende Konfiguration in Production → sichere Fehlerseite, kein stiller Demo-Fallback
-- Demo-Banner „Demo · Keine echten Nachrichten, Verträge oder Zahlungen“ in Demo-Modus
-- CI: lint, typecheck, unit, build
+### 0. Produktplan
+- docs/ARCHITECTURE.md (Zielbild, Datenfluss einer Nachricht, Abgrenzung Chatwoot ↔ App ↔ Supabase)
+- TASKS.md mit Aufgaben 9–16, HANDOFF.md angelegt, doppelte macOS-Dateien entfernt
 
-### 2. Supabase & Auth
-- Migrationen für alle Kernentitäten, RLS auf allen Tabellen, Rollen owner/admin/staff
-- Login für Mitarbeitende; geschützte Routen
-- Tests mit echten Nutzerrollen: anonym sieht nichts, fremdes Studio sieht nichts, keine Selbst-Hochstufung, keine `studio_id`-Änderung
+### 9. Rebranding & Mandantenfähigkeit
+- Produktname „Tresen AI“ in App, Metadaten, Paketname, Doku; keine Erwähnung von Kraftwerk/Easy Fitness mehr im Code
+- Studio-Einstellungen in der DB: Name, Name der Assistenz, Anrede (du/Sie), Absender-Signatur; Engine, Erinnerung, Systemtexte und UI nutzen diese Werte
+- Seed-Daten generisch (fiktives „Demo-Studio“), zweites Demo-Studio zur Sichtbarkeit der Mandantentrennung
+- Mitarbeitende mit mehreren Studios können das aktive Studio wechseln (nur eigene Mitgliedschaften)
+- RLS-Tests für geänderte Spalten/Rechte; bestehende Tests bleiben grün
 
-### 3. Inbox
-- Liste mit Suche/Filter, Verlauf, Kundenkarte; Status KI aktiv / Team erforderlich / Vom Team übernommen / Abgeschlossen
-- Simulator mit Schnellantworten; Übernahme, Rückgabe an KI, Abschluss
-- Laufende KI-Antwort wird nach Übernahme nicht gesendet (Test)
-- Abmeldung: einmalige Bestätigung, Ereignis gespeichert, neue Anfragen werden weiter beantwortet
+### 10. Infrastruktur
+- `deploy/docker-compose.yml`: Chatwoot CE (rails + sidekiq, festes `*-ce`-Tag), Postgres (pgvector), Redis, App (standalone), Caddy (HTTPS), Cron, Backup
+- `deploy/.env.example` ohne Werte, `deploy/Caddyfile`, App-`Dockerfile`, `scripts/backup-chatwoot.sh` (pg_dump, Rotation)
+- Lokales Setup (`deploy/docker-compose.local.yml`, `scripts/dev-up.sh`), Doku `deploy/README.md`
+- Healthcheck-Route `/api/health`; Compose-Datei per `docker compose config` validiert (CI)
 
-### 4. Buchung
-- Wochenkalender mit Trainerfilter, freie Zeiten, Termine; Darstellung Europe/Berlin
-- Buchung nur serverseitig, erneute Verfügbarkeitsprüfung, Überschneidungsschutz in PostgreSQL
-- Gleicher Idempotency-Key → keine zweite Buchung; parallele Buchungen → keine Überschneidung (Tests)
+### 11. Kanäle über Chatwoot
+- Tabelle `chatwoot_links` (Studio ↔ Account/Inboxen/Bot/Team), verschlüsselter Bot-Token, Webhook-Token nur als Hash; RLS-Tests
+- `POST /api/channels/chatwoot/[token]`: Token → Studio, Account-Abgleich, optionale HMAC-Prüfung, Deduplizierung, Antwort sofort, Verarbeitung im Hintergrund
+- Kontakte/Gespräche werden per Chatwoot-ID gespiegelt; Kanal (whatsapp/instagram/facebook/web) gespeichert
+- Outbox: Assistenz-Antworten werden über die Chatwoot-API zugestellt (`delivery_status`), Fehler werden erneut versucht
+- Übergabe: Status „open“, Label, Team-Zuweisung, private Notiz; Team-Antwort in Chatwoot → KI verstummt; „resolved“ → abgeschlossen; „pending“ → zurück an die KI
+- Ohne Chatwoot-Konfiguration: klare Meldung in der Verwaltung, Demo nutzt einen Mock-Client (kein echter Versand)
+- Unit-Tests (Parser, Signatur, Client), DB-/Integrationstests für den Webhook-Fluss
 
-### 5. Mitgliedschaft & Erinnerung
-- Status: nicht gesendet / gesendet / abgeschlossen / unbekannt
-- Demo-Abschlussseite ohne echte Zahlung; Abschluss → Mitglied, Erinnerung storniert
-- Höchstens eine Erinnerung, nur mit Einwilligung, ohne Abmeldung, passender Gesprächsstatus; „24 Stunden simulieren“ nur in Demo und idempotent
-- Unbekannter Status → keine automatische Erinnerung, Prüfung durch Team
+### 12. Tool-Layer, MCP, CRM, Modell
+- `src/tools/`: ein Werkzeugsatz mit strikten Schemas (Chatwoot, CRM, Wissen & Regeln, Einwilligungen, Budget); Engine nutzt ihn direkt
+- `/api/mcp` (Streamable HTTP, zustandslos), Auth per Bearer-Token pro Studio (Hash in `mcp_tokens`, widerrufbar, Verwaltung im Admin); RLS-Tests
+- `CrmProvider` mit Adaptern `internal` (bestehender `SchedulingProvider`) und `magicline` (Stub/Mock); Auswahl pro Studio
+- Modelladapter Anthropic (Claude Haiku, Standard) und OpenAI (Alternative); ohne Freigabe Mock
+- Tests: Schemas, MCP-Protokoll (initialize, tools/list, tools/call, Auth), Adapter
 
-### 6. Assistenz
-- Bearbeitbares Wissen und Schalter; Antworten nutzen aktuellen Stand
-- Übersicht mit Kennzahlen aus App-Daten und getrennt ausgewiesenen (geschätzten) Kosten
-- Strikte Tool-Schemas, serverseitiger Kontext, Limits (Tool-Aufrufe, Kontext, Zeit, Budget)
-- OpenAI-Adapter nur serverseitig, deaktiviert bis Modell bestätigt (`gpt-4o-mini` vs. `gpt-4.1-mini`)
+### 13. Kampagnen & Budgets
+- Tabellen `plans`, `studio_subscriptions`, `message_templates`, `campaigns`, `campaign_recipients`, `marketing_sends`, `budget_alerts`; RLS-Tests
+- Tarife Start/Pro und Ketten-Rabatt als Daten; Budget = inkludierter Betrag; Warnung bei 80 %/100 %; danach je Einstellung Marketing stoppen oder nach Verbrauch abrechnen; Kundenantworten nie gestoppt
+- Excel-/CSV-Import mit Einwilligungsfeld (ohne Einwilligung: kein Marketing)
+- Reaktivierung: nur mit Einwilligung, ohne Abmeldung, max. 1 Nachricht pro Person und Quartal (DB-Constraint), kleine Pakete, nur über freigegebene Vorlage
+- Scheduler `/api/cron/tick` (geschützt per `CRON_SECRET`): Erinnerungen, Kampagnenpakete, Outbox-Wiederholung, Budgetwarnungen
 
-### 7. Datenschutz
-- Export und Anonymisierung pro Kontakt (berechtigte Rolle), konfigurierbare Aufbewahrung
-- docs/PRIVACY.md, docs/SECURITY.md
+### 14. Self-Service-Onboarding
+- Registrierung (E-Mail/Passwort), Studio anlegen, Inhaber·in-Rolle, Tarifwahl
+- Kanäle verbinden: Chatwoot-Account per Platform-API anlegen (Mock ohne Zugang), Meta Embedded Signup vorbereitet (Konfiguration, deaktiviert bis App-ID vorliegt)
+- Wissen ausfüllen (geführte Schritte), Testchat
+- Stripe: Checkout-Session, Kundenportal, Webhook (Signaturprüfung) aktualisiert `studio_subscriptions`; ohne Schlüssel deaktiviert mit klarer Meldung
 
-### 8. Demo-Bereitschaft
-- Playwright-Szenarien A–E grün, DEMO.md (5–7 Minuten)
+### 15. Dashboard & Präsentation
+- Kennzahlen: Gespräche, Anteil von der KI gelöst, Übergaben, Buchungen, Antwortzeit, Kampagnen, Budgetverbrauch
+- WhatsApp-Ersparnis: eingesparte Arbeitszeit und Kosten (Annahmen sichtbar und einstellbar)
+- Demo-Modus für Präsentationen; öffentliche Landingpage (Tarife aus der DB)
+
+### 16. Pilot-Bereitschaft
+- E2E-Szenarien für den gesamten Fluss (Chatwoot-Webhook gegen Mock-Server, Übergabe, Kampagne, Onboarding)
+- Doku: README, DEMO.md, ARCHITECTURE.md auf Endstand; `docs/PILOT.md` Checkliste
+- HANDOFF.md als geordnete Go-Live-Checkliste
