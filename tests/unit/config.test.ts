@@ -19,6 +19,14 @@ describe("parseConfig", () => {
     }
   });
 
+  it("WhatsApp-Preise: Standardwerte und Überschreiben per META_PRICE_*", () => {
+    const d = parseConfig(base, "development");
+    expect(d.ok && d.config.costs.whatsapp).toEqual({ marketingEur: 0.1131, utilityEur: 0.0456, serviceEur: 0.0456, freeServicePerMonth: 1000 });
+    const o = parseConfig({ ...base, META_PRICE_MARKETING_EUR: "0.12", META_FREE_SERVICE_CONVERSATIONS: "0" }, "development");
+    expect(o.ok && o.config.costs.whatsapp).toMatchObject({ marketingEur: 0.12, freeServicePerMonth: 0 });
+    expect(o.ok && o.config.costs.whatsappTemplateEur).toBe(0.12);
+  });
+
   it("schlägt ohne APP_MODE fehl statt still Demo zu aktivieren", () => {
     const r = parseConfig({ ...base, APP_MODE: undefined }, "production");
     expect(r.ok).toBe(false);

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Bot, CalendarCheck, CalendarDays, Hand, History, Inbox, Megaphone, PiggyBank, Presentation, Receipt, Timer, UserRound, WalletCards, type LucideIcon } from "lucide-react";
-import { SavingsForm } from "@/components/dashboard/savings-form";
-import { maskName, savings } from "@/domain/kpis";
+import { Bot, CalendarCheck, CalendarDays, Hand, History, Inbox, Megaphone, Presentation, Receipt, Timer, UserRound, WalletCards, type LucideIcon } from "lucide-react";
+import { SavingsCard } from "@/components/dashboard/savings-card";
+import { DEFAULT_WHATSAPP_PRICES, maskName } from "@/domain/kpis";
 import { getStudioBilling } from "@/server/billing/budget";
 import { createServiceClient } from "@/server/supabase/clients";
 import { EmptyState } from "@/components/empty-state";
@@ -44,7 +44,6 @@ export default async function UebersichtPage({ searchParams }: PageProps<"/ueber
   const presentation = (await searchParams).praesentation === "1";
   const canEdit = ctx.role === "owner" || ctx.role === "admin";
   const billing = canEdit ? await getStudioBilling(createServiceClient(), ctx.studioId, new Date()) : null;
-  const sv = savings(o.kpis.replies30, o.savingsAssumptions.minutesPerReply, o.savingsAssumptions.hourlyRateEur);
   // Präsentationsmodus: keine Namen auf dem Bildschirm
   const names = new Map<string, string>();
   const showName = (n: string) => {
@@ -99,33 +98,15 @@ export default async function UebersichtPage({ searchParams }: PageProps<"/ueber
         />
       </div>
 
-      <section className="rounded-xl border bg-card p-4" aria-labelledby="savings">
-        <h2 id="savings" className="flex items-center gap-2 font-semibold">
-          <PiggyBank className="size-4" aria-hidden /> WhatsApp-Ersparnis (letzte 30 Tage)
-        </h2>
-        <div className="mt-3 grid gap-4 sm:grid-cols-3">
-          <div>
-            <p className="text-sm text-muted-foreground">Antworten der Assistenz</p>
-            <p className="text-2xl font-semibold tabular-nums">{o.kpis.replies30}</p>
-            <p className="text-xs text-muted-foreground">im kostenlosen Service-Fenster von WhatsApp (Antworten auf Kundennachrichten)</p>
-          </div>
-          <div>
-            <p className="text-sm text-muted-foreground">Eingesparte Arbeitszeit</p>
-            <p className="text-2xl font-semibold tabular-nums">{sv.hours.toLocaleString("de-DE")} h</p>
-            <p className="text-xs text-muted-foreground">Annahme: {o.savingsAssumptions.minutesPerReply.toLocaleString("de-DE")} Minuten je Antwort</p>
-          </div>
-          <div>
-            <p className="text-sm text-muted-foreground">Gegenwert</p>
-            <p className="text-2xl font-semibold tabular-nums">{eur(sv.eur)}</p>
-            <p className="text-xs text-muted-foreground">Annahme: {eur(o.savingsAssumptions.hourlyRateEur)} je Stunde</p>
-          </div>
-        </div>
-        {canEdit && !presentation && (
-          <div className="mt-4 border-t pt-3">
-            <SavingsForm minutes={o.savingsAssumptions.minutesPerReply} rate={o.savingsAssumptions.hourlyRateEur} />
-          </div>
-        )}
-      </section>
+      <SavingsCard
+        periodStart={o.month.periodStart}
+        replies={o.month.replies}
+        channels={o.month.channels}
+        prices={ctx.config.costs.whatsapp ?? DEFAULT_WHATSAPP_PRICES}
+        minutesPerReply={o.savingsAssumptions.minutesPerReply}
+        hourlyRateEur={o.savingsAssumptions.hourlyRateEur}
+        canEdit={canEdit && !presentation}
+      />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="rounded-xl border bg-card p-4" aria-labelledby="upcoming">

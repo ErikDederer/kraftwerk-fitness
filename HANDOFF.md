@@ -111,7 +111,8 @@ Format je Eintrag: **Was** · **Wo** · **Env-Variablen danach** · **Abhängige
 - Warnungen (80 %/100 %) erscheinen in der App und im Audit-Log. E-Mail-Versand braucht einen Mail-Dienst (SMTP, z. B. derselbe wie für Supabase Auth): `SMTP_*` in `app.env`, dann `src/server/billing/budget.ts → recordBudgetAlerts` um Versand ergänzen.
 
 ### T4 Kostenannahmen pflegen
-- `COST_WHATSAPP_TEMPLATE_EUR` (Standard 0,11 €, Meta-Preis DE Marketing, Näherung) und `COST_MODEL_EUR_PER_1K_TOKENS` an aktuelle Preise anpassen – sie bestimmen den Budgetverbrauch.
+- WhatsApp-Preise von Meta regelmäßig mit der offiziellen Preisliste (developers.facebook.com → WhatsApp → Pricing, Land Deutschland) abgleichen und bei Änderungen setzen: `META_PRICE_MARKETING_EUR` (Standard 0,1131 €), `META_PRICE_UTILITY_EUR` (0,0456 €), `META_PRICE_SERVICE_EUR` (0,0456 €), `META_FREE_SERVICE_CONVERSATIONS` (1000 je Monat). Meta rechnet in USD/EUR je nach Konto und stellt Modelle gelegentlich um (z. B. Abrechnung je Nachricht statt je Gespräch) – dann Berechnung in `src/domain/kpis.ts → whatsappSavings` prüfen.
+- `COST_MODEL_EUR_PER_1K_TOKENS` auf den aktuellen Modellpreis setzen. Marketing-Preis und Modellpreis bestimmen den Budgetverbrauch; `COST_WHATSAPP_TEMPLATE_EUR` ist veraltet (wird noch als Marketing-Preis gelesen).
 
 ### T5 Offene Funktionslücken (kein Blocker für den Pilot)
 - Team-Antworten aus der App (Testchat) werden bei Chatwoot-Gesprächen über die Outbox zugestellt; das Team arbeitet aber vorgesehen in der Inbox.
