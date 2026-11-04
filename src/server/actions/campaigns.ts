@@ -59,8 +59,13 @@ export async function acknowledgeBudgetAlert(alertId: string): Promise<ActionRes
 
 // ── Vorlagen ─────────────────────────────────────────────────────────────
 const templateSchema = z.object({
-  name: z.string().trim().regex(/^[a-z0-9_]{1,60}$/, { error: "Name: Kleinbuchstaben, Ziffern und _ (wie bei Meta)" }),
-  category: z.enum(["marketing", "utility"]),
+  // Ohne Namen vergeben wir einen (Meta verlangt Kleinbuchstaben, Ziffern und _)
+  name: z
+    .string()
+    .trim()
+    .regex(/^[a-z0-9_]{1,60}$/, { error: "Name: Kleinbuchstaben, Ziffern und _ (wie bei Meta)" })
+    .optional(),
+  category: z.enum(["marketing", "utility"]).default("marketing"),
   body: z.string().trim().min(10).max(1024),
 });
 
@@ -69,9 +74,10 @@ export async function createTemplate(input: z.input<typeof templateSchema>): Pro
     const parsed = templateSchema.safeParse(input);
     if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Ungültige Vorlage." };
     if (!/stopp/i.test(parsed.data.body) && parsed.data.category === "marketing") {
-      return { ok: false, error: "Marketing-Vorlagen müssen einen Abmeldehinweis enthalten (z. B. „Antworte mit STOPP …“)." };
+      return { ok: false, error: "Bitte einen Abmeldehinweis ergänzen, z. B. „Keine Nachrichten mehr? Antworte mit STOPP.“" };
     }
-    const { error } = await createServiceClient().from("message_templates").insert({ studio_id: ctx.studioId, ...parsed.data, language: "de" });
+    const name = parsed.data.name ?? `kunden_zurueck_${Date.now().toString(36)}`;
+    const { error } = await createServiceClient().from("message_templates").insert({ studio_id: ctx.studioId, ...parsed.data, name, language: "de" });
     if (error) return { ok: false, error: error.code === "23505" ? "Eine Vorlage mit diesem Namen gibt es bereits." : "Speichern nicht möglich." };
     return done();
   });

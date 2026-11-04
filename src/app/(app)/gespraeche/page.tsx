@@ -63,7 +63,9 @@ export default async function GespraechePage({ searchParams }: PageProps<"/gespr
         {!detail ? (
           <div className="grid flex-1 place-items-center p-6">
             <EmptyState icon={MessagesSquare} title={selectedId ? "Gespräch nicht gefunden" : "Kein Gespräch ausgewählt"}>
-              Wähle links ein Gespräch aus{simulatorEnabled ? " oder lege einen fiktiven Testkontakt an" : ""}.
+              {items.length === 0
+                ? "Noch keine Gespräche. Verbinde unter Einstellungen einen Kanal – neue Nachrichten erscheinen dann hier."
+                : "Wähle links ein Gespräch aus."}
             </EmptyState>
           </div>
         ) : (

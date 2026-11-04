@@ -8,7 +8,7 @@ const eur = (v: number, digits = 2) =>
 const num = (v: number) => v.toLocaleString("de-DE");
 
 /**
- * Ersparnis im laufenden Monat: Arbeitszeit durch Antworten der Assistenz und WhatsApp-Kosten,
+ * Ersparnis im laufenden Monat: Arbeitszeit durch Antworten der Assistentin und WhatsApp-Kosten,
  * weil Kund·innen selbst schreiben (Service-Fenster) statt dass das Studio Werbe-Vorlagen sendet.
  */
 export function SavingsCard({
@@ -47,7 +47,7 @@ export function SavingsCard({
           <p className="text-sm text-muted-foreground">Arbeitszeit</p>
           <p className="text-2xl font-semibold tabular-nums">{num(time.hours)} h</p>
           <p className="text-xs text-muted-foreground">
-            {num(replies)} Antworten der Assistenz · {eur(time.eur)}
+            {num(replies)} Antworten der Assistentin · {eur(time.eur)}
           </p>
         </div>
         <div>

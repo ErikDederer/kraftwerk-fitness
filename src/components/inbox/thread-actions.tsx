@@ -43,8 +43,8 @@ export function ThreadActions({
       } else toast.error(r.error);
     });
 
-  const takeOver: Action = { key: "take", label: "Übernehmen", icon: <Hand aria-hidden />, run: run(takeOverConversation, "Gespräch übernommen – Assistenz pausiert.") };
-  const giveBack: Action = { key: "back", label: "An Assistenz zurückgeben", icon: <Bot aria-hidden />, run: run(returnConversationToAi, "An die Assistenz zurückgegeben.") };
+  const takeOver: Action = { key: "take", label: "Übernehmen", icon: <Hand aria-hidden />, run: run(takeOverConversation, "Gespräch übernommen – die Assistentin pausiert.") };
+  const giveBack: Action = { key: "back", label: "An Assistentin zurückgeben", icon: <Bot aria-hidden />, run: run(returnConversationToAi, "An die Assistentin zurückgegeben.") };
   const close: Action = { key: "close", label: "Abschließen", icon: <CircleCheck aria-hidden />, run: run(closeConversation, "Gespräch abgeschlossen.") };
 
   const mine = status === "team_active" && assignedToMe;

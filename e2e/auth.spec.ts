@@ -67,16 +67,26 @@ test("Self-Service: registrieren, Studio anlegen, Inbox einrichten, Wissen eintr
   await wa.getByRole("button", { name: "Verbinden" }).click();
   await expect(wa.getByText("Verbunden", { exact: true })).toBeVisible();
 
-  await page.getByRole("link", { name: "Weiter" }).click();
-  await expect(page.getByRole("heading", { name: "Wissen ausfüllen" })).toBeVisible();
-  const editor = page.getByRole("textbox").first();
+  await expect(page.getByText("Schritt 2 von 4")).toBeVisible();
+  await page.getByRole("link", { name: "Weiter", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Über dein Studio" })).toBeVisible();
+  const editor = page.getByRole("textbox", { name: "Wann hast du geöffnet?" });
+  await expect(editor).toHaveAttribute("placeholder", /Beispiel:/);
   await editor.fill("Mo–Fr 7–22 Uhr (E2E)");
   await page.getByRole("button", { name: "Speichern" }).first().click();
   await expect(page.getByText(/gespeichert/i).first()).toBeVisible();
 
-  await page.goto("/onboarding?schritt=abo");
-  await expect(page.getByText("Die Online-Zahlung wird gerade eingerichtet")).toBeVisible();
-  await page.getByRole("button", { name: "Einrichtung abschließen" }).click();
+  // Jederzeit unterbrechbar: „Später weitermachen“ führt zu Start mit Checkliste
+  await page.getByRole("link", { name: "Später weitermachen" }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: "Start" })).toBeVisible();
+  const open = page.getByRole("region", { name: "Noch offen" });
+  await expect(open.getByText(/von 4 erledigt/)).toBeVisible();
+  await expect(open.getByRole("link", { name: "Abo abschließen" })).toBeVisible();
+  await expect(open.getByText("Einen Kanal verbinden")).toBeVisible();
+
+  await page.goto("/onboarding?schritt=testchat");
+  await expect(page.getByText("Schritt 4 von 4")).toBeVisible();
+  await page.getByRole("button", { name: "Fertig – zu Start" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Start" })).toBeVisible();
 });
 

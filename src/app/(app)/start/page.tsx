@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CalendarCheck, CalendarDays, ChevronRight, Hand, History, Inbox, PiggyBank, Presentation, Receipt, UserRound, type LucideIcon } from "lucide-react";
+import { CalendarCheck, CalendarDays, ChevronRight, Circle, CircleCheck, Hand, History, Inbox, PiggyBank, Presentation, Receipt, UserRound, type LucideIcon } from "lucide-react";
 import { SavingsCard } from "@/components/dashboard/savings-card";
 import { EmptyState } from "@/components/empty-state";
 import { AutoRefresh } from "@/components/inbox/auto-refresh";
@@ -10,7 +10,8 @@ import { formatBerlin, formatSlotLong } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { requireStaffPage } from "@/server/auth/context";
 import { getStudioBilling } from "@/server/billing/budget";
-import { getAttention, getOverview } from "@/server/queries/overview";
+import { getChannelState } from "@/server/chatwoot/channels";
+import { getAttention, getOverview, getSetupChecklist } from "@/server/queries/overview";
 import { createServiceClient } from "@/server/supabase/clients";
 
 export const metadata: Metadata = { title: "Start" };
@@ -51,11 +52,14 @@ export default async function StartPage({ searchParams }: PageProps<"/start">) {
   const sp = await searchParams;
   const presentation = sp.praesentation === "1";
   const canEdit = ctx.role === "owner" || ctx.role === "admin";
-  const [o, attention, billing] = await Promise.all([
+  const [o, attention, billing, channels] = await Promise.all([
     getOverview(ctx),
     getAttention(ctx),
     canEdit ? getStudioBilling(createServiceClient(), ctx.studioId, new Date()) : Promise.resolve(null),
+    canEdit ? getChannelState(createServiceClient(), ctx.config, ctx.studioId) : Promise.resolve(null),
   ]);
+  const checklist = canEdit && channels ? await getSetupChecklist(ctx, channels.connected.length) : [];
+  const openItems = checklist.filter((c) => !c.done).length;
   const prices = ctx.config.costs.whatsapp ?? DEFAULT_WHATSAPP_PRICES;
   const saved =
     savings(o.month.replies, o.savingsAssumptions.minutesPerReply, o.savingsAssumptions.hourlyRateEur).eur +
@@ -108,6 +112,34 @@ export default async function StartPage({ searchParams }: PageProps<"/start">) {
         />
         <Metric icon={PiggyBank} label="Ersparnis" value={eur(saved)} hint={`seit ${since}`} href="#details" />
       </div>
+
+      {openItems > 0 && !presentation && (
+        <section aria-labelledby="setup-h" className="rounded-xl border bg-card p-4">
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 id="setup-h" className="font-semibold">
+              Noch offen
+            </h2>
+            <span className="text-sm text-muted-foreground">
+              {checklist.length - openItems} von {checklist.length} erledigt
+            </span>
+          </div>
+          <ul className="mt-2 space-y-1">
+            {checklist.map((c) => (
+              <li key={c.id}>
+                {c.done ? (
+                  <span className="flex items-center gap-2 py-1 text-sm text-muted-foreground line-through">
+                    <CircleCheck className="size-4 text-status-ai" aria-label="erledigt" /> {c.label}
+                  </span>
+                ) : (
+                  <Link href={c.href} className="flex items-center gap-2 py-1 text-sm font-medium hover:underline">
+                    <Circle className="size-4 text-muted-foreground" aria-hidden /> {c.label}
+                  </Link>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section aria-labelledby="attention" className="rounded-xl border bg-card">
         <h2 id="attention" className="border-b px-4 py-3 font-semibold">
@@ -177,7 +209,9 @@ export default async function StartPage({ searchParams }: PageProps<"/start">) {
               </h2>
               {o.upcoming.length === 0 ? (
                 <div className="mt-3">
-                  <EmptyState icon={CalendarDays} title="Keine anstehenden Termine" />
+                  <EmptyState icon={CalendarDays} title="Keine anstehenden Termine">
+                    Lege unter Termine die Zeiten deiner Trainer·innen fest – dann bucht die Assistentin selbst.
+                  </EmptyState>
                 </div>
               ) : (
                 <ul className="mt-3 divide-y">
@@ -208,7 +242,9 @@ export default async function StartPage({ searchParams }: PageProps<"/start">) {
               </h2>
               {o.events.length === 0 ? (
                 <div className="mt-3">
-                  <EmptyState icon={History} title="Noch keine Ereignisse" />
+                  <EmptyState icon={History} title="Noch keine Ereignisse">
+                    Probier deine Assistentin im Testchat aus.
+                  </EmptyState>
                 </div>
               ) : (
                 <ul className="mt-3 space-y-2.5">

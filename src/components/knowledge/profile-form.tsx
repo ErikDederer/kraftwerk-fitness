@@ -9,7 +9,7 @@ import { updateStudioProfile } from "@/server/actions/knowledge";
 
 type Profile = { name: string; assistant_name: string; address_form: "du" | "sie"; crm_provider: "internal" | "magicline" };
 
-/** Studio-spezifische Stimme: Name des Studios, Name der Assistenz, Anrede. */
+/** Studio-spezifische Stimme: Name des Studios, Name der Assistentin, Anrede. */
 export function ProfileForm({ initial, canEdit }: { initial: Profile; canEdit: boolean }) {
   const [pending, start] = useTransition();
   return (
@@ -35,9 +35,9 @@ export function ProfileForm({ initial, canEdit }: { initial: Profile; canEdit: b
         <Input id="studio-name" name="name" defaultValue={initial.name} maxLength={120} required disabled={!canEdit} />
       </div>
       <div className="space-y-1">
-        <Label htmlFor="assistant-name">Name der Assistenz</Label>
+        <Label htmlFor="assistant-name">Name der Assistentin</Label>
         <Input id="assistant-name" name="assistant_name" defaultValue={initial.assistant_name} maxLength={40} required disabled={!canEdit} />
-        <p className="text-xs text-muted-foreground">Die Assistenz stellt sich mit diesem Namen als KI vor.</p>
+        <p className="text-xs text-muted-foreground">Die Assistentin stellt sich mit diesem Namen als KI vor.</p>
       </div>
       <fieldset className="space-y-1" disabled={!canEdit}>
         <legend className="text-sm font-medium">Anrede der Kund·innen</legend>

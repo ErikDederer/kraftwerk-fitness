@@ -29,8 +29,9 @@ function Card({ id, title, children }: { id: string; title: string; children: Re
   );
 }
 
-export default async function EinstellungenPage() {
+export default async function EinstellungenPage({ searchParams }: PageProps<"/einstellungen">) {
   const ctx = await requireStaffPage();
+  const { abo } = await searchParams;
   const canEdit = ctx.role === "owner" || ctx.role === "admin";
   if (!canEdit) {
     return (
@@ -79,6 +80,16 @@ export default async function EinstellungenPage() {
       </Card>
 
       <Card id="tarif" title="Tarif & Budget">
+        {abo === "erfolg" && (
+          <p role="status" className="mb-3 text-sm">
+            Danke! Deine Zahlung wird bestätigt – das kann einen Moment dauern.
+          </p>
+        )}
+        {abo === "abgebrochen" && (
+          <p role="status" className="mb-3 text-sm text-muted-foreground">
+            Der Bezahlvorgang wurde abgebrochen. Du kannst es jederzeit erneut versuchen.
+          </p>
+        )}
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
           <dt className="text-muted-foreground">Tarif</dt>
           <dd>{billing.plan ? `${billing.plan.name} · ${eur(billing.plan.monthly_price_cents / 100)} im Monat` : "Kein Abo"}</dd>

@@ -29,7 +29,7 @@ test("C: Übergabe an das Team, Übernahme, Antwort und Rückgabe", async ({ pag
   await expect(thread.getByText("Hallo, hier ist Sam vom Team!")).toBeVisible();
 
   await thread.getByRole("button", { name: "Weitere Aktionen" }).click();
-  await page.getByRole("menuitem", { name: "An Assistenz zurückgeben" }).click();
+  await page.getByRole("menuitem", { name: "An Assistentin zurückgeben" }).click();
   await expect(thread.getByText("KI aktiv")).toBeVisible();
 });
 
@@ -67,7 +67,7 @@ test("Gesprächskopf bei 1280 px: voller Name, Status daneben, keine Rückgabe b
   const more = thread.getByRole("button", { name: "Weitere Aktionen" });
   if (await more.count()) {
     await more.click();
-    await expect(page.getByRole("menuitem", { name: "An Assistenz zurückgeben" })).toHaveCount(0);
+    await expect(page.getByRole("menuitem", { name: "An Assistentin zurückgeben" })).toHaveCount(0);
     await page.keyboard.press("Escape");
   }
 });

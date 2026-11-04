@@ -53,8 +53,8 @@ export async function createCheckoutSession(db: Db, config: AppConfig, studioId:
     billing_address_collection: "required",
     locale: "de",
     integration_identifier: CHECKOUT_INTEGRATION_ID,
-    success_url: `${config.baseUrl}/onboarding?schritt=abo&status=erfolg`,
-    cancel_url: `${config.baseUrl}/onboarding?schritt=abo&status=abgebrochen`,
+    success_url: `${config.baseUrl}/einstellungen?abo=erfolg#tarif`,
+    cancel_url: `${config.baseUrl}/einstellungen?abo=abgebrochen#tarif`,
   });
   if (!session.url) throw new BillingError("Checkout konnte nicht gestartet werden.");
   return session.url;
@@ -66,7 +66,7 @@ export async function createPortalSession(db: Db, config: AppConfig, studioId: s
   const { data } = await db.from("studio_subscriptions").select("billing_accounts(stripe_customer_id)").eq("studio_id", studioId).single();
   const customer = data?.billing_accounts?.stripe_customer_id;
   if (!customer) throw new BillingError("Noch kein Kundenkonto bei Stripe.");
-  const portal = await stripe.billingPortal.sessions.create({ customer, return_url: `${config.baseUrl}/zurueckholen`, locale: "de" });
+  const portal = await stripe.billingPortal.sessions.create({ customer, return_url: `${config.baseUrl}/einstellungen#tarif`, locale: "de" });
   return portal.url;
 }
 

@@ -34,6 +34,15 @@ export function InlineTestChat({
   const router = useRouter();
   const [text, setText] = useState("");
   const [pending, start] = useTransition();
+  // basePath darf eigene Parameter haben (z. B. „/onboarding?schritt=testchat“)
+  const href = (id?: string) => {
+    const [path, qs = ""] = basePath.split("?");
+    const params = new URLSearchParams(qs);
+    if (id) params.set("test", id);
+    else params.delete("test");
+    const q = params.toString();
+    return q ? `${path}?${q}` : path;
+  };
   const visible = messages.filter((m) => m.role === "customer" || m.role === "assistant" || m.role === "staff");
 
   const send = (value: string) => {
@@ -49,7 +58,7 @@ export function InlineTestChat({
       const r = await simulateCustomerMessage({ conversationId: id, text: body });
       if (!r.ok) return void toast.error(r.error);
       setText("");
-      if (id !== conversationId) router.replace(`${basePath}?test=${id}`, { scroll: false });
+      if (id !== conversationId) router.replace(href(id), { scroll: false });
       else router.refresh();
     });
   };
@@ -62,7 +71,7 @@ export function InlineTestChat({
           <p className="truncate text-xs text-muted-foreground">Schreib wie eine Kundin. Es wird nichts verschickt.</p>
         </div>
         {conversationId && (
-          <Button size="sm" variant="ghost" onClick={() => router.replace(basePath, { scroll: false })} disabled={pending}>
+          <Button size="sm" variant="ghost" onClick={() => router.replace(href(), { scroll: false })} disabled={pending}>
             <RotateCcw aria-hidden /> Neu
           </Button>
         )}

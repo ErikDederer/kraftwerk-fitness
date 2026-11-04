@@ -38,7 +38,7 @@ const THEMES: Record<Channel, { header: string; canvas: string; mine: string; na
 };
 
 const OUTCOME_HINTS: Partial<Record<string, string>> = {
-  silent: "Das Team ist zuständig – die Assistenz antwortet nicht.",
+  silent: "Das Team ist zuständig – die Assistentin antwortet nicht.",
   duplicate: "Doppelte Zustellung erkannt – ignoriert.",
   opt_out_recorded: "Abmeldung bereits gespeichert – keine erneute Bestätigung.",
   discarded: "Antwort verworfen, weil sich der Gesprächsstatus geändert hat.",
