@@ -19,7 +19,7 @@ test("C: Übergabe an das Team, Übernahme, Antwort und Rückgabe", async ({ pag
   await expect(thread.getByText("Vom Team übernommen").first()).toBeVisible();
 
   // Die Assistenz schweigt, solange das Team zuständig ist
-  await thread.getByRole("button", { name: "Simulator öffnen" }).click();
+  await thread.getByRole("button", { name: "Testchat", exact: true }).click();
   await simSay(page, "Was kostet eine Mitgliedschaft?");
   await expect(sim.getByText("Unsere aktuellen Tarife")).toHaveCount(0);
   await page.keyboard.press("Escape");
@@ -28,7 +28,8 @@ test("C: Übergabe an das Team, Übernahme, Antwort und Rückgabe", async ({ pag
   await thread.getByRole("button", { name: "Antwort senden" }).click();
   await expect(thread.getByText("Hallo, hier ist Sam vom Team!")).toBeVisible();
 
-  await thread.getByRole("button", { name: "An Assistenz zurückgeben" }).click();
+  await thread.getByRole("button", { name: "Weitere Aktionen" }).click();
+  await page.getByRole("menuitem", { name: "An Assistenz zurückgeben" }).click();
   await expect(thread.getByText("KI aktiv")).toBeVisible();
 });
 
@@ -50,4 +51,23 @@ test("E: Unbekannte Frage → ehrlicher Hinweis", async ({ page }) => {
   const { sim } = await newTestConversation(page);
   await simSay(page, "Habt ihr eine Sauna mit Meerblick?");
   await expect(sim.getByText(/keine verlässliche Information/)).toBeVisible();
+});
+
+test("Gesprächskopf bei 1280 px: voller Name, Status daneben, keine Rückgabe bei abgeschlossenen Gesprächen", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/nachrichten?status=closed");
+  await page.getByRole("list", { name: "Gespräche" }).getByRole("link").first().click();
+  const thread = page.getByRole("region", { name: "Gesprächsverlauf" });
+  const name = thread.getByRole("heading", { level: 2 });
+  await expect(name).toBeVisible();
+  // Name wird nicht abgeschnitten
+  expect(await name.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await expect(thread.getByText("Abgeschlossen").first()).toBeVisible();
+  await expect(thread.getByRole("button", { name: "Übernehmen" })).toHaveCount(0);
+  const more = thread.getByRole("button", { name: "Weitere Aktionen" });
+  if (await more.count()) {
+    await more.click();
+    await expect(page.getByRole("menuitem", { name: "An Assistenz zurückgeben" })).toHaveCount(0);
+    await page.keyboard.press("Escape");
+  }
 });

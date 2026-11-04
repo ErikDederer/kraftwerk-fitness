@@ -28,7 +28,7 @@ export const STATUS_STYLES: Record<ConversationStatus, string> = {
 export const SOURCE_LABELS: Record<ContactSource, string> = {
   website: "Website",
   instagram_form: "Instagram-Formular",
-  import: "Bestandskundenimport",
+  import: "Import",
   whatsapp_link: "WhatsApp-Link",
   whatsapp: "WhatsApp",
   instagram: "Instagram",
@@ -62,4 +62,39 @@ export const FOLLOWUP_LABELS = {
 
 export function isConversationStatus(v: unknown): v is ConversationStatus {
   return typeof v === "string" && v in STATUS_LABELS;
+}
+
+export type Channel = "whatsapp" | "instagram" | "facebook" | "web" | "email" | "other";
+
+export const CHANNEL_LABELS: Record<Channel, string> = {
+  whatsapp: "WhatsApp",
+  instagram: "Instagram",
+  facebook: "Messenger",
+  web: "Website-Chat",
+  email: "E-Mail",
+  other: "Chat",
+};
+
+/** Kanal, über den ein (Test-)Kontakt aus dieser Quelle schreibt. */
+export function channelForSource(source: ContactSource): Channel {
+  switch (source) {
+    case "instagram":
+    case "instagram_form":
+      return "instagram";
+    case "facebook":
+      return "facebook";
+    case "website":
+    case "web_widget":
+      return "web";
+    case "whatsapp":
+    case "whatsapp_link":
+    case "import":
+      return "whatsapp";
+    default:
+      return "other";
+  }
+}
+
+export function isChannel(v: unknown): v is Channel {
+  return typeof v === "string" && v in CHANNEL_LABELS;
 }

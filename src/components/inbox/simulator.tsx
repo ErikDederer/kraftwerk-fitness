@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { CHANNEL_LABELS, isChannel, type Channel } from "@/domain/labels";
 import { cn } from "@/lib/utils";
 import { simulateCustomerMessage } from "@/server/actions/inbox";
 import type { ThreadMessage } from "@/server/queries/inbox";
@@ -26,6 +27,16 @@ export const QUICK_REPLIES = [
   "Habt ihr eine Sauna mit Meerblick?",
 ];
 
+/** Farben je Kanal, damit der Testchat wie der echte Kanal wirkt. */
+const THEMES: Record<Channel, { header: string; canvas: string; mine: string; name: string }> = {
+  whatsapp: { header: "bg-[#075e54]", canvas: "bg-[#efeae2]", mine: "bg-[#d9fdd3]", name: "text-[#075e54]" },
+  instagram: { header: "bg-gradient-to-r from-[#833ab4] via-[#c13584] to-[#e1306c]", canvas: "bg-neutral-50", mine: "bg-[#efe3fb]", name: "text-[#8a3ab9]" },
+  facebook: { header: "bg-[#0866ff]", canvas: "bg-neutral-50", mine: "bg-[#dbe8ff]", name: "text-[#0866ff]" },
+  web: { header: "bg-primary", canvas: "bg-muted/40", mine: "bg-accent", name: "text-primary" },
+  email: { header: "bg-neutral-700", canvas: "bg-muted/40", mine: "bg-accent", name: "text-foreground" },
+  other: { header: "bg-neutral-700", canvas: "bg-muted/40", mine: "bg-accent", name: "text-foreground" },
+};
+
 const OUTCOME_HINTS: Partial<Record<string, string>> = {
   silent: "Das Team ist zuständig – die Assistenz antwortet nicht.",
   duplicate: "Doppelte Zustellung erkannt – ignoriert.",
@@ -36,6 +47,7 @@ const OUTCOME_HINTS: Partial<Record<string, string>> = {
 export function Simulator({
   conversationId,
   contactName,
+  channel,
   messages,
   allowedOrigin,
   studioName,
@@ -45,6 +57,7 @@ export function Simulator({
   assistantName: string;
   conversationId: string;
   contactName: string;
+  channel: string;
   messages: ThreadMessage[];
   allowedOrigin: string;
 }) {
@@ -53,6 +66,8 @@ export function Simulator({
   const [text, setText] = useState("");
   const [pending, start] = useTransition();
   const visible = messages.filter((m) => m.role !== "system");
+  const theme = THEMES[isChannel(channel) ? channel : "other"];
+  const channelLabel = CHANNEL_LABELS[isChannel(channel) ? channel : "other"];
 
   const send = (value: string) => {
     const body = value.trim();
@@ -74,25 +89,25 @@ export function Simulator({
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
         <Button size="sm" variant="outline">
-          <Smartphone aria-hidden /> Simulator öffnen
+          <Smartphone aria-hidden /> Testchat
         </Button>
       </SheetTrigger>
       <SheetContent side="right" className="flex flex-col gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-md">
-        <SheetHeader className="border-b bg-[#075e54] text-white">
+        <SheetHeader className={cn("border-b text-white", theme.header)}>
           <SheetTitle className="text-white">{contactName}</SheetTitle>
           <SheetDescription className="text-white/80">
-            WhatsApp-Simulator – du schreibst als Kund·in. Keine echten Nachrichten.
+            Testchat · {channelLabel} – du schreibst als Kund·in. Es werden keine echten Nachrichten verschickt.
           </SheetDescription>
         </SheetHeader>
-        <div className="min-h-0 flex-1 overflow-y-auto bg-[#efeae2] p-3" aria-live="polite">
+        <div className={cn("min-h-0 flex-1 overflow-y-auto p-3", theme.canvas)} aria-live="polite">
           <ol className="space-y-2">
             {visible.map((m) => {
               const mine = m.role === "customer";
               return (
                 <li key={m.id} className={cn("flex", mine ? "justify-end" : "justify-start")}>
-                  <div className={cn("max-w-[85%] rounded-lg px-3 py-1.5 text-sm shadow-xs", mine ? "bg-[#d9fdd3]" : "bg-white")}>
+                  <div className={cn("max-w-[85%] rounded-lg px-3 py-1.5 text-sm shadow-xs", mine ? theme.mine : "bg-white")}>
                     {!mine && (
-                      <span className="block text-[11px] font-semibold text-[#075e54]">
+                      <span className={cn("block text-[11px] font-semibold", theme.name)}>
                         {m.role === "assistant" ? `${studioName} · ${assistantName} (KI)` : `${studioName} · Team`}
                       </span>
                     )}

@@ -216,7 +216,6 @@ export const CONTACTS: SeedContact[] = [
         { role: "system", body: "Gespräch abgeschlossen" },
       ],
     },
-    membership: { status: "completed", plan: "premium", sentDaysAgo: 400 },
   },
   {
     key: "sophie",
@@ -280,11 +279,31 @@ export const CONTACTS: SeedContact[] = [
         { role: "system", body: "Abmeldung gespeichert: keine Erinnerungen oder werblichen Nachrichten." },
       ],
     },
-    membership: { status: "completed", plan: "basic", sentDaysAgo: 200 },
     permissions: [
       { kind: "followup", status: "revoked", source: "chat_opt_out" },
       { kind: "marketing", status: "revoked", source: "chat_opt_out" },
     ],
+  },
+  {
+    key: "hannah",
+    name: "Hannah Fischer",
+    phone: "+493023125009",
+    source: "instagram_form",
+    lifecycle: "member",
+    notes: "",
+    conversation: {
+      status: "closed",
+      startedMinutesAgo: 60 * 24 * 5,
+      messages: [
+        { role: "customer", body: "Hallo! Kann ich mich auch online anmelden?" },
+        { role: "assistant", body: `${HELLO_NORD} Ja, gern – hier ist dein persönlicher Link zur Online-Anmeldung.` },
+        { role: "customer", body: "Hat geklappt, danke!" },
+        { role: "assistant", body: "Super, willkommen bei uns! Wir freuen uns auf dich." },
+        { role: "system", body: "Anmeldung abgeschlossen (Bestätigung des Anmeldeanbieters)." },
+        { role: "system", body: "Gespräch abgeschlossen" },
+      ],
+    },
+    membership: { status: "completed", plan: "flex", sentDaysAgo: 5 },
   },
   {
     key: "felix",

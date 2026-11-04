@@ -6,7 +6,7 @@ test("Telefon: Navigation über Menü, Liste → Gespräch → zurück", async (
   await page.getByRole("dialog").getByRole("link", { name: "Nachrichten" }).click();
   await expect(page.getByRole("heading", { name: "Nachrichten" })).toBeVisible();
   await page.getByRole("list", { name: "Gespräche" }).getByRole("link").first().click();
-  await expect(page.getByRole("button", { name: "Simulator öffnen" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Testchat", exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "Gesprächsliste" })).toBeHidden();
   await page.getByRole("link", { name: "Zurück zur Liste" }).click();
   await expect(page.getByRole("list", { name: "Gespräche" })).toBeVisible();

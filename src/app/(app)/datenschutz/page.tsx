@@ -92,9 +92,6 @@ export default async function DatenschutzPage({ searchParams }: PageProps<"/date
               <li>Mögliche Gesundheitsangaben werden markiert und nicht an das Modell gegeben.</li>
               <li>Protokolle enthalten keine Nachrichteninhalte oder Telefonnummern.</li>
             </ul>
-            <p>
-              Details: <code>docs/PRIVACY.md</code> im Repository.
-            </p>
           </section>
         </aside>
       </div>

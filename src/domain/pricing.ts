@@ -86,3 +86,42 @@ export function firstName(displayName: string): string {
   const first = displayName.trim().split(/\s+/)[0] ?? "";
   return first.replace(/[^\p{L}'-]/gu, "").slice(0, 30);
 }
+
+/** Kosten des laufenden Monats nach Art – dieselben Daten wie der Budgetverbrauch. */
+export type CostBreakdown = {
+  modelEur: number;
+  modelCalls: number;
+  modelTokens: number;
+  marketingEur: number;
+  marketingMessages: number;
+  serviceEur: number;
+  serviceMessages: number;
+};
+
+const round2 = (v: number) => Math.round(v * 100) / 100;
+
+/** Summiert Nutzungsereignisse; die Summe der Teile ist genau der Budgetverbrauch. */
+export function summarizeUsage(rows: { kind: string; units: number | null; cost_eur: number | string | null }[]): { spentEur: number; breakdown: CostBreakdown } {
+  const b: CostBreakdown = { modelEur: 0, modelCalls: 0, modelTokens: 0, marketingEur: 0, marketingMessages: 0, serviceEur: 0, serviceMessages: 0 };
+  let total = 0;
+  for (const r of rows) {
+    const cost = Number(r.cost_eur ?? 0);
+    total += cost;
+    if (r.kind === "model_call") {
+      b.modelEur += cost;
+      b.modelCalls += 1;
+      b.modelTokens += r.units ?? 0;
+    } else if (r.kind === "whatsapp_template") {
+      b.marketingEur += cost;
+      b.marketingMessages += r.units ?? 1;
+    } else if (r.kind === "whatsapp_outbound") {
+      b.serviceEur += cost;
+      b.serviceMessages += r.units ?? 1;
+    }
+  }
+  b.modelEur = round2(b.modelEur);
+  b.marketingEur = round2(b.marketingEur);
+  b.serviceEur = round2(b.serviceEur);
+  return { spentEur: round2(total), breakdown: b };
+}
+

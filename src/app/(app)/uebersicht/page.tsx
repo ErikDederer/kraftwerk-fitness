@@ -52,13 +52,7 @@ export default async function UebersichtPage({ searchParams }: PageProps<"/ueber
     if (!names.has(n)) names.set(n, maskName(n, names.size));
     return names.get(n)!;
   };
-  const c = ctx.config.costs;
   const isDemo = ctx.config.isDemo;
-  // Demo: klar gekennzeichnete Beispielwerte, wenn keine Preise konfiguriert sind
-  const modelPrice = c.modelEurPer1kTokens ?? (isDemo ? 0.0006 : undefined);
-  const waPrice = c.whatsappEurPerConversation ?? (isDemo ? 0.1 : undefined);
-  const other = c.otherEurPerMonth ?? (isDemo ? 25 : undefined);
-  const priceSource = c.modelEurPer1kTokens !== undefined || c.whatsappEurPerConversation !== undefined ? "konfigurierte Preise" : "Beispielwerte";
 
   return (
     <div className="space-y-6">
@@ -82,7 +76,7 @@ export default async function UebersichtPage({ searchParams }: PageProps<"/ueber
         <Metric icon={Inbox} label="Neue Anfragen" value={o.metrics.newConversations} hint="neue Gespräche, letzte 7 Tage" href="/nachrichten" />
         <Metric icon={Hand} label="Warten auf Team" value={o.metrics.waiting} hint={`${o.metrics.teamActive} weitere vom Team übernommen`} href="/nachrichten?status=team_required" tone="warn" />
         <Metric icon={CalendarCheck} label="Probetrainings gebucht" value={o.metrics.trialsBooked} hint="neue Buchungen, letzte 7 Tage" href="/kalender" />
-        <Metric icon={WalletCards} label="Anmeldungen abgeschlossen" value={o.metrics.completed} hint="bestätigt, letzte 30 Tage" href="/mitgliedschaften?status=completed" />
+        <Metric icon={WalletCards} label="Anmeldungen abgeschlossen" value={o.metrics.completed} hint="bestätigt, letzte 30 Tage" href="/mitgliedschaften?status=completed&tage=30" />
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -99,7 +93,7 @@ export default async function UebersichtPage({ searchParams }: PageProps<"/ueber
           icon={WalletCards}
           label="Budget verbraucht"
           value={billing ? `${billing.budget.percent.toLocaleString("de-DE")} %` : "–"}
-          hint={billing ? `${eur(billing.budget.spentEur)} von ${eur(billing.budget.budgetEur)} im Monat` : "nur für Inhaber·in/Admin"}
+          hint={billing ? `${eur(billing.budget.spentEur)} von ${eur(billing.budget.budgetEur)} seit ${formatBerlin(new Date(`${billing.periodStart}T12:00:00Z`), "d. MMMM")}` : "nur für Inhaber·in/Admin"}
           href="/kampagnen"
           tone={billing && billing.budget.percent >= 80 ? "warn" : undefined}
         />
@@ -188,39 +182,38 @@ export default async function UebersichtPage({ searchParams }: PageProps<"/ueber
         </section>
       </div>
 
-      <section className="rounded-xl border bg-card p-4" aria-labelledby="costs">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="costs" className="flex items-center gap-2 font-semibold">
-            <Receipt className="size-4" aria-hidden /> Betriebskosten (letzte 30 Tage)
-          </h2>
-          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-950">
-            {isDemo ? "Beispielrechnung – keine echten Kosten" : `Schätzung (${priceSource})`}
-          </span>
-        </div>
-        <div className="mt-3 grid gap-4 sm:grid-cols-3">
-          <div>
-            <p className="text-sm text-muted-foreground">Sprachmodell</p>
-            <p className="text-xl font-semibold tabular-nums">{modelPrice !== undefined ? eur((o.usage.modelTokens / 1000) * modelPrice) : "—"}</p>
-            <p className="text-xs text-muted-foreground">
-              {o.usage.modelCalls} Aufrufe, {o.usage.modelTokens.toLocaleString("de-DE")} Tokens
-              {ctx.config.assistant.provider === "mock" && " (Demo ohne externes Modell: 0)"}
-            </p>
+      {billing && (
+        <section className="rounded-xl border bg-card p-4" aria-labelledby="costs">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="costs" className="flex items-center gap-2 font-semibold">
+              <Receipt className="size-4" aria-hidden /> Verbrauch seit {formatBerlin(new Date(`${billing.periodStart}T12:00:00Z`), "d. MMMM")}
+            </h2>
+            {isDemo && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-950">Beispielwerte</span>}
           </div>
-          <div>
-            <p className="text-sm text-muted-foreground">WhatsApp</p>
-            <p className="text-xl font-semibold tabular-nums">{waPrice !== undefined ? eur(o.usage.whatsappOutbound * waPrice) : "—"}</p>
-            <p className="text-xs text-muted-foreground">
-              {o.usage.whatsappOutbound} ausgehende / {o.usage.whatsappInbound} eingehende Nachrichten. Grobe Annahme je Nachricht –
-              keine Meta-Abrechnung (Meta berechnet nach eigenen Kategorien und Regeln).
-            </p>
+          <div className="mt-3 grid gap-4 sm:grid-cols-4">
+            <div>
+              <p className="text-sm text-muted-foreground">Assistenz (Sprachmodell)</p>
+              <p className="text-xl font-semibold tabular-nums">{eur(billing.breakdown.modelEur)}</p>
+              <p className="text-xs text-muted-foreground">{billing.breakdown.modelCalls} Modellaufrufe</p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">WhatsApp-Werbung</p>
+              <p className="text-xl font-semibold tabular-nums">{eur(billing.breakdown.marketingEur)}</p>
+              <p className="text-xs text-muted-foreground">{billing.breakdown.marketingMessages} Vorlagen-Nachrichten</p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">WhatsApp-Service</p>
+              <p className="text-xl font-semibold tabular-nums">{eur(billing.breakdown.serviceEur)}</p>
+              <p className="text-xs text-muted-foreground">Antworten auf Kundennachrichten</p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Summe (zählt aufs Budget)</p>
+              <p className="text-xl font-semibold tabular-nums">{eur(billing.budget.spentEur)}</p>
+              <p className="text-xs text-muted-foreground">von {eur(billing.budget.budgetEur)} inklusive</p>
+            </div>
           </div>
-          <div>
-            <p className="text-sm text-muted-foreground">Sonstiges (Hosting, Datenbank)</p>
-            <p className="text-xl font-semibold tabular-nums">{other !== undefined ? eur(other) : "—"}</p>
-            <p className="text-xs text-muted-foreground">Pauschal je Monat {c.otherEurPerMonth === undefined ? "(Beispielwert)" : "(konfiguriert)"}</p>
-          </div>
-        </div>
-      </section>
+        </section>
+      )}
     </div>
   );
 }

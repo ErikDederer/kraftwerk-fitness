@@ -7,7 +7,20 @@ Was menschliches Handeln braucht, steht in [HANDOFF.md](HANDOFF.md); die Zielarc
 
 Status: ⏳ offen · 🚧 in Arbeit · ✅ in `dev` gemergt · ⛔ blockiert (siehe HANDOFF.md)
 
-**Stand:** Produktplan 9–16 vollständig in `dev`. Offen sind nur menschliche Schritte (Zugänge, Verträge, Entscheidungen) – geordnet in HANDOFF.md → „Go-Live-Reihenfolge“.
+**Stand:** Produktplan 9–16 vollständig in `dev`. Review-Runde 17–22 (Fehler, Vereinfachung für Studio-Inhaber·innen) in Arbeit. Menschliche Schritte stehen in HANDOFF.md → „Go-Live-Reihenfolge“.
+
+## Review-Runde: Fehler & einfache Bedienung
+
+Leitprinzip: so einfach wie möglich, eine klare Aktion pro Bildschirm, Details erst auf Klick. Zielgruppe: Studio-Inhaber·in ohne Technikkenntnisse, die alles selbst einrichtet.
+
+| # | Branch | Inhalt | Status | PR |
+|---|--------|--------|--------|----|
+| 17 | `fix/review-bugs` | Demo-Modell (Terminauswahl, Zustimmung, mehrere Themen), Gesprächskopf, konsistente Kennzahlen, Texte | 🚧 | |
+| 18 | `feat/whatsapp-savings` | Echte WhatsApp-Ersparnis (Service- vs. Marketing-Gespräche, Meta-Preise konfigurierbar) | ⏳ | |
+| 19 | `feat/simplified-navigation` | „du“ überall, neue Navigation (7 Punkte) mit Weiterleitungen, Start, Kontakte, Kunden zurückholen, Assistentin, Einstellungen | ⏳ | |
+| 20 | `feat/channels-wizard` | Kanal-Karten mit einem „Verbinden“-Button, automatische Einrichtung, Website-Chat-Code | ⏳ | |
+| 21 | `feat/ui-calm` | Weniger Rauschen (Texte, Farben, Badges), Demo-Menü, leere Zustände, Onboarding in 4 Schritten, mobil 375 px | ⏳ | |
+| 22 | `docs/readme-refresh` | README auf Ist-Stand (Selbstregistrierung, Architektur, „Simuliert vs. angebunden“) | ⏳ | |
 
 ## Produktplan
 
@@ -98,6 +111,37 @@ Status: ⏳ offen · 🚧 in Arbeit · ✅ in `dev` gemergt · ⛔ blockiert (si
 - Kennzahlen: Gespräche, Anteil von der KI gelöst, Übergaben, Buchungen, Antwortzeit, Kampagnen, Budgetverbrauch
 - WhatsApp-Ersparnis: eingesparte Arbeitszeit und Kosten (Annahmen sichtbar und einstellbar)
 - Demo-Modus für Präsentationen; öffentliche Landingpage (Tarife aus der DB)
+
+### 17. Fehler aus dem Review
+- Demo-Modell versteht Terminauswahl in kurzen Antworten („die 2 bitte“, „nehme 3“, „2 passt“, „lieber die zweite“, Uhrzeiten); Zustimmung gilt nur für die zuletzt gestellte Frage; nicht verstandene Auswahl → Termine erneut anbieten statt Übergabe; mehrere Themen in einer Nachricht werden alle beantwortet (Unit-Tests)
+- Gesprächskopf: Name nicht abgeschnitten (1280 px und 375 px), Status neben dem Namen, eine Hauptaktion + ⋯-Menü; keine Rückgabe an die Assistenz bei abgeschlossenen Gesprächen
+- Budget und Kostenaufstellung aus denselben Nutzungsdaten (Summe = Budgetverbrauch); „Anmeldungen abgeschlossen“ mit identischem Zeitraumfilter in der Liste; Seed-Daten stimmig
+- Testchat-Titel nach Kanal, Rechtstexte ohne Zirkelverweis, keine Entwicklerhinweise in der UI, kürzere Quellen-Labels
+
+### 18. WhatsApp-Ersparnis
+- Neben der Arbeitszeit: Anzahl der von Kund·innen begonnenen Gespräche (Service-Fenster) vs. Marketing-Vorlagen und die Ersparnis nach Meta-Preisen (Marketing, Utility/Service, Freikontingent) – Preise als Konfiguration, nicht im Code; Instagram/Messenger kostenlos
+
+### 19. Neue Navigation
+- 7 Punkte: Start, Gespräche, Termine, Kontakte, Kunden zurückholen, Assistentin, Einstellungen; alte Pfade leiten weiter
+- Start: 4 Kennzahlen, „Braucht deine Aufmerksamkeit“ (max. 5), Rest hinter „Mehr Details“
+- Kontakte vereint Mitgliedschaften und Datenschutz (Filter, Aktionen in der Kontaktkarte); Aufbewahrung in Einstellungen
+- Kunden zurückholen als Schritt-Assistent (Wen? → Text → Tempo → Vorschau mit Kosten → Starten)
+- Assistentin: Fragebogen „Über dein Studio“ mit Beispielen + Testchat
+- Überall „du“ (App, Landingpage, Systemtexte, Assistenz-Standard); E2E-Tests für Navigation und Assistenten
+
+### 20. Kanäle für Nicht-Techniker
+- Eine Karte je Kanal (WhatsApp, Instagram, Messenger, Website-Chat) mit Status und genau einem Button
+- Technische Zugangsdaten werden automatisch angelegt und nur unter „Erweitert“ gezeigt
+- Website-Chat: Code kopieren + Kurzanleitung WordPress/Wix/Jimdo; fehlende Voraussetzungen als ein freundlicher Satz
+
+### 21. Ruhigere Oberfläche
+- Erklärtexte ein Satz, Details in ⓘ/„Mehr erfahren“; max. 4 Statusfarben; weniger Badges/Rahmen
+- Schmaler Demo-Hinweis, Demo-Aktionen gebündelt in einem Demo-Menü (nur im Demo-Modus)
+- Leere Zustände mit genau einem nächsten Schritt; Onboarding max. 4 Schritte, danach Checkliste „Noch offen“ auf Start
+- Alle neuen Seiten bei 375 px ohne horizontales Scrollen
+
+### 22. README
+- Selbstregistrierung, Architektur-Kurzfassung und Tabelle „Simuliert vs. angebunden“ (Chatwoot, Claude Haiku, Stripe) auf Ist-Stand
 
 ### 16. Pilot-Bereitschaft
 - E2E-Szenarien für den gesamten Fluss (Chatwoot-Webhook gegen Mock-Server, Übergabe, Kampagne, Onboarding)

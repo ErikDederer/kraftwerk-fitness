@@ -3,6 +3,7 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { channelForSource } from "@/domain/labels";
 import { handleCustomerMessage, type EngineOutcome } from "@/server/assistant/engine";
 import { AuthorizationError, requireStaff, type StaffContext } from "@/server/auth/context";
 import { rateLimit } from "@/server/rate-limit";
@@ -165,7 +166,7 @@ export async function createSimulatedConversation(source: string): Promise<Actio
       if (error) continue;
       const { data: conv, error: convErr } = await db
         .from("conversations")
-        .insert({ studio_id: ctx.studioId, contact_id: contact.id })
+        .insert({ studio_id: ctx.studioId, contact_id: contact.id, channel: channelForSource(parsedSource.data) })
         .select("id")
         .single();
       if (convErr) return { ok: false, error: "Gespräch konnte nicht angelegt werden." };

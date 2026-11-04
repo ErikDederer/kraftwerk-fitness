@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, ExternalLink, IdCard, MessagesSquare } from "lucide-react";
+import { ArrowLeft, IdCard, MessagesSquare } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
 import { AutoRefresh } from "@/components/inbox/auto-refresh";
 import { ContactCard } from "@/components/inbox/contact-card";
@@ -72,31 +72,21 @@ export default async function NachrichtenPage({ searchParams }: PageProps<"/nach
               <Link href={backHref} className="rounded-md p-1 hover:bg-muted lg:hidden" aria-label="Zurück zur Liste">
                 <ArrowLeft className="size-4" />
               </Link>
-              <div className="min-w-0 flex-1">
-                <h2 className="truncate font-semibold">{detail.contact.display_name}</h2>
-                <div className="mt-0.5 flex items-center gap-2">
-                  <StatusBadge status={detail.conversation.status} />
-                  {detail.conversation.assignedName && detail.conversation.status === "team_active" && (
-                    <span className="text-xs text-muted-foreground">bei {detail.conversation.assignedName}</span>
-                  )}
+              <div className="min-w-[11rem] flex-1">
+                <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                  <h2 className="min-w-0 max-w-full truncate font-semibold">{detail.contact.display_name}</h2>
+                  <StatusBadge status={detail.conversation.status} className="shrink-0" />
                 </div>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {cwLink && detail.conversation.chatwootConversationId && (
-                  <Button size="sm" variant="outline" asChild>
-                    <a
-                      href={`${inboxBase}/app/accounts/${cwLink.account_id}/conversations/${detail.conversation.chatwootConversationId}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <ExternalLink aria-hidden /> In Team-Inbox öffnen
-                    </a>
-                  </Button>
+                {detail.conversation.assignedName && detail.conversation.status === "team_active" && (
+                  <p className="mt-0.5 truncate text-xs text-muted-foreground">bei {detail.conversation.assignedName}</p>
                 )}
+              </div>
+              <div className="ml-auto flex shrink-0 items-center gap-1.5">
                 {simulatorEnabled && !detail.conversation.chatwootConversationId && (
                   <Simulator
                     conversationId={detail.conversation.id}
                     contactName={detail.contact.display_name}
+                    channel={detail.conversation.channel}
                     messages={detail.messages}
                     allowedOrigin={allowedOrigin}
                     studioName={ctx.studioName}
@@ -107,11 +97,16 @@ export default async function NachrichtenPage({ searchParams }: PageProps<"/nach
                   conversationId={detail.conversation.id}
                   status={detail.conversation.status}
                   assignedToMe={detail.conversation.assignedToMe}
+                  inboxUrl={
+                    cwLink && detail.conversation.chatwootConversationId
+                      ? `${inboxBase}/app/accounts/${cwLink.account_id}/conversations/${detail.conversation.chatwootConversationId}`
+                      : undefined
+                  }
                 />
                 <Sheet>
                   <SheetTrigger asChild>
-                    <Button size="sm" variant="ghost" className="xl:hidden">
-                      <IdCard aria-hidden /> Kundenkarte
+                    <Button size="icon-sm" variant="ghost" className="min-[1400px]:hidden" aria-label="Kundenkarte" title="Kundenkarte">
+                      <IdCard aria-hidden />
                     </Button>
                   </SheetTrigger>
                   <SheetContent className="overflow-y-auto p-0">
@@ -138,7 +133,7 @@ export default async function NachrichtenPage({ searchParams }: PageProps<"/nach
 
       {/* Kundenkarte */}
       {detail && (
-        <aside aria-label="Kundenkarte" className="hidden w-80 shrink-0 overflow-y-auto border-l bg-card xl:block">
+        <aside aria-label="Kundenkarte" className="hidden w-80 shrink-0 overflow-y-auto border-l bg-card min-[1400px]:block">
           <ContactCard detail={detail} />
         </aside>
       )}
