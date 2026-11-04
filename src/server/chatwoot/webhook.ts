@@ -1,4 +1,5 @@
 import "server-only";
+import { markChannelConnected } from "./channels";
 import { handleCustomerMessage, type EngineDeps } from "@/server/assistant/engine";
 import type { AppConfig } from "@/server/config";
 import type { Db } from "@/server/supabase/clients";
@@ -81,6 +82,7 @@ export async function processChatwootWebhook(
       });
       const row = data?.[0];
       if (error || !row) return { status: 500, body: { error: "Zuordnung fehlgeschlagen" } };
+      await markChannelConnected(db, link.studioId, event.channel);
       deps.schedule(async () => {
         await handleCustomerMessage(
           { db, config, adapter: deps.adapter, now: deps.now },

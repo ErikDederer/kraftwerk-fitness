@@ -62,8 +62,10 @@ test("Self-Service: registrieren, Studio anlegen, Inbox einrichten, Wissen eintr
   await expect(page.getByRole("heading", { name: "Einrichtung – E2E Studio Mitte" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Kanäle verbinden" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Team-Inbox automatisch einrichten" }).click();
-  await expect(page.getByText("Demo: Die Verbindung wurde simuliert")).toBeVisible();
+  // Team-Inbox wurde beim Anlegen automatisch eingerichtet – ein Knopf je Kanal
+  const wa = page.getByRole("list", { name: "Kanäle" }).getByRole("listitem", { name: "WhatsApp" });
+  await wa.getByRole("button", { name: "Verbinden" }).click();
+  await expect(wa.getByText("Verbunden", { exact: true })).toBeVisible();
 
   await page.getByRole("link", { name: "Weiter" }).click();
   await expect(page.getByRole("heading", { name: "Wissen ausfüllen" })).toBeVisible();

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type Stripe from "stripe";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { handleStripeEvent } from "@/server/billing/stripe";
+import { connectWebChat, getChannelState, simulateChannel } from "@/server/chatwoot/channels";
 import { provisionChatwoot } from "@/server/chatwoot/platform";
 import { chainPosition, createStudioForUser } from "@/server/onboarding/studio";
 import { serviceDb, TEST_PASSWORD, userDb } from "../support/db";
@@ -106,16 +107,19 @@ describe("Team-Inbox einrichten", () => {
     expect(await provisionChatwoot(serviceDb() as never, testConfig(), { id: studios[1], name: "West" }, { email, name: "x" })).toEqual({ ok: false, error: "Die Team-Inbox ist bereits verbunden." });
   });
 
-  it("Connected: Account, Admin-Nutzer, Agent Bot über die Platform API; Token verschlüsselt gespeichert", async () => {
+  it("Connected: Account, Admin, Agent Bot, Einrichtungs-Nutzer und Team „Empfang“; Tokens verschlüsselt", async () => {
     const calls: { path: string; body: Record<string, unknown> }[] = [];
+    let users = 0;
     const fake = (async (url: string, init: RequestInit) => {
       const path = new URL(url).pathname.replace("/platform/api/v1", "");
       calls.push({ path, body: JSON.parse(String(init.body)) });
       const responses: Record<string, unknown> = {
         "/accounts": { id: 912345 },
-        "/users": { id: 77 },
+        "/users": path === "/users" && ++users === 1 ? { id: 77 } : { id: 78, access_token: "setup-token-geheim" },
         "/accounts/912345/account_users": {},
         "/agent_bots": { id: 5, access_token: "bot-token-geheim" },
+        "/api/v1/accounts/912345/teams": { id: 9 },
+        "/api/v1/accounts/912345/teams/9/team_members": [],
       };
       return new Response(JSON.stringify(responses[path] ?? {}), { status: path in responses ? 200 : 404 });
     }) as unknown as typeof fetch;
@@ -128,11 +132,67 @@ describe("Team-Inbox einrichten", () => {
     };
     const r = await provisionChatwoot(serviceDb() as never, config, { id: studios[0], name: "Ost" }, { email, name: "Test Inhaber" }, { fetch: fake });
     expect(r).toEqual({ ok: true, mode: "chatwoot", accountId: 912345, inboxUrl: "https://inbox.example/app/accounts/912345/settings/inboxes/new", ownerInvited: true });
-    expect(calls.map((c) => c.path)).toEqual(["/accounts", "/users", "/accounts/912345/account_users", "/agent_bots"]);
+    expect(calls.map((c) => c.path)).toEqual([
+      "/accounts",
+      "/users",
+      "/accounts/912345/account_users",
+      "/agent_bots",
+      "/users",
+      "/accounts/912345/account_users",
+      "/api/v1/accounts/912345/teams",
+      "/api/v1/accounts/912345/teams/9/team_members",
+    ]);
     expect(String(calls[3].body.outgoing_url)).toMatch(/^http:\/\/localhost:3000\/api\/channels\/chatwoot\/[A-Za-z0-9_-]{43}$/);
-    const { data } = await serviceDb().from("chatwoot_links").select("account_id, agent_bot_id, bot_token_ciphertext").eq("studio_id", studios[0]).single();
+    expect(String(calls[4].body.email)).toMatch(/^einrichtung-a912345-[0-9a-f]{8}@tresen\.invalid$/);
+    expect(calls[7].body).toEqual({ user_ids: [77] });
+    const { data } = await serviceDb().from("chatwoot_links").select("account_id, agent_bot_id, bot_token_ciphertext, api_token_ciphertext, handoff_team_id").eq("studio_id", studios[0]).single();
     expect(data?.account_id).toBe(912345);
+    expect(data?.handoff_team_id).toBe(9);
     expect(data?.bot_token_ciphertext).toMatch(/^v1:/);
     expect(data?.bot_token_ciphertext).not.toContain("bot-token-geheim");
+    expect(data?.api_token_ciphertext).toMatch(/^v1:/);
+    expect(data?.api_token_ciphertext).not.toContain("setup-token-geheim");
+
+    // Kanäle: Abgleich mit der Inbox weist der Assistenz alle Inboxen zu und liest den Website-Code
+    const sync: string[] = [];
+    const inboxFetch = (async (url: string, init: RequestInit) => {
+      const path = new URL(url).pathname;
+      sync.push(`${init.method} ${path}`);
+      expect((init.headers as Record<string, string>).api_access_token).toBe("setup-token-geheim");
+      if (path.endsWith("/inboxes") && init.method === "GET") {
+        return Response.json({ payload: [
+          { id: 1, channel_type: "Channel::Whatsapp" },
+          { id: 2, channel_type: "Channel::WebWidget", website_token: "webTOKEN12345" },
+          { id: 3, channel_type: "Channel::Email" },
+        ] });
+      }
+      return Response.json({});
+    }) as unknown as typeof fetch;
+    const state = await getChannelState(serviceDb() as never, config, studios[0], { fetch: inboxFetch });
+    expect(state).toMatchObject({ linked: true, connected: ["whatsapp", "web"], webWidgetToken: "webTOKEN12345", canAutomate: true });
+    expect(sync).toEqual([
+      "GET /api/v1/accounts/912345/inboxes",
+      "POST /api/v1/accounts/912345/inboxes/1/set_agent_bot",
+      "POST /api/v1/accounts/912345/inboxes/2/set_agent_bot",
+    ]);
+    // Innerhalb einer Minute kein erneuter Abgleich
+    sync.length = 0;
+    await getChannelState(serviceDb() as never, config, studios[0], { fetch: inboxFetch });
+    expect(sync).toEqual([]);
+    // Website-Chat ist schon da → Verbinden liefert den vorhandenen Code ohne neue Inbox
+    expect(await connectWebChat(serviceDb() as never, config, { id: studios[0], name: "Ost" }, { fetch: inboxFetch })).toEqual({ ok: true, token: "webTOKEN12345" });
+    expect(sync).toEqual([]);
+  });
+
+  it("Website-Chat: neue Inbox mit Assistenz; Demo simuliert ohne Inbox", async () => {
+    const demoCfg = testConfig();
+    expect(await connectWebChat(serviceDb() as never, demoCfg, { id: randomUUID(), name: "X" })).toEqual({ ok: false, error: "Deine Team-Inbox ist noch nicht eingerichtet." });
+    const r = await connectWebChat(serviceDb() as never, demoCfg, { id: studios[1], name: "West" });
+    expect(r.ok && r.token).toMatch(/^demo[0-9a-f]{24}$/);
+    const { data } = await serviceDb().from("chatwoot_links").select("connected_channels").eq("studio_id", studios[1]).single();
+    expect(data?.connected_channels).toEqual(["web"]);
+    expect(await simulateChannel(serviceDb() as never, studios[1], "instagram")).toBe(true);
+    const again = await serviceDb().from("chatwoot_links").select("connected_channels").eq("studio_id", studios[1]).single();
+    expect(again.data?.connected_channels).toEqual(["web", "instagram"]);
   });
 });

@@ -6,12 +6,14 @@ import { Brand } from "@/components/app-shell/brand";
 import { DemoBanner } from "@/components/app-shell/demo-banner";
 import { ConfigError } from "@/components/config-error";
 import { KnowledgeEditor } from "@/components/knowledge/knowledge-editor";
-import { BillingStep, InboxStep, StudioStep } from "@/components/onboarding/steps";
+import { ChannelCards } from "@/components/channels/channel-cards";
+import { BillingStep, StudioStep } from "@/components/onboarding/steps";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { completeOnboarding } from "@/server/actions/onboarding";
 import { getSessionUser, getStaffContext } from "@/server/auth/context";
 import { getConfigResult } from "@/server/config";
+import { getChannelState } from "@/server/chatwoot/channels";
 import { createServiceClient } from "@/server/supabase/clients";
 
 export const metadata: Metadata = { title: "Einrichtung" };
@@ -41,21 +43,21 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
 
   // Fortschritt je Schritt
   const done: Record<StepId, boolean> = { studio: Boolean(staff), kanaele: false, wissen: false, testchat: false, abo: false };
-  let link: { account_id: number } | null = null;
+  let channels: Awaited<ReturnType<typeof getChannelState>> | null = null;
   let knowledge: { key: string; title: string; content: string; updated_at: string }[] = [];
   let sub: { status: string; billing_accounts: { stripe_customer_id: string | null } | null } | null = null;
   if (staff) {
     const svc = createServiceClient();
     const [l, k, msgs, s] = await Promise.all([
-      svc.from("chatwoot_links").select("account_id").eq("studio_id", staff.studioId).maybeSingle(),
+      getChannelState(svc, config, staff.studioId),
       staff.db.from("knowledge_items").select("key, title, content, updated_at").eq("studio_id", staff.studioId).order("sort"),
       staff.db.from("messages").select("id", { count: "exact", head: true }).eq("studio_id", staff.studioId).eq("role", "assistant"),
       svc.from("studio_subscriptions").select("status, billing_accounts(stripe_customer_id)").eq("studio_id", staff.studioId).maybeSingle(),
     ]);
-    link = l.data;
+    channels = l;
     knowledge = k.data ?? [];
     sub = s.data;
-    done.kanaele = Boolean(link);
+    done.kanaele = channels.connected.length > 0;
     done.wissen = knowledge.filter((x) => x.content.trim()).length >= 3;
     done.testchat = (msgs.count ?? 0) > 0;
     done.abo = sub?.status === "active";
@@ -129,30 +131,16 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
             />
           )}
 
-          {step === "kanaele" && staff && (
+          {step === "kanaele" && staff && channels && (
             <div className="space-y-4 text-sm">
-              <p>
-                Alle Kanäle laufen über deine Team-Inbox. Dort siehst du jedes Gespräch, übernehmen bei Bedarf und geben an die Assistenz zurück.
-              </p>
-              {isOwner ? (
-                <InboxStep connected={done.kanaele} inboxBase={config.chatwoot.publicUrl ?? null} accountId={link?.account_id ?? null} />
-              ) : (
-                <p className="text-muted-foreground">Nur die Inhaber·in kann Kanäle verbinden.</p>
-              )}
-              <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
-                <li>
-                  <strong>WhatsApp:</strong>{" "}
-                  {config.meta?.appId && config.meta.embeddedSignupConfigId
-                    ? "In der Team-Inbox „Kanal hinzufügen → WhatsApp“ wählen und mit deinem Meta-Konto verbinden (Embedded Signup)."
-                    : "Die Verbindung per Meta-Anmeldung (Embedded Signup) wird gerade freigeschaltet – wir melden uns."}
-                </li>
-                <li>
-                  <strong>Instagram, Messenger, Website-Chat:</strong> ebenfalls unter „Kanal hinzufügen“.
-                </li>
-                <li>
-                  Danach in den Kanal-Einstellungen unter „Bot“ die <strong>Tresen Assistenz</strong> auswählen.
-                </li>
-              </ul>
+              <p className="text-muted-foreground">Verbinde die Kanäle, über die dir Kund·innen schreiben. Du kannst das auch später unter Einstellungen machen.</p>
+              <ChannelCards
+                {...channels}
+                isDemo={config.isDemo}
+                inboxUrl={config.chatwoot.publicUrl ?? null}
+                metaReady={{ whatsapp: Boolean(config.meta?.appId && config.meta.embeddedSignupConfigId), social: Boolean(config.meta?.appId) }}
+                canEdit={staff.role !== "staff"}
+              />
               <NextLink to={nextOf("kanaele")} />
             </div>
           )}

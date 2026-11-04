@@ -17,8 +17,8 @@ Leitprinzip: so einfach wie möglich, eine klare Aktion pro Bildschirm, Details 
 |---|--------|--------|--------|----|
 | 17 | `fix/review-bugs` | Demo-Modell (Terminauswahl, Zustimmung, mehrere Themen), Gesprächskopf, konsistente Kennzahlen, Texte | ✅ | [#20](https://github.com/ErikDederer/kraftwerk-fitness/pull/20) |
 | 18 | `feat/whatsapp-savings` | Echte WhatsApp-Ersparnis (Service- vs. Marketing-Gespräche, Meta-Preise konfigurierbar) | ✅ | [#21](https://github.com/ErikDederer/kraftwerk-fitness/pull/21) |
-| 19 | `feat/simplified-navigation` | „du“ überall, neue Navigation (7 Punkte) mit Weiterleitungen, Start, Kontakte, Kunden zurückholen, Assistentin, Einstellungen | 🚧 | |
-| 20 | `feat/channels-wizard` | Kanal-Karten mit einem „Verbinden“-Button, automatische Einrichtung, Website-Chat-Code | ⏳ | |
+| 19 | `feat/simplified-navigation` | „du“ überall, neue Navigation (7 Punkte) mit Weiterleitungen, Start, Kontakte, Kunden zurückholen, Assistentin, Einstellungen | ✅ | [#22](https://github.com/ErikDederer/kraftwerk-fitness/pull/22) |
+| 20 | `feat/channels-wizard` | Kanal-Karten mit einem „Verbinden“-Button, automatische Einrichtung, Website-Chat-Code | 🚧 | |
 | 21 | `feat/ui-calm` | Weniger Rauschen (Texte, Farben, Badges), Demo-Menü, leere Zustände, Onboarding in 4 Schritten, mobil 375 px | ⏳ | |
 | 22 | `docs/readme-refresh` | README auf Ist-Stand (Selbstregistrierung, Architektur, „Simuliert vs. angebunden“) | ⏳ | |
 

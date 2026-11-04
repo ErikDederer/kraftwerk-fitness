@@ -17,18 +17,19 @@ test("Pilot: Kanal-Nachricht → Antwort → Übergabe → Team → Abschluss", 
   await page.goto("/einstellungen");
   await expect(page.getByRole("heading", { level: 1, name: "Einstellungen" })).toBeVisible();
   await page.getByText("Erweitert", { exact: true }).click();
-  await expect(page.getByLabel("Inbox-Account-ID")).toBeVisible();
+  const adv = page.locator("details", { hasText: "Technische Einstellungen" });
+  await expect(adv.getByLabel("Inbox-Account-ID")).toBeVisible();
   const accountId = 600_000 + (counter % 99_999);
-  const hasLink = await page.getByRole("button", { name: "Webhook-URL neu erzeugen" }).isVisible();
+  const hasLink = await adv.getByRole("button", { name: "Webhook-URL neu erzeugen" }).isVisible();
   if (hasLink) {
-    await page.getByRole("button", { name: "Webhook-URL neu erzeugen" }).click();
+    await adv.getByRole("button", { name: "Webhook-URL neu erzeugen" }).click();
   } else {
-    await page.getByLabel("Inbox-Account-ID").fill(String(accountId));
-    await page.getByRole("button", { name: "Verbinden" }).click();
+    await adv.getByLabel("Inbox-Account-ID").fill(String(accountId));
+    await adv.getByRole("button", { name: "Verbinden" }).click();
   }
   const url = (await page.locator("code", { hasText: "/api/channels/chatwoot/" }).textContent())!.trim();
   const path = new URL(url).pathname;
-  const account = Number(await page.getByLabel("Inbox-Account-ID").inputValue()) || accountId;
+  const account = Number(await adv.getByLabel("Inbox-Account-ID").inputValue()) || accountId;
 
   const conversationId = 50_000 + ids();
   const contactId = 70_000 + ids();

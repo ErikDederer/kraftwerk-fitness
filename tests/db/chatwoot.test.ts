@@ -102,6 +102,9 @@ describe("Chatwoot-Webhook → Engine → Zustellung", () => {
 
     const conv = await convByChatwoot(a.studioId, cw);
     expect(conv.channel).toBe("whatsapp");
+    // Die erste Nachricht über einen Kanal markiert ihn auf der Kanal-Karte als verbunden
+    const { data: linkRow } = await serviceDb().from("chatwoot_links").select("connected_channels").eq("studio_id", a.studioId).single();
+    expect(linkRow?.connected_channels).toContain("whatsapp");
     const msgs = await serviceDb()
       .from("messages")
       .select("role, body, delivery_status, external_id")
@@ -231,6 +234,11 @@ describe("RLS: chatwoot_links und outbound_actions", () => {
     expect(error).not.toBeNull();
     const { error: e2 } = await owner.from("chatwoot_links").select("webhook_token_hash");
     expect(e2).not.toBeNull();
+    // Kanalstatus und Website-Code (kein Geheimnis) sind lesbar, der Einrichtungs-Token nicht
+    const { error: e3 } = await owner.from("chatwoot_links").select("connected_channels, web_widget_token, channels_synced_at");
+    expect(e3).toBeNull();
+    const { error: e4 } = await owner.from("chatwoot_links").select("api_token_ciphertext");
+    expect(e4).not.toBeNull();
   });
 
   it("Nutzer können Verknüpfungen weder anlegen noch ändern", async () => {

@@ -6,6 +6,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { ACTIVE_STUDIO_COOKIE, AuthorizationError, getSessionUser, requireStaff } from "@/server/auth/context";
 import { BillingError, createCheckoutSession, createPortalSession } from "@/server/billing/stripe";
+import { isChannelKey } from "@/domain/channels";
+import { connectWebChat, simulateChannel } from "@/server/chatwoot/channels";
 import { provisionChatwoot, type ProvisionResult } from "@/server/chatwoot/platform";
 import { getConfig } from "@/server/config";
 import { createStudioForUser } from "@/server/onboarding/studio";
@@ -77,6 +79,11 @@ export async function createStudio(_prev: StudioState, formData: FormData): Prom
     path: "/",
     maxAge: 60 * 60 * 24 * 180,
   });
+  // Team-Inbox gleich mit anlegen (Account, Bot, Team, Einrichtungs-Nutzer) – die Inhaberin sieht davon nichts.
+  // Schlägt das fehl (z. B. Inbox gerade nicht erreichbar), bietet „Kanäle“ einen Knopf zum erneuten Versuch.
+  await provisionChatwoot(createServiceClient(), user.config, { id: r.studioId, name: parsed.data.studioName }, { email: user.email ?? "", name: parsed.data.displayName }).catch(
+    () => null,
+  );
   redirect("/onboarding?schritt=kanaele");
 }
 
@@ -91,6 +98,36 @@ export async function setupInbox(): Promise<ActionResult<ProvisionResult>> {
     revalidatePath("/onboarding");
     revalidatePath("/einstellungen");
     return { ok: true, data: r };
+  } catch (e) {
+    return { ok: false, error: e instanceof AuthorizationError ? e.message : "Einrichtung fehlgeschlagen." };
+  }
+}
+
+/** Website-Chat mit einem Klick verbinden (Inbox, Assistenz, Code). */
+export async function connectWebsiteChat(): Promise<ActionResult<{ token: string }>> {
+  try {
+    const ctx = await requireStaff(["owner", "admin"]);
+    if (!rateLimit(`webchat:${ctx.userId}`, 5, 60 * 60_000).ok) return { ok: false, error: "Bitte später erneut versuchen." };
+    const r = await connectWebChat(createServiceClient(), ctx.config, { id: ctx.studioId, name: ctx.studioName });
+    if (!r.ok) return { ok: false, error: r.error };
+    revalidatePath("/einstellungen");
+    revalidatePath("/onboarding");
+    return { ok: true, data: { token: r.token } };
+  } catch (e) {
+    return { ok: false, error: e instanceof AuthorizationError ? e.message : "Verbindung fehlgeschlagen." };
+  }
+}
+
+/** Demo: Verbindung eines Kanals simulieren – es entsteht keine echte Inbox. */
+export async function simulateChannelConnection(channel: string): Promise<ActionResult> {
+  try {
+    const ctx = await requireStaff(["owner", "admin"]);
+    if (!ctx.config.isDemo) return { ok: false, error: "Nur im Demo-Modus." };
+    if (!isChannelKey(channel)) return { ok: false, error: "Unbekannter Kanal." };
+    if (!(await simulateChannel(createServiceClient(), ctx.studioId, channel))) return { ok: false, error: "Deine Team-Inbox ist noch nicht eingerichtet." };
+    revalidatePath("/einstellungen");
+    revalidatePath("/onboarding");
+    return { ok: true };
   } catch (e) {
     return { ok: false, error: e instanceof AuthorizationError ? e.message : "Einrichtung fehlgeschlagen." };
   }
