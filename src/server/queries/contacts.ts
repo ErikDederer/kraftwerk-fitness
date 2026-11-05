@@ -84,7 +84,7 @@ export async function getContactDetail(ctx: StaffContext, contactId: string, now
     ctx.db.from("scheduled_followups").select("status, status_reason, due_at").eq("studio_id", s).eq("contact_id", contactId).order("due_at", { ascending: false }).limit(1),
     ctx.db
       .from("appointments")
-      .select("id, starts_at, trainers(name), services(name)")
+      .select("id, starts_at, is_test, trainers(name), services(name)")
       .eq("studio_id", s)
       .eq("contact_id", contactId)
       .eq("status", "confirmed")
@@ -98,7 +98,7 @@ export async function getContactDetail(ctx: StaffContext, contactId: string, now
     membership: membership.data,
     permissions: permissions.data ?? [],
     reminder: followups.data?.[0] ?? null,
-    appointments: (appointments.data ?? []).map((a) => ({ id: a.id, startsAt: a.starts_at, trainer: a.trainers?.name ?? "", service: a.services?.name ?? "" })),
+    appointments: (appointments.data ?? []).map((a) => ({ id: a.id, startsAt: a.starts_at, trainer: a.trainers?.name ?? "", service: a.services?.name ?? "", isTest: a.is_test })),
     conversation: conversation.data,
   };
 }

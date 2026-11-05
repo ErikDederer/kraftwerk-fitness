@@ -60,7 +60,10 @@ export function ContactCard({ detail }: { detail: ConversationDetail }) {
           {appointments[0] ? (
             <>
               {appointments[0].service} · {formatSlotLong(new Date(appointments[0].startsAt))}
-              <span className="block text-xs text-muted-foreground">bei {appointments[0].trainer}</span>
+              <span className="block text-xs text-muted-foreground">
+                  bei {appointments[0].trainer}
+                  {appointments[0].isTest && " · Testbuchung – blockiert keinen echten Termin"}
+                </span>
             </>
           ) : (
             "Kein Termin"

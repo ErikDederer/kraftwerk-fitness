@@ -24,6 +24,7 @@ export async function getCalendarWeek(ctx: StaffContext, weekStart: string) {
       .select("id, trainer_id, starts_at, ends_at, conversation_id, created_by, contacts(display_name), services(name)")
       .eq("studio_id", ctx.studioId)
       .eq("status", "confirmed")
+      .eq("is_test", false)
       .lt("starts_at", to)
       .gt("ends_at", from)
       .order("starts_at"),

@@ -87,7 +87,17 @@ const budgetJob: SchedulerJob = {
   },
 };
 
-export const SCHEDULER_JOBS: SchedulerJob[] = [followupsJob, outboxJob, campaignsJob, budgetJob];
+/** Testbuchungen aus dem Testchat nach 24 Stunden entfernen. */
+const testBookingsJob: SchedulerJob = {
+  name: "test-bookings",
+  async run(db) {
+    const { data, error } = await db.rpc("purge_test_appointments");
+    if (error) throw new Error("Testbuchungen konnten nicht entfernt werden");
+    return { removed: data ?? 0 };
+  },
+};
+
+export const SCHEDULER_JOBS: SchedulerJob[] = [followupsJob, outboxJob, campaignsJob, budgetJob, testBookingsJob];
 
 /** Führt alle Jobs nacheinander aus; ein Fehler in einem Job stoppt die anderen nicht. */
 export async function runSchedulerTick(

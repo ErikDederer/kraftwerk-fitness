@@ -25,6 +25,7 @@ export async function getOverview(ctx: StaffContext, now = new Date()) {
         .select("id, services!inner(code)", { count: "exact", head: true })
         .eq("studio_id", s)
         .eq("status", "confirmed")
+        .eq("is_test", false)
         .eq("services.code", "probetraining")
         .gte("created_at", since7),
     ),
@@ -34,6 +35,7 @@ export async function getOverview(ctx: StaffContext, now = new Date()) {
       .select("id, starts_at, conversation_id, contacts(display_name), services(name), trainers(name)")
       .eq("studio_id", s)
       .eq("status", "confirmed")
+      .eq("is_test", false)
       .gte("starts_at", now.toISOString())
       .order("starts_at")
       .limit(5),
@@ -45,7 +47,7 @@ export async function getOverview(ctx: StaffContext, now = new Date()) {
       .order("created_at", { ascending: false })
       .limit(8),
     ctx.db.from("usage_events").select("kind, units").eq("studio_id", s).gte("created_at", since30).limit(10000),
-    count(ctx.db.from("appointments").select("id", { count: "exact", head: true }).eq("studio_id", s).eq("status", "confirmed").gte("created_at", since7)),
+    count(ctx.db.from("appointments").select("id", { count: "exact", head: true }).eq("studio_id", s).eq("status", "confirmed").eq("is_test", false).gte("created_at", since7)),
   ]);
 
   const [handoffs30, conversations30, replies30, recentMessages, campaignSends, studio] = await Promise.all([
