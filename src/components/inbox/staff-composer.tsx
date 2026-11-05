@@ -35,6 +35,10 @@ export function StaffComposer({ conversationId, canWrite }: { conversationId: st
       {!canWrite && (
         <p className="mb-2 text-xs text-muted-foreground">Mit dem Senden übernimmst du das Gespräch – die Assistentin antwortet dann nicht mehr.</p>
       )}
+      {/* Tastenkürzel nur mit Tastatur sinnvoll – auf Touch-Geräten ausgeblendet (über dem Feld, damit der Knopf an seinem Platz bleibt) */}
+      <p id="staff-reply-shortcut" className="mb-1 hidden text-right text-[11px] text-muted-foreground md:pointer-fine:block">
+        Senden mit Strg/⌘ + Enter
+      </p>
       <div className="flex items-end gap-2">
         <Textarea
           id="staff-reply"
@@ -57,10 +61,6 @@ export function StaffComposer({ conversationId, canWrite }: { conversationId: st
           <span className="hidden sm:inline">Senden</span>
         </Button>
       </div>
-      {/* Tastenkürzel nur mit Tastatur sinnvoll – auf Touch-Geräten ausgeblendet */}
-      <p id="staff-reply-shortcut" className="mt-1 hidden text-[11px] text-muted-foreground md:pointer-fine:block">
-        Senden mit Strg/⌘ + Enter
-      </p>
     </form>
   );
 }

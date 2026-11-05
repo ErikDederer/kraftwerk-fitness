@@ -21,7 +21,7 @@ export function MessageList({ messages, allowedOrigin }: { messages: ThreadMessa
                 <span>
                   {m.body}
                   {/* Zeit sichtbar und ohne Komma – Systemhinweise haben keinen Autor */}
-                  <time dateTime={m.createdAt} className="ml-1.5 whitespace-nowrap opacity-70">
+                  <time dateTime={m.createdAt} className="ml-1.5 whitespace-nowrap">
                     · {time}
                   </time>
                 </span>
