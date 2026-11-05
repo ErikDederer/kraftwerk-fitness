@@ -73,8 +73,7 @@ test("Self-Service: registrieren, Studio anlegen, Inbox einrichten, Wissen eintr
   const editor = page.getByRole("textbox", { name: "Wann hast du geöffnet?" });
   await expect(editor).toHaveAttribute("placeholder", /Beispiel:/);
   await editor.fill("Mo–Fr 7–22 Uhr (E2E)");
-  await page.getByRole("button", { name: "Speichern" }).first().click();
-  await expect(page.getByText(/gespeichert/i).first()).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Gespeichert" }).first()).toBeVisible();
 
   // Jederzeit unterbrechbar: „Später weitermachen“ führt zu Start mit Checkliste
   await page.getByRole("link", { name: "Später weitermachen" }).first().click();

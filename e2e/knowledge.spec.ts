@@ -7,8 +7,10 @@ test("Geändertes Wissen wird sofort für Antworten verwendet", async ({ page })
   const original = await field.inputValue();
   const marker = `Bitte Hallenschuhe mitbringen (E2E ${Date.now()}).`;
   await field.fill(marker);
-  await page.getByRole("region", { name: "Was sollen Neue mitbringen?" }).getByRole("button", { name: "Speichern" }).click();
-  await expect(page.getByText(/gilt ab der nächsten Antwort/)).toBeVisible();
+  // Kein Speichern-Knopf: automatisch gespeichert, dezent bestätigt
+  const region = page.getByRole("region", { name: "Was sollen Neue mitbringen?" });
+  await expect(region.getByRole("button", { name: "Speichern" })).toHaveCount(0);
+  await expect(region.getByRole("status")).toHaveText(/Gespeichert/);
 
   try {
     const { sim } = await newTestConversation(page);
@@ -17,8 +19,8 @@ test("Geändertes Wissen wird sofort für Antworten verwendet", async ({ page })
   } finally {
     await page.goto("/assistentin");
     await page.getByRole("textbox", { name: "Was sollen Neue mitbringen?" }).fill(original);
-    await page.getByRole("region", { name: "Was sollen Neue mitbringen?" }).getByRole("button", { name: "Speichern" }).click();
-    await expect(page.getByText(/gilt ab der nächsten Antwort/).first()).toBeVisible();
+    await page.getByRole("textbox", { name: "Was sollen Neue mitbringen?" }).blur();
+    await expect(page.getByRole("region", { name: "Was sollen Neue mitbringen?" }).getByRole("status")).toHaveText(/Gespeichert/);
   }
 });
 
