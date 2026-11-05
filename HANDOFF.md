@@ -122,8 +122,11 @@ Format je Eintrag: **Was** · **Wo** · **Env-Variablen danach** · **Abhängige
 - Mitgliedschaftslink zeigt auf eine Demo-Anmeldeseite; echte Anmeldung hängt von der Studiosoftware ab.
 
 ### T6 Team selbst einladen
-- Einstellungen → Team zeigt Mitglieder und Rollen. Eine Einladung per E-Mail aus der App (Supabase `auth.admin.inviteUserByEmail` + `staff_memberships`, plus Agent in Chatwoot) ist noch nicht umgesetzt, weil sie einen echten Mailversand (SMTP, H3) braucht.
-- Bis dahin: Teammitglieder im Pilot manuell anlegen (Supabase → Authentication → Invite, dann Zeile in `staff_memberships`; in Chatwoot als Agent einladen).
+- Umgesetzt (Aufgabe 27): Einstellungen → Team → „Teammitglied einladen“ (Rolle Team/Admin), Einladung annehmen unter
+  `/einladung?token=…`, Mitglieder entfernen. Der Versand läuft über Supabase Auth (Einladungs-Mail bzw. Anmeldelink für
+  bestehende Konten) und braucht SMTP in Supabase (H3). Kommt keine Mail an, zeigt die App den Link zum Kopieren.
+- Offen: Teammitglieder werden **nicht** automatisch als Agent in der Team-Inbox (Chatwoot) angelegt – sie antworten in der App.
+  Wer zusätzlich in Chatwoot arbeiten soll, dort als Agent einladen.
 
 ## Go-Live-Reihenfolge
 
