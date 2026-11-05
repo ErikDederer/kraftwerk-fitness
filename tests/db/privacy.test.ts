@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { addDaysYmd, berlinToUtc, berlinYmd } from "@/lib/time";
-import { cleanupFixtures, createStudioFixture, serviceDb, userDb, type StudioFixture } from "../support/db";
+import { anonDb, cleanupFixtures, createStudioFixture, serviceDb, userDb, type StudioFixture } from "../support/db";
 import { send } from "../support/engine";
 
 let a: StudioFixture;
@@ -84,7 +84,7 @@ describe("Anonymisierung (Löschung)", () => {
 });
 
 describe("Widerspruch durch das Team", () => {
-  it("storniert Erinnerung; Team kann keine Einwilligung erteilen", async () => {
+  it("storniert Erinnerung; Team kann Einwilligung nicht direkt in die Tabelle schreiben", async () => {
     const { contactId } = await richContact();
     const staff = await userDb(a.staffEmail);
     await staff.rpc("staff_revoke_permission", { p_contact_id: contactId, p_kind: "followup" }).throwOnError();
@@ -93,6 +93,64 @@ describe("Widerspruch durch das Team", () => {
     const direct = await staff.from("communication_permissions").update({ status: "granted" }).eq("contact_id", contactId).select("id");
     expect(direct.error !== null || (direct.data ?? []).length === 0).toBe(true);
     expect((await (await userDb(b.staffEmail)).rpc("staff_revoke_permission", { p_contact_id: contactId, p_kind: "marketing" })).error).not.toBeNull();
+  });
+});
+
+describe("Einwilligung durch das Team erfassen", () => {
+  async function plainContact(studioId = a.studioId) {
+    const { data } = await serviceDb()
+      .from("contacts")
+      .insert({ studio_id: studioId, display_name: "Eva Einwilligung", phone: `+493023125${phoneCounter++}`, source: "website" })
+      .select("id")
+      .single()
+      .throwOnError();
+    return data.id;
+  }
+
+  it("speichert Einwilligung mit Nachweis (wie, Notiz, Zeitpunkt, wer) und Audit", async () => {
+    const contactId = await plainContact();
+    const staff = await userDb(a.staffEmail);
+    const before = Date.now();
+    await staff.rpc("staff_grant_permission", { p_contact_id: contactId, p_kind: "marketing", p_method: "form", p_note: "Formular 12" }).throwOnError();
+    const { data } = await serviceDb()
+      .from("communication_permissions")
+      .select("status, source, consent_method, consent_note, consent_at, updated_by")
+      .eq("contact_id", contactId)
+      .eq("kind", "marketing")
+      .single();
+    expect(data).toMatchObject({ status: "granted", source: "staff", consent_method: "form", consent_note: "Formular 12", updated_by: a.staffId });
+    expect(new Date(data!.consent_at!).getTime()).toBeGreaterThanOrEqual(before - 5000);
+    const { data: audit } = await serviceDb().from("audit_events").select("details").eq("entity_id", contactId).eq("action", "permission.granted");
+    expect(audit?.[0]?.details).toEqual({ kind: "marketing", method: "form" });
+    // Team sieht den Nachweis über RLS
+    const seen = await staff.from("communication_permissions").select("consent_method, consent_at").eq("contact_id", contactId).single();
+    expect(seen.data?.consent_method).toBe("form");
+  });
+
+  it("„Wie erhalten?“ ist Pflicht; „Anders“ braucht eine Notiz", async () => {
+    const contactId = await plainContact();
+    const staff = await userDb(a.staffEmail);
+    expect((await staff.rpc("staff_grant_permission", { p_contact_id: contactId, p_kind: "followup", p_method: "", p_note: "" })).error).not.toBeNull();
+    expect((await staff.rpc("staff_grant_permission", { p_contact_id: contactId, p_kind: "followup", p_method: "other", p_note: " " })).error).not.toBeNull();
+    await staff.rpc("staff_grant_permission", { p_contact_id: contactId, p_kind: "followup", p_method: "other", p_note: "per Instagram" }).throwOnError();
+  });
+
+  it("nach Widerspruch erneut erfassbar; fremdes Studio, anonyme Nutzer und direkte Schreibzugriffe gesperrt", async () => {
+    const contactId = await plainContact();
+    const staff = await userDb(a.staffEmail);
+    await staff.rpc("staff_revoke_permission", { p_contact_id: contactId, p_kind: "marketing" }).throwOnError();
+    await staff.rpc("staff_grant_permission", { p_contact_id: contactId, p_kind: "marketing", p_method: "reception" }).throwOnError();
+    const { data } = await serviceDb().from("communication_permissions").select("status").eq("contact_id", contactId).eq("kind", "marketing").single();
+    expect(data?.status).toBe("granted");
+
+    const foreign = await userDb(b.staffEmail);
+    expect((await foreign.rpc("staff_grant_permission", { p_contact_id: contactId, p_kind: "marketing", p_method: "reception" })).error).not.toBeNull();
+    const direct = await staff
+      .from("communication_permissions")
+      .insert({ studio_id: a.studioId, contact_id: await plainContact(), kind: "marketing", status: "granted", source: "staff" })
+      .select("id");
+    expect(direct.error).not.toBeNull();
+    expect((await anonDb().rpc("staff_grant_permission", { p_contact_id: contactId, p_kind: "marketing", p_method: "reception" })).error).not.toBeNull();
   });
 });
 

@@ -201,14 +201,14 @@ isOneToOne: true
                   ]
                 },"communication_permissions": {
                   Row: {
-                    "consent_at": string | null,"consent_note": string | null,"contact_id": string,"evidence_message_id": string | null,"id": string,"kind": string,"source": string,"status": string,"studio_id": string,"updated_at": string,"updated_by": string | null
+                    "consent_at": string | null,"consent_method": string | null,"consent_note": string | null,"contact_id": string,"evidence_message_id": string | null,"id": string,"kind": string,"source": string,"status": string,"studio_id": string,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "consent_at"?: string | null,"consent_note"?: string | null,"contact_id": string,"evidence_message_id"?: string | null,"id"?: string,"kind": string,"source": string,"status": string,"studio_id": string,"updated_at"?: string,"updated_by"?: string | null
+                    "consent_at"?: string | null,"consent_method"?: string | null,"consent_note"?: string | null,"contact_id": string,"evidence_message_id"?: string | null,"id"?: string,"kind": string,"source": string,"status": string,"studio_id": string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "consent_at"?: string | null,"consent_note"?: string | null,"contact_id"?: string,"evidence_message_id"?: string | null,"id"?: string,"kind"?: string,"source"?: string,"status"?: string,"studio_id"?: string,"updated_at"?: string,"updated_by"?: string | null
+                    "consent_at"?: string | null,"consent_method"?: string | null,"consent_note"?: string | null,"contact_id"?: string,"evidence_message_id"?: string | null,"id"?: string,"kind"?: string,"source"?: string,"status"?: string,"studio_id"?: string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -765,6 +765,9 @@ isOneToOne: false
                            },
 "staff_export_contact":
 { Args: { "p_contact_id": string }; Returns: Json
+                           },
+"staff_grant_permission":
+{ Args: { "p_contact_id": string,"p_kind": string,"p_method": string,"p_note"?: string }; Returns: undefined
                            },
 "staff_return_to_ai":
 { Args: { "p_conversation_id": string }; Returns: undefined

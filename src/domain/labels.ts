@@ -40,6 +40,17 @@ export const MEMBERSHIP_LABELS: Record<MembershipStatus, string> = {
   unknown: "Status unbekannt",
 };
 
+/** „Wie erhalten?“ – Nachweis einer vom Team erfassten Einwilligung */
+export const CONSENT_METHODS = ["reception", "form", "email", "phone", "other"] as const;
+export type ConsentMethod = (typeof CONSENT_METHODS)[number];
+export const CONSENT_METHOD_LABELS: Record<ConsentMethod, string> = {
+  reception: "Am Empfang (mündlich)",
+  form: "Anmelde- oder Einwilligungsformular",
+  email: "Per E-Mail",
+  phone: "Telefonisch",
+  other: "Anders",
+};
+
 export const FOLLOWUP_LABELS = {
   scheduled: "Geplant",
   sent: "Gesendet",
@@ -84,4 +95,37 @@ export function channelForSource(source: ContactSource): Channel {
 
 export function isChannel(v: unknown): v is Channel {
   return typeof v === "string" && v in CHANNEL_LABELS;
+}
+
+export type PermissionRecord = {
+  kind: string;
+  status: string;
+  source: string;
+  updated_at: string;
+  consent_method?: string | null;
+  consent_note?: string | null;
+  consent_at?: string | null;
+};
+
+/**
+ * Nachweis in einem Satz: wer/wie/wann eingewilligt oder widersprochen hat.
+ * `format` formatiert Zeitpunkte (Berliner Zeit), damit die Domäne keine Zeitzonenlogik braucht.
+ */
+export function permissionEvidence(p: PermissionRecord | undefined, format: (iso: string) => string): string | null {
+  if (!p) return null;
+  if (p.status === "revoked") return `Widersprochen am ${format(p.updated_at)}`;
+  const at = format(p.consent_at ?? p.updated_at);
+  const note = p.consent_note ? ` („${p.consent_note}“)` : "";
+  switch (p.source) {
+    case "staff": {
+      const how = p.consent_method && p.consent_method in CONSENT_METHOD_LABELS ? CONSENT_METHOD_LABELS[p.consent_method as ConsentMethod] : "vom Team erfasst";
+      return `Eingewilligt am ${at} · ${how}${note}`;
+    }
+    case "chat_consent":
+      return `Im Chat zugestimmt am ${at}`;
+    case "import":
+      return `Laut importierter Liste${note}`;
+    default:
+      return `Eingewilligt am ${at}`;
+  }
 }

@@ -115,7 +115,7 @@ export async function getConversationDetail(ctx: StaffContext, conversationId: s
       .limit(3),
     ctx.db
       .from("communication_permissions")
-      .select("kind, status, source, updated_at")
+      .select("kind, status, source, updated_at, consent_method, consent_note, consent_at")
       .eq("studio_id", ctx.studioId)
       .eq("contact_id", conv.contact_id),
     ctx.db
