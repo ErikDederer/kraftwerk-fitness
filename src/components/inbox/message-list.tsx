@@ -18,8 +18,13 @@ export function MessageList({ messages, allowedOrigin }: { messages: ThreadMessa
             <li key={m.id} className="flex justify-center">
               <span className="inline-flex max-w-[90%] items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground">
                 <Info className="size-3 shrink-0" aria-hidden />
-                <span>{m.body}</span>
-                <span className="sr-only">, {time}</span>
+                <span>
+                  {m.body}
+                  {/* Zeit sichtbar und ohne Komma – Systemhinweise haben keinen Autor */}
+                  <time dateTime={m.createdAt} className="ml-1.5 whitespace-nowrap">
+                    · {time}
+                  </time>
+                </span>
               </span>
             </li>
           );

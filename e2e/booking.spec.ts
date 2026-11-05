@@ -28,3 +28,22 @@ test("A: Probetraining im Testchat buchen – Testbuchung blockiert keinen echte
   await expect(page.getByRole("heading", { name: "Termine", level: 1 })).toBeVisible();
   await expect(page.getByRole("button", { name: `Probetraining mit ${contactName}` })).toHaveCount(0);
 });
+
+test("Wochenraster: Termin zeigt Uhrzeit und Name, Details per Klick", async ({ page }) => {
+  await page.goto("/termine", { waitUntil: "networkidle" });
+  const grid = page.locator("div.md\\:block").first();
+  const block = grid.getByRole("button", { name: / mit .+, \d{2}:\d{2}–\d{2}:\d{2}, / }).first();
+  if ((await block.count()) === 0) {
+    await page.getByRole("link", { name: "Nächste Woche" }).click();
+    await page.waitForURL(/woche=/);
+    await page.waitForLoadState("networkidle");
+  }
+  await expect(block).toBeVisible();
+  const label = (await block.getAttribute("aria-label"))!;
+  const name = label.split(" mit ")[1].split(",")[0];
+  await expect(block).toContainText(new RegExp(`\\d{2}:\\d{2} ${name.split(" ")[0]}`));
+  await block.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText(name, { exact: true })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Termin absagen" })).toBeVisible();
+});
