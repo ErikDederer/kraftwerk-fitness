@@ -46,7 +46,8 @@ export function StaffComposer({ conversationId, canWrite }: { conversationId: st
               submit();
             }
           }}
-          placeholder="Antwort als Team schreiben … (Strg/⌘ + Enter)"
+          placeholder="Antwort als Team schreiben …"
+          aria-describedby="staff-reply-shortcut"
           rows={2}
           maxLength={2000}
           className="min-h-10 resize-none"
@@ -56,6 +57,10 @@ export function StaffComposer({ conversationId, canWrite }: { conversationId: st
           <span className="hidden sm:inline">Senden</span>
         </Button>
       </div>
+      {/* Tastenkürzel nur mit Tastatur sinnvoll – auf Touch-Geräten ausgeblendet */}
+      <p id="staff-reply-shortcut" className="mt-1 hidden text-[11px] text-muted-foreground md:pointer-fine:block">
+        Senden mit Strg/⌘ + Enter
+      </p>
     </form>
   );
 }

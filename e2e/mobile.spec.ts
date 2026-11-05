@@ -16,3 +16,18 @@ test("Telefon: Navigation über Menü, Liste → Gespräch → zurück", async (
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
   expect(overflow).toBe(false);
 });
+
+test("Telefon: Termine beginnen mit „Heute“, Antwortfeld ohne Tastenkürzel, Systemhinweis ohne Komma", async ({ page }) => {
+  await page.goto("/termine");
+  const days = page.locator("ol").filter({ has: page.getByRole("heading", { level: 2 }) }).first();
+  await expect(days.getByRole("heading", { level: 2 }).first()).toHaveText("Heute");
+
+  await page.goto("/gespraeche?status=team_required");
+  await page.getByRole("list", { name: "Gespräche" }).getByRole("link").first().click();
+  await expect(page.getByRole("textbox", { name: "Antwort als Team" })).toBeVisible();
+  await expect(page.getByText("Strg/⌘ + Enter", { exact: false })).toBeHidden();
+  const note = page.getByRole("list", { name: "Nachrichtenverlauf" }).getByText(/An das Team übergeben/).first();
+  await expect(note).toBeVisible();
+  expect(await note.textContent()).not.toMatch(/,\s*\d{2}\.\d{2}\./);
+  await expect(note).toContainText(/· \d{2}\.\d{2}\. \d{2}:\d{2}/);
+});

@@ -42,22 +42,21 @@ export function AppointmentBlock({
           type="button"
           style={style}
           className={cn(
-            "overflow-hidden rounded-md border-l-4 px-1.5 py-0.5 text-left text-[11px] leading-tight shadow-xs transition hover:brightness-95 focus-visible:z-10",
+            "overflow-hidden rounded-md border-l-4 px-1.5 py-0.5 text-left text-xs leading-tight shadow-xs transition hover:z-10 hover:brightness-95 focus-visible:z-10",
             colorClass,
-            compact ? "w-full" : "absolute inset-x-0.5",
+            compact ? "w-full py-1.5" : "absolute",
           )}
+          title={`${time} · ${appt.contactName} · ${appt.serviceName} · ${trainerName}`}
           aria-label={`${appt.serviceName} mit ${appt.contactName}, ${time}, ${trainerName}`}
         >
-          {short ? (
-            <span className="block truncate">
-              <span className="font-semibold">{formatBerlin(startsAt, "HH:mm")}</span> {appt.contactName}
+          {/* Erst Uhrzeit und Name – das ist, was man im Raster sucht */}
+          <span className="block truncate">
+            <span className="font-semibold tabular-nums">{formatBerlin(startsAt, "HH:mm")}</span> {appt.contactName}
+          </span>
+          {(!short || compact) && (
+            <span className="block truncate opacity-80">
+              {appt.serviceName} · {trainerName.split(" ")[0]}
             </span>
-          ) : (
-            <>
-              <span className="block font-semibold">{time}</span>
-              <span className="block truncate">{appt.serviceName}</span>
-              <span className="block truncate opacity-80">{appt.contactName}</span>
-            </>
           )}
         </button>
       </DialogTrigger>

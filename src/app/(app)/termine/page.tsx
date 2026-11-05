@@ -6,6 +6,7 @@ import { trainerColor } from "@/components/calendar/trainer-colors";
 import { ScheduleEditor } from "@/components/knowledge/schedule-editor";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
+import { layoutLanes } from "@/domain/calendar";
 import { computeSlots } from "@/domain/slots";
 import { addDaysYmd, berlinHm, berlinToUtc, berlinYmd, formatBerlin, formatRelativeDayLabel, isoWeekday, parseHm, startOfWeekYmd } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -79,6 +80,11 @@ export default async function TerminePage({ searchParams }: PageProps<"/termine"
     const s = q.toString();
     return `/termine${s ? `?${s}` : ""}`;
   };
+
+  // Mobil: In der laufenden Woche beginnt die Liste mit „Heute“
+  const isCurrentWeek = weekStart === startOfWeekYmd(today);
+  const mobileDays = isCurrentWeek ? days.filter((d) => d >= today) : days;
+  const pastDays = isCurrentWeek ? days.filter((d) => d < today) : [];
 
   const weekLabel = `${formatBerlin(berlinToUtc(weekStart, "12:00"), "d. MMMM")} – ${formatBerlin(berlinToUtc(addDaysYmd(weekStart, 6), "12:00"), "d. MMMM yyyy")}`;
 
@@ -169,7 +175,6 @@ export default async function TerminePage({ searchParams }: PageProps<"/termine"
                   {shownTrainers.map((t) => {
                     const color = trainerColor(t.color);
                     const rules = data.rules.filter((r) => r.trainerId === t.id && r.weekday === wd);
-                    const dayAppts = appts.filter((a) => a.trainerId === t.id && berlinYmd(new Date(a.startsAt)) === d);
                     return (
                       <div key={t.id} className="relative">
                         {rules.map((r, i) => {
@@ -183,34 +188,64 @@ export default async function TerminePage({ searchParams }: PageProps<"/termine"
                             />
                           );
                         })}
-                        {dayAppts.map((a) => {
-                          const s = minutes(berlinHm(new Date(a.startsAt)));
-                          const e = minutes(berlinHm(new Date(a.endsAt)));
-                          const top = clampTop(s);
-                          return (
-                            <AppointmentBlock
-                              key={a.id}
-                              appt={a}
-                              trainerName={t.name}
-                              colorClass={color.block}
-                              style={{ top, height: Math.max(clampTop(e) - top, ROW_PX) }}
-                              short={e - s <= 30}
-                            />
-                          );
-                        })}
                       </div>
                     );
                   })}
                 </div>
+                {/* Termine über die volle Tagesbreite – nur gleichzeitige Termine teilen sich den Platz */}
+                {(() => {
+                  const dayAppts = appts.filter((a) => berlinYmd(new Date(a.startsAt)) === d);
+                  const spans = dayAppts.map((a) => ({ id: a.id, start: minutes(berlinHm(new Date(a.startsAt))), end: minutes(berlinHm(new Date(a.endsAt))) }));
+                  const lanes = layoutLanes(spans);
+                  return dayAppts.map((a, i) => {
+                    const { start: st, end: en } = spans[i];
+                    const { lane, lanes: n } = lanes.get(a.id)!;
+                    const t = trainerById.get(a.trainerId)!;
+                    const top = clampTop(st);
+                    return (
+                      <AppointmentBlock
+                        key={a.id}
+                        appt={a}
+                        trainerName={t.name}
+                        colorClass={trainerColor(t.color).block}
+                        style={{
+                          top,
+                          height: Math.max(clampTop(en) - top, ROW_PX) - 2,
+                          left: `calc(${(lane / n) * 100}% + 2px)`,
+                          width: `calc(${100 / n}% - 4px)`,
+                        }}
+                        short={en - st <= 30}
+                      />
+                    );
+                  });
+                })()}
               </div>
             );
           })}
         </div>
       </div>
 
-      {/* Mobil: Tagesliste */}
+      {/* Mobil: Tagesliste – in der aktuellen Woche ab „Heute“, frühere Tage eingeklappt */}
+      {pastDays.length > 0 && (
+        <details className="rounded-xl border bg-card p-3 text-sm md:hidden">
+          <summary className="cursor-pointer text-muted-foreground">
+            Frühere Tage dieser Woche ({pastDays.length})
+          </summary>
+          <ul className="mt-2 space-y-1.5">
+            {pastDays.map((d) => {
+              const dayAppts = appts.filter((a) => berlinYmd(new Date(a.startsAt)) === d);
+              return (
+                <li key={d}>
+                  <span className="font-medium">{formatRelativeDayLabel(d, today)}</span>
+                  <span className="text-muted-foreground"> · {dayAppts.length === 1 ? "1 Termin" : `${dayAppts.length} Termine`}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </details>
+      )}
       <ol className="space-y-3 md:hidden">
-        {days.map((d) => {
+        {mobileDays.map((d) => {
           const wd = isoWeekday(d);
           const dayAppts = appts.filter((a) => berlinYmd(new Date(a.startsAt)) === d);
           const hours = shownTrainers
