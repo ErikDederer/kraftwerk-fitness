@@ -40,4 +40,12 @@ test("Kunden zurückholen: Import, Text, Tempo, Vorschau mit Kosten, Start – Q
   await wizard.getByRole("button", { name: "Weiter" }).click();
   await expect(wizard.getByText(/4 schon in diesem Quartal angeschrieben/)).toBeVisible();
   await expect(wizard.getByRole("button", { name: "Starten" })).toBeDisabled();
+
+  // Im Gespräch: Absender „Kampagne“, Status „Wartet auf Antwort“ (nicht „KI“ / „Abgeschlossen“)
+  await page.goto("/gespraeche?q=Pia%20Import");
+  const item = page.getByRole("link", { name: /Pia Import/ }).first();
+  await expect(item.getByText(/^Kampagne:/)).toBeVisible();
+  await expect(item.getByText("Wartet auf Antwort")).toBeVisible();
+  await item.click();
+  await expect(page.getByRole("list", { name: "Nachrichtenverlauf" }).getByText("Kampagne", { exact: true })).toBeVisible();
 });

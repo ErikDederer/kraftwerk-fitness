@@ -248,3 +248,52 @@ describe("RLS: Tarife, Abos, Kampagnen", () => {
     expect(error).not.toBeNull();
   });
 });
+
+describe("Kampagnen-Nachricht im Gespräch", () => {
+  it("erscheint als „Kampagne“, Status „Wartet auf Antwort“; Antwort gibt das Gespräch an die Assistentin", async () => {
+    const { createDemoSender } = await import("@/server/campaigns/sender");
+    const db = serviceDb();
+    const id = await contact(a.studioId, "Wanda Wartet", "+493023125901", 120, "granted");
+    await createDemoSender(db).send({
+      studioId: a.studioId,
+      contactId: id,
+      displayName: "Wanda Wartet",
+      phone: "+493023125901",
+      chatwootContactId: null,
+      template: { name: "reaktivierung", language: "de", category: "marketing", body: "Hallo {{1}}" },
+      params: ["Wanda"],
+      rendered: "Hallo Wanda, wir vermissen dich!",
+    });
+    const { data: conv } = await db.from("conversations").select("id, status").eq("contact_id", id).single().throwOnError();
+    expect(conv.status).toBe("awaiting_reply");
+    const { data: msgs } = await db.from("messages").select("role, meta, delivery_status").eq("conversation_id", conv.id);
+    expect(msgs).toHaveLength(1);
+    expect(msgs![0]).toMatchObject({ role: "assistant", meta: { kind: "campaign", template: "reaktivierung" }, delivery_status: "local" });
+
+    const { data: r } = await db.rpc("channel_record_customer_message", {
+      p_studio_id: a.studioId,
+      p_conversation_id: conv.id,
+      p_body: "Ja, gern wieder!",
+      p_provider: "simulator",
+      p_external_id: `camp-reply:${conv.id}`,
+    });
+    expect(r?.[0]?.status).toBe("ai_active");
+    const { data: sys } = await db.from("messages").select("body").eq("conversation_id", conv.id).eq("role", "system");
+    expect(sys ?? []).toHaveLength(0);
+  });
+
+  it("ein vom Team betreutes Gespräch bleibt beim Team", async () => {
+    const db = serviceDb();
+    const id = await contact(a.studioId, "Theo Team", "+493023125902", 120, "granted");
+    const { data: conv } = await db.from("conversations").insert({ studio_id: a.studioId, contact_id: id, status: "team_active" }).select("id").single().throwOnError();
+    await db.rpc("campaign_record_message", { p_studio_id: a.studioId, p_contact_id: id, p_body: "Hallo Theo", p_template: "reaktivierung", p_simulated: true }).throwOnError();
+    const { data } = await db.from("conversations").select("status").eq("id", conv.id).single();
+    expect(data?.status).toBe("team_active");
+  });
+
+  it("Nutzer können Kampagnen-Nachrichten nicht selbst anlegen", async () => {
+    const staff = await userDb(a.staffEmail);
+    const r = await staff.rpc("campaign_record_message", { p_studio_id: a.studioId, p_contact_id: a.contactId, p_body: "x", p_template: "x", p_simulated: true });
+    expect(r.error).not.toBeNull();
+  });
+});

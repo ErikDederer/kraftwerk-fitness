@@ -36,13 +36,13 @@ export async function listConversations(
   if (ids.length) {
     const { data: msgs } = await ctx.db
       .from("messages")
-      .select("conversation_id, body, role, created_at")
+      .select("conversation_id, body, role, created_at, meta")
       .eq("studio_id", ctx.studioId)
       .in("conversation_id", ids)
       .neq("role", "system")
       .order("created_at", { ascending: false })
       .limit(600);
-    for (const m of msgs ?? []) if (!previews.has(m.conversation_id)) previews.set(m.conversation_id, { body: m.body, role: m.role });
+    for (const m of msgs ?? []) if (!previews.has(m.conversation_id)) previews.set(m.conversation_id, { body: m.body, role: isCampaign(m.meta) ? "campaign" : m.role });
   }
 
   return (data ?? []).map((c) => ({
@@ -58,6 +58,11 @@ export async function listConversations(
   }));
 }
 
+/** Kampagnen-Nachrichten (Vorlagen) tragen meta.kind = "campaign" */
+function isCampaign(meta: unknown) {
+  return (meta as Record<string, unknown> | null)?.kind === "campaign";
+}
+
 export type ThreadMessage = {
   id: string;
   role: "customer" | "assistant" | "staff" | "system";
@@ -65,6 +70,8 @@ export type ThreadMessage = {
   createdAt: string;
   authorName: string | null;
   possibleHealthData: boolean;
+  /** Vorlage aus „Kunden zurückholen“ statt einer Antwort der Assistentin */
+  campaign: boolean;
 };
 
 export async function getConversationDetail(ctx: StaffContext, conversationId: string) {
@@ -140,6 +147,7 @@ export async function getConversationDetail(ctx: StaffContext, conversationId: s
       createdAt: m.created_at,
       authorName: m.author_user_id ? (names.get(m.author_user_id) ?? "Team") : null,
       possibleHealthData: Boolean((m.meta as Record<string, unknown> | null)?.possible_health_data),
+      campaign: isCampaign(m.meta),
     })),
     contact: contact.data!,
     membership: membership.data,

@@ -51,7 +51,7 @@ export function ThreadActions({
   const primary: Action | undefined = status === "closed" ? undefined : mine ? close : takeOver;
   const more: Action[] = [];
   if (status !== "closed") {
-    if (status !== "ai_active") more.push(giveBack);
+    if (status !== "ai_active" && status !== "awaiting_reply") more.push(giveBack);
     if (primary !== close) more.push(close);
   }
 

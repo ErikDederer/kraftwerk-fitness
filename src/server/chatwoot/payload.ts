@@ -38,6 +38,7 @@ const messageEvent = z
     account: z.object({ id }).loose().optional().nullable(),
     conversation: conversationRef,
     attachments: z.array(z.unknown()).optional().nullable(),
+    additional_attributes: z.object({ template_params: z.unknown().optional() }).loose().optional().nullable(),
   })
   .loose();
 
@@ -135,6 +136,8 @@ export function classifyChatwootEvent(json: unknown): ChatwootEvent {
     if (isType(m.message_type, "outgoing", 1)) {
       // Echo unseres eigenen Bots oder automatische Nachrichten → ignorieren
       if (m.sender?.type !== "user") return { kind: "ignore", reason: "not_human_outgoing" };
+      // Vorlagen aus „Kunden zurückholen“ hält die App selbst fest – kein Wechsel zum Team
+      if (m.additional_attributes?.template_params) return { kind: "ignore", reason: "campaign_template" };
       if (!text && !hasAttachments) return { kind: "ignore", reason: "empty_message" };
       return {
         kind: "staff_message",

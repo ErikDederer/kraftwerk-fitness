@@ -1,4 +1,4 @@
-import { Bot, HeartPulse, Info, UserRound } from "lucide-react";
+import { Bot, HeartPulse, Info, Megaphone, UserRound } from "lucide-react";
 import { formatBerlin } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import type { ThreadMessage } from "@/server/queries/inbox";
@@ -25,19 +25,20 @@ export function MessageList({ messages, allowedOrigin }: { messages: ThreadMessa
           );
         }
         const isCustomer = m.role === "customer";
-        const label = m.role === "assistant" ? "Assistentin · KI" : m.role === "staff" ? (m.authorName ?? "Team") : "Kund·in";
+        const label = m.campaign ? "Kampagne" : m.role === "assistant" ? "Assistentin · KI" : m.role === "staff" ? (m.authorName ?? "Team") : "Kund·in";
         return (
           <li key={m.id} className={cn("flex", isCustomer ? "justify-start" : "justify-end")}>
             <div
               className={cn(
                 "max-w-[85%] rounded-2xl border px-3.5 py-2 text-sm shadow-xs sm:max-w-[75%]",
                 isCustomer && "rounded-bl-sm bg-card",
-                m.role === "assistant" && "rounded-br-sm border-primary/15 bg-accent",
+                m.role === "assistant" && !m.campaign && "rounded-br-sm border-primary/15 bg-accent",
+                m.campaign && "rounded-br-sm bg-muted",
                 m.role === "staff" && "rounded-br-sm border-status-team-active/20 bg-status-team-active-bg",
               )}
             >
               <div className="mb-0.5 flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
-                {m.role === "assistant" && <Bot className="size-3" aria-hidden />}
+                {m.campaign ? <Megaphone className="size-3" aria-hidden /> : m.role === "assistant" && <Bot className="size-3" aria-hidden />}
                 {m.role === "staff" && <UserRound className="size-3" aria-hidden />}
                 <span>{label}</span>
                 <span aria-hidden>·</span>
