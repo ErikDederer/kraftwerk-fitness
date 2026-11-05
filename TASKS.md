@@ -13,7 +13,7 @@ Status: ⏳ offen · 🚧 in Arbeit · ✅ in `dev` gemergt · ⛔ blockiert (si
 
 | # | Branch | Inhalt | Status | PR |
 |---|---|---|---|---|
-| 23 | `fix/test-bookings` | Testbuchungen aus dem Testchat markieren, blockieren keine echten Termine, nach 24 h entfernt | 🚧 | |
+| 23 | `fix/test-bookings` | Testbuchungen aus dem Testchat markieren, blockieren keine echten Termine, nach 24 h entfernt | ✅ | [#26](https://github.com/ErikDederer/kraftwerk-fitness/pull/26) |
 | 24 | `fix/campaign-messages` | Kampagnen-Nachrichten im Gespräch als „Kampagne“, Status „Wartet auf Antwort“ bis zur Antwort | ⏳ | |
 | 25 | `feat/channel-status` | Website-Chat „Code noch nicht eingebaut“ bis zur ersten Nachricht, verbundenes Konto + „Trennen“, Demo-Kanäle im Seed | ⏳ | |
 | 26 | `feat/consent-capture` | „Einwilligung erfassen“ mit Herkunft und Zeitstempel als Nachweis (RLS, Tests) | ⏳ | |
