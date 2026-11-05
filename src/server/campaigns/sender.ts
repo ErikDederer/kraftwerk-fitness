@@ -27,38 +27,24 @@ export function createDemoSender(db: Db): CampaignSender {
   return {
     kind: "demo",
     async send(msg) {
-      const { data: existing } = await db
-        .from("conversations")
-        .select("id")
-        .eq("studio_id", msg.studioId)
-        .eq("contact_id", msg.contactId)
-        .order("last_message_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      let conversationId = existing?.id;
-      if (!conversationId) {
-        const { data } = await db
-          .from("conversations")
-          .insert({ studio_id: msg.studioId, contact_id: msg.contactId, status: "closed" })
-          .select("id")
-          .single();
-        conversationId = data!.id;
-      }
-      const { data: m } = await db
-        .from("messages")
-        .insert({
-          studio_id: msg.studioId,
-          conversation_id: conversationId,
-          role: "assistant",
-          body: msg.rendered,
-          meta: { kind: "campaign", template: msg.template.name, simulated: true },
-        })
-        .select("id")
-        .single();
-      await db.from("conversations").update({ last_message_at: new Date().toISOString() }).eq("id", conversationId);
-      return { externalId: `demo:${m?.id ?? "x"}` };
+      const conversationId = await recordCampaignMessage(db, msg, null, true);
+      return { externalId: `demo:${conversationId}` };
     },
   };
+}
+
+/** Hält die Kampagnen-Nachricht im Gesprächsverlauf fest: Absender „Kampagne“, Status „Wartet auf Antwort“. */
+async function recordCampaignMessage(db: Db, msg: TemplateMessage, chatwootConversationId: number | null, simulated: boolean) {
+  const { data, error } = await db.rpc("campaign_record_message", {
+    p_studio_id: msg.studioId,
+    p_contact_id: msg.contactId,
+    p_body: msg.rendered,
+    p_template: msg.template.name,
+    p_simulated: simulated,
+    ...(chatwootConversationId ? { p_chatwoot_conversation_id: chatwootConversationId } : {}),
+  });
+  if (error || !data) throw new Error("Kampagnen-Nachricht konnte nicht gespeichert werden");
+  return data;
 }
 
 /**
@@ -67,6 +53,8 @@ export function createDemoSender(db: Db): CampaignSender {
  * Hinweis: Gegen eine echte WhatsApp-Nummer erst nach Meta-Freigabe getestet werden (HANDOFF.md H4).
  */
 export function createChatwootSender(opts: {
+  /** Service-Client: die gesendete Vorlage erscheint auch im Gesprächsverlauf der App */
+  db?: Db;
   baseUrl: string;
   accountId: number;
   inboxId: number;
@@ -113,6 +101,7 @@ export function createChatwootSender(opts: {
           },
         },
       });
+      if (opts.db) await recordCampaignMessage(opts.db, { ...msg, chatwootContactId: contactId }, conv.id, false);
       return { externalId: `cw:${conv.id}` };
     },
   };
@@ -125,5 +114,5 @@ export async function getCampaignSender(db: Db, config: AppConfig, studioId: str
   const { data } = await db.from("chatwoot_links").select("whatsapp_inbox_id, api_token_ciphertext").eq("studio_id", studioId).single();
   const token = decryptLinkSecret(config, data?.api_token_ciphertext ?? null);
   if (!data?.whatsapp_inbox_id || !token) return null;
-  return createChatwootSender({ baseUrl: config.chatwoot.baseUrl, accountId: link.accountId, inboxId: Number(data.whatsapp_inbox_id), token });
+  return createChatwootSender({ db, baseUrl: config.chatwoot.baseUrl, accountId: link.accountId, inboxId: Number(data.whatsapp_inbox_id), token });
 }

@@ -7,7 +7,7 @@ import { formatBerlin } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import type { ConversationListItem } from "@/server/queries/inbox";
 
-const FILTERS: (ConversationStatus | "all")[] = ["all", "team_required", "ai_active", "team_active", "closed"];
+const FILTERS: (ConversationStatus | "all")[] = ["all", "team_required", "ai_active", "team_active", "awaiting_reply", "closed"];
 
 function href(params: { c?: string; q?: string; status?: string }) {
   const sp = new URLSearchParams();
@@ -82,7 +82,7 @@ export function ConversationList({
                     </time>
                   </div>
                   <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
-                    {c.previewRole === "assistant" ? "KI: " : c.previewRole === "staff" ? "Team: " : ""}
+                    {c.previewRole === "campaign" ? "Kampagne: " : c.previewRole === "assistant" ? "KI: " : c.previewRole === "staff" ? "Team: " : ""}
                     {c.preview || "—"}
                   </p>
                   <div className="mt-1.5 flex items-center gap-1.5">

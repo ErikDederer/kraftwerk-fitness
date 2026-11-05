@@ -1,4 +1,4 @@
-export type ConversationStatus = "ai_active" | "team_required" | "team_active" | "closed";
+export type ConversationStatus = "ai_active" | "awaiting_reply" | "team_required" | "team_active" | "closed";
 export type ContactSource =
   | "website"
   | "instagram_form"
@@ -13,6 +13,7 @@ export type MembershipStatus = "not_sent" | "sent" | "completed" | "unknown";
 
 export const STATUS_LABELS: Record<ConversationStatus, string> = {
   ai_active: "KI aktiv",
+  awaiting_reply: "Wartet auf Antwort",
   team_required: "Team erforderlich",
   team_active: "Vom Team übernommen",
   closed: "Abgeschlossen",

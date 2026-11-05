@@ -4,15 +4,18 @@ import { STATUS_LABELS, type ConversationStatus } from "@/domain/labels";
 /**
  * Ein Farbschema für Status – genau vier Farben, sonst neutral:
  * grün = Assistentin kümmert sich, orange = wartet auf dich, blau = beim Team, grau = abgeschlossen.
+ * „Wartet auf Antwort“ (Kampagne gesendet) ist bewusst neutral: grauer Ring statt eigener Farbe.
  */
 const DOT: Record<ConversationStatus, string> = {
   ai_active: "bg-status-ai",
+  awaiting_reply: "border border-status-closed bg-transparent",
   team_required: "bg-status-team-required",
   team_active: "bg-status-team-active",
   closed: "bg-status-closed",
 };
 const TEXT: Record<ConversationStatus, string> = {
   ai_active: "text-status-ai",
+  awaiting_reply: "text-muted-foreground",
   team_required: "text-status-team-required",
   team_active: "text-status-team-active",
   closed: "text-muted-foreground",

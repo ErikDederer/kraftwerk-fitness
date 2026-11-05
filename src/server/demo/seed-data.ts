@@ -120,7 +120,7 @@ export type SeedContact = {
   lifecycle: "lead" | "member";
   notes: string;
   conversation?: {
-    status: "ai_active" | "team_required" | "team_active" | "closed";
+    status: "ai_active" | "awaiting_reply" | "team_required" | "team_active" | "closed";
     assignedTo?: "team@studio-nord.test";
     handoffReason?: string;
     /** Minuten vor „jetzt“ */

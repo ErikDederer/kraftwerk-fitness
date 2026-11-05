@@ -276,7 +276,7 @@ export const STUDIO_TOOLS: StudioTool<z.ZodObject>[] = [
     scope: "read",
     input: z
       .object({
-        status: z.enum(["ai_active", "team_required", "team_active", "closed"]).optional(),
+        status: z.enum(["ai_active", "awaiting_reply", "team_required", "team_active", "closed"]).optional(),
         limit: z.number().int().min(1).max(50).optional(),
       })
       .strict(),

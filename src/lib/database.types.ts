@@ -696,6 +696,9 @@ isOneToOne: false
 "campaign_complete_recipient":
 { Args: { "p_error": string,"p_ok": boolean,"p_quarter": string,"p_recipient_id": string,"p_studio_id": string }; Returns: undefined
                            },
+"campaign_record_message":
+{ Args: { "p_body": string,"p_chatwoot_conversation_id"?: number,"p_contact_id": string,"p_simulated": boolean,"p_studio_id": string,"p_template": string }; Returns: string
+                           },
 "channel_apply_chatwoot_status":
 { Args: { "p_chatwoot_status": string,"p_conversation_id": string,"p_studio_id": string }; Returns: string
                            },

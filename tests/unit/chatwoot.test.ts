@@ -43,6 +43,16 @@ describe("Chatwoot-Ereignisse einordnen", () => {
     ).toEqual({ kind: "ignore", reason: "not_human_outgoing" });
   });
 
+  it("Vorlage aus „Kunden zurückholen“ ist keine Übernahme durch das Team", () => {
+    const e = classifyChatwootEvent({
+      ...incoming,
+      message_type: "outgoing",
+      sender: { id: 9, name: "Einrichtung", type: "user" },
+      additional_attributes: { template_params: { name: "reaktivierung", language: "de" } },
+    });
+    expect(e).toEqual({ kind: "ignore", reason: "campaign_template" });
+  });
+
   it("Antwort einer Mitarbeiterin wird als Team-Nachricht erkannt", () => {
     const e = classifyChatwootEvent({ ...incoming, id: 102, content: "Hi, hier ist Sam", message_type: "outgoing", sender: { id: 9, name: "Sam", type: "user" } });
     expect(e).toMatchObject({ kind: "staff_message", messageId: 102, conversationId: 900, authorName: "Sam", text: "Hi, hier ist Sam" });
