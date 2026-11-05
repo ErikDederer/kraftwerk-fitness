@@ -112,3 +112,20 @@ export function countChannelStarts(
   }
   return counts;
 }
+
+/**
+ * Hochrechnung eines Monatswerts: bisheriger Wert ÷ vergangene Tage × Tage im Monat (Berliner Kalendertage).
+ * `periodStart` ist der Monatserste (YYYY-MM-DD), `today` der heutige Tag (YYYY-MM-DD).
+ */
+export function monthProjection(valueSoFar: number, periodStart: string, today: string) {
+  const [y, m] = periodStart.split("-").map(Number);
+  const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const elapsed = Math.min(daysInMonth, Math.max(1, Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${periodStart}T00:00:00Z`)) / 86_400_000) + 1));
+  return {
+    projectedEur: Math.round(((valueSoFar / elapsed) * daysInMonth) * 100) / 100,
+    elapsedDays: elapsed,
+    daysInMonth,
+    /** In den ersten Tagen ist die Hochrechnung nur grob */
+    rough: elapsed < 7,
+  };
+}

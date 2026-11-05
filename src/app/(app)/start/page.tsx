@@ -5,8 +5,8 @@ import { SavingsCard } from "@/components/dashboard/savings-card";
 import { EmptyState } from "@/components/empty-state";
 import { AutoRefresh } from "@/components/inbox/auto-refresh";
 import { PageHeader } from "@/components/page-header";
-import { DEFAULT_WHATSAPP_PRICES, maskName, savings, whatsappSavings } from "@/domain/kpis";
-import { formatBerlin, formatSlotLong } from "@/lib/time";
+import { DEFAULT_WHATSAPP_PRICES, maskName, monthProjection, savings, whatsappSavings } from "@/domain/kpis";
+import { berlinYmd, formatBerlin, formatSlotLong } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { requireStaffPage } from "@/server/auth/context";
 import { getStudioBilling } from "@/server/billing/budget";
@@ -110,7 +110,13 @@ export default async function StartPage({ searchParams }: PageProps<"/start">) {
           href="/gespraeche?status=team_required"
           warn={o.metrics.waiting > 0}
         />
-        <Metric icon={PiggyBank} label="Ersparnis" value={eur(saved)} hint={`seit ${since}`} href="#details" />
+        <Metric
+          icon={PiggyBank}
+          label="Ersparnis"
+          value={eur(saved)}
+          hint={`seit ${since} · hochgerechnet ${eur(monthProjection(saved, o.month.periodStart, berlinYmd(new Date())).projectedEur)} im Monat`}
+          href="#details"
+        />
       </div>
 
       {openItems > 0 && !presentation && (

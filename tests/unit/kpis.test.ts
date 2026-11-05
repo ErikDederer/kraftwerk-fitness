@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aiResolutionRate, countChannelStarts, maskName, medianResponseSeconds, savings, whatsappSavings } from "@/domain/kpis";
+import { aiResolutionRate, countChannelStarts, maskName, medianResponseSeconds, monthProjection, savings, whatsappSavings } from "@/domain/kpis";
 
 describe("Kennzahlen", () => {
   it("Anteil von der KI gelöst", () => {
@@ -63,5 +63,14 @@ describe("WhatsApp-Ersparnis", () => {
     ];
     const first = new Map([["a", "customer"], ["b", "assistant"], ["c", "customer"], ["d", "customer"]]);
     expect(countChannelStarts(convs, first)).toEqual({ whatsappCustomerStarted: 1, whatsappMarketing: 1, freeChannels: 2 });
+  });
+});
+
+describe("Monatshochrechnung", () => {
+  it("rechnet den bisherigen Wert auf den ganzen Monat hoch", () => {
+    expect(monthProjection(10, "2026-11-01", "2026-11-05")).toEqual({ projectedEur: 60, elapsedDays: 5, daysInMonth: 30, rough: true });
+    expect(monthProjection(31, "2026-12-01", "2026-12-31")).toMatchObject({ projectedEur: 31, elapsedDays: 31, rough: false });
+    // Erster Tag zählt als ein Tag; Februar hat 28 Tage
+    expect(monthProjection(2, "2027-02-01", "2027-02-01")).toMatchObject({ projectedEur: 56, elapsedDays: 1, daysInMonth: 28 });
   });
 });

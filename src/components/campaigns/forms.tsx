@@ -172,7 +172,7 @@ export function ImportForm() {
 export function CampaignForm({ templates, allowed }: { templates: { id: string; name: string; status: string }[]; allowed: boolean }) {
   const [pending, start] = useTransition();
   const [kind, setKind] = useState("reactivation");
-  if (!allowed) return <p className="text-sm text-muted-foreground">Kampagnen und Reaktivierung sind im Tarif Pro enthalten.</p>;
+  if (!allowed) return <p className="text-sm text-muted-foreground">„Kunden zurückholen“ ist im Tarif Pro enthalten.</p>;
   return (
     <form
       className="grid gap-3 sm:grid-cols-2"

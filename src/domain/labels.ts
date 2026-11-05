@@ -31,13 +31,13 @@ export const SOURCE_LABELS: Record<ContactSource, string> = {
   other: "Sonstiger Kanal",
 };
 
-export const LIFECYCLE_LABELS = { lead: "Interessent", member: "Mitglied" } as const;
+export const LIFECYCLE_LABELS = { lead: "Interessent·in", member: "Mitglied" } as const;
 
 export const MEMBERSHIP_LABELS: Record<MembershipStatus, string> = {
   not_sent: "Link nicht gesendet",
   sent: "Link gesendet",
   completed: "Anmeldung abgeschlossen",
-  unknown: "Status unbekannt",
+  unknown: "Status unklar",
 };
 
 /** „Wie erhalten?“ – Nachweis einer vom Team erfassten Einwilligung */

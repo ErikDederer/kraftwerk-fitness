@@ -69,7 +69,7 @@ export function SettingsForm({ initial, canEdit }: { initial: Settings; canEdit:
           onCheckedChange={(v) => save({ ...s, followup_enabled: v })}
         />
       </Row>
-      <Row id="marketing" label="Werbung & Reaktivierung" hint="Nur über „Kunden zurückholen“ und nur mit Einwilligung."
+      <Row id="marketing" label="Werbung („Kunden zurückholen“)" hint="Nur über „Kunden zurückholen“ und nur mit Einwilligung."
         info="Mit einem von Meta freigegebenen Text, höchstens eine Nachricht pro Person und Quartal. Die Assistentin sendet nie von sich aus Werbung.">
         <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
           <Lock className="size-3.5" aria-hidden /> geregelt

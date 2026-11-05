@@ -1,6 +1,6 @@
 import { PiggyBank } from "lucide-react";
-import { savings, whatsappSavings, type ChannelCounts, type WhatsAppPrices } from "@/domain/kpis";
-import { formatBerlin } from "@/lib/time";
+import { monthProjection, savings, whatsappSavings, type ChannelCounts, type WhatsAppPrices } from "@/domain/kpis";
+import { berlinYmd, formatBerlin } from "@/lib/time";
 import { SavingsForm } from "./savings-form";
 
 const eur = (v: number, digits = 2) =>
@@ -31,6 +31,8 @@ export function SavingsCard({
   const time = savings(replies, minutesPerReply, hourlyRateEur);
   const wa = whatsappSavings(channels, prices);
   const since = formatBerlin(new Date(`${periodStart}T12:00:00Z`), "d. MMMM");
+  const total = time.eur + wa.savedEur;
+  const projection = monthProjection(total, periodStart, berlinYmd(new Date()));
 
   return (
     <section className="rounded-xl border bg-card p-4" aria-labelledby="savings">
@@ -41,7 +43,11 @@ export function SavingsCard({
       <div className="mt-3 grid gap-4 sm:grid-cols-3">
         <div>
           <p className="text-sm text-muted-foreground">Gesamt</p>
-          <p className="text-2xl font-semibold tabular-nums">{eur(time.eur + wa.savedEur)}</p>
+          <p className="text-2xl font-semibold tabular-nums">{eur(total)}</p>
+          <p className="text-xs text-muted-foreground">
+            Hochgerechnet auf den Monat: <span className="font-medium text-foreground">{eur(projection.projectedEur, 0)}</span>
+            {projection.rough && " (grobe Schätzung)"}
+          </p>
         </div>
         <div>
           <p className="text-sm text-muted-foreground">Arbeitszeit</p>
@@ -51,25 +57,37 @@ export function SavingsCard({
           </p>
         </div>
         <div>
-          <p className="text-sm text-muted-foreground">WhatsApp-Kosten</p>
+          <p className="text-sm text-muted-foreground">WhatsApp-Kosten gespart</p>
           <p className="text-2xl font-semibold tabular-nums">{eur(wa.savedEur)}</p>
           <p className="text-xs text-muted-foreground">weil Kund·innen selbst geschrieben haben</p>
         </div>
       </div>
 
-      <ul className="mt-4 space-y-1.5 border-t pt-3 text-sm">
-        <li>
-          <span className="font-medium tabular-nums">{num(channels.whatsappCustomerStarted)}</span> WhatsApp-Gespräche von Kund·innen begonnen –{" "}
-          {wa.serviceCostEur === 0 ? "kostenlos" : eur(wa.serviceCostEur)}
-          <span className="text-muted-foreground"> (als Werbe-Nachricht: {eur(wa.avoidedMarketingEur)})</span>
-        </li>
-        <li>
-          <span className="font-medium tabular-nums">{num(channels.freeChannels)}</span> Gespräche über Instagram, Messenger und Website-Chat – kostenlos
-        </li>
-        <li>
-          <span className="font-medium tabular-nums">{num(channels.whatsappMarketing)}</span> Werbe-Nachrichten von dir – {eur(wa.marketingCostEur)}
-        </li>
-      </ul>
+      <div className="mt-4 grid gap-4 border-t pt-3 text-sm sm:grid-cols-2">
+        <div>
+          <h3 className="mb-1 font-medium">Gespart</h3>
+          <ul className="space-y-1.5">
+            <li>
+              <span className="font-medium tabular-nums">{num(channels.whatsappCustomerStarted)}</span> WhatsApp-Gespräche von Kund·innen begonnen:{" "}
+              {wa.serviceCostEur === 0 ? "kostenlos" : eur(wa.serviceCostEur)}
+              <span className="block text-xs text-muted-foreground">
+                Als Werbe-Nachricht hätten sie {eur(wa.avoidedMarketingEur)} gekostet → <span className="font-medium">{eur(wa.savedEur)} gespart</span>
+              </span>
+            </li>
+            <li>
+              <span className="font-medium tabular-nums">{num(channels.freeChannels)}</span> Gespräche über Instagram, Messenger und Website-Chat: kostenlos
+            </li>
+          </ul>
+        </div>
+        <div>
+          <h3 className="mb-1 font-medium">Deine Werbekosten</h3>
+          <p>
+            <span className="font-medium tabular-nums">{num(channels.whatsappMarketing)}</span> Werbe-Nachrichten („Kunden zurückholen“):{" "}
+            <span className="font-medium">{eur(wa.marketingCostEur)}</span>
+          </p>
+          <p className="text-xs text-muted-foreground">Ausgegeben, nicht gespart – wird von deinem Budget abgezogen.</p>
+        </div>
+      </div>
 
       <details className="mt-3 text-sm">
         <summary className="cursor-pointer text-muted-foreground hover:text-foreground">So rechnen wir</summary>

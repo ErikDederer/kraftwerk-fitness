@@ -38,7 +38,8 @@ test("Kunden zurückholen: Import, Text, Tempo, Vorschau mit Kosten, Start – Q
   await wizard.getByRole("button", { name: "Weiter" }).click();
   await wizard.getByRole("button", { name: "Weiter" }).click();
   await wizard.getByRole("button", { name: "Weiter" }).click();
-  await expect(wizard.getByText(/4 schon in diesem Quartal angeschrieben/)).toBeVisible();
+  await expect(wizard.getByText("Gerade bekommt niemand eine Nachricht", { exact: false })).toBeVisible();
+  await expect(wizard.getByText(/4 Personen wurden schon in diesem Quartal angeschrieben – nächste Möglichkeit ab 1\. (Januar|April|Juli|Oktober) \d{4}/)).toBeVisible();
   await expect(wizard.getByRole("button", { name: "Starten" })).toBeDisabled();
 
   // Im Gespräch: Absender „Kampagne“, Status „Wartet auf Antwort“ (nicht „KI“ / „Abgeschlossen“)
