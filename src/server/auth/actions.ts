@@ -3,6 +3,7 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { safeNextPath } from "@/domain/team";
 import { ACTIVE_STUDIO_COOKIE } from "@/server/auth/context";
 import { getConfig } from "@/server/config";
 import { rateLimit } from "@/server/rate-limit";
@@ -34,7 +35,7 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
   const { error } = await db.auth.signInWithPassword({ email, password: parsed.data.password });
   // Einheitliche Meldung – verrät nicht, ob das Konto existiert
   if (error) return { error: "Anmeldung fehlgeschlagen. Bitte Zugangsdaten prüfen." };
-  redirect("/start");
+  redirect(safeNextPath(formData.get("next")) ?? "/start");
 }
 
 export async function logout() {

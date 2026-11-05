@@ -533,6 +533,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"staff_invitations": {
+                  Row: {
+                    "accepted_at": string | null,"accepted_by": string | null,"created_at": string,"email": string,"expires_at": string,"id": string,"invited_by": string | null,"revoked_at": string | null,"role": string,"studio_id": string,"token_hash": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accepted_at"?: string | null,"accepted_by"?: string | null,"created_at"?: string,"email": string,"expires_at"?: string,"id"?: string,"invited_by"?: string | null,"revoked_at"?: string | null,"role": string,"studio_id": string,"token_hash": string
+                  }
+                  Update: {
+                    "accepted_at"?: string | null,"accepted_by"?: string | null,"created_at"?: string,"email"?: string,"expires_at"?: string,"id"?: string,"invited_by"?: string | null,"revoked_at"?: string | null,"role"?: string,"studio_id"?: string,"token_hash"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "staff_invitations_studio_id_fkey"
+      columns: ["studio_id"]
+isOneToOne: false
+      referencedRelation: "studios"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"staff_memberships": {
                   Row: {
                     "created_at": string,"display_name": string,"id": string,"role": string,"studio_id": string,"user_id": string
@@ -671,7 +691,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "apply_retention":
+            "accept_staff_invitation":
+{ Args: { "p_display_name": string,"p_token": string }; Returns: string
+                           },
+"apply_retention":
 { Args: { "p_now": string,"p_studio_id": string }; Returns: number
                            },
 "assistant_append_message":
@@ -769,8 +792,29 @@ isOneToOne: false
 "staff_grant_permission":
 { Args: { "p_contact_id": string,"p_kind": string,"p_method": string,"p_note"?: string }; Returns: undefined
                            },
+"staff_invitation_account":
+{ Args: { "p_token": string }; Returns: {
+              "email": string,"has_signed_in": boolean,"user_id": string
+            }[]
+                           },
+"staff_invitation_preview":
+{ Args: { "p_token": string }; Returns: {
+              "email": string,"role": string,"state": string,"studio_name": string
+            }[]
+                           },
+"staff_invite_member":
+{ Args: { "p_email": string,"p_role": string,"p_studio_id": string }; Returns: {
+              "invitation_id": string,"token": string
+            }[]
+                           },
+"staff_remove_member":
+{ Args: { "p_studio_id": string,"p_user_id": string }; Returns: undefined
+                           },
 "staff_return_to_ai":
 { Args: { "p_conversation_id": string }; Returns: undefined
+                           },
+"staff_revoke_invitation":
+{ Args: { "p_invitation_id": string }; Returns: undefined
                            },
 "staff_revoke_permission":
 { Args: { "p_contact_id": string,"p_kind": string }; Returns: undefined

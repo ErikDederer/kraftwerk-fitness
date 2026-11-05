@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Brand } from "@/components/app-shell/brand";
 import { DemoBanner } from "@/components/app-shell/demo-banner";
 import { ConfigError } from "@/components/config-error";
+import { safeNextPath } from "@/domain/team";
 import { getConfigResult } from "@/server/config";
 import { DEMO_OWNER_EMAIL } from "@/server/demo/seed-data";
 import { LoginForm } from "./login-form";
@@ -15,7 +16,8 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const result = getConfigResult();
   if (!result.ok) return <ConfigError problems={result.problems} />;
   const { isDemo } = result.config;
-  const { grund } = await searchParams;
+  const { grund, next } = await searchParams;
+  const safeNext = safeNextPath(next) ?? undefined;
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -33,7 +35,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
             </p>
           )}
           <div className="mt-6">
-            <LoginForm defaultEmail={isDemo ? DEMO_OWNER_EMAIL : undefined} />
+            <LoginForm defaultEmail={isDemo && !safeNext ? DEMO_OWNER_EMAIL : undefined} next={safeNext} />
           </div>
           <p className="mt-4 text-sm text-muted-foreground">
             Neues Studio?{" "}

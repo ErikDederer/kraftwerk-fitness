@@ -8,6 +8,7 @@ import { ProfileForm } from "@/components/knowledge/profile-form";
 import { BillingStep } from "@/components/onboarding/steps";
 import { PageHeader } from "@/components/page-header";
 import { RetentionForm } from "@/components/privacy/retention-form";
+import { TeamManager } from "@/components/team/team-manager";
 import { formatBerlin } from "@/lib/time";
 import { ROLE_LABELS, requireStaffPage, type StaffRole } from "@/server/auth/context";
 import { getStudioBilling } from "@/server/billing/budget";
@@ -42,19 +43,27 @@ export default async function EinstellungenPage({ searchParams }: PageProps<"/ei
     );
   }
   const svc = createServiceClient();
-  const [billing, { data: link }, { data: team }, { data: studio }, { data: sub }, { data: tokens }, { count: failed }, channels] = await Promise.all([
+  const [billing, { data: link }, { data: team }, { data: studio }, { data: sub }, { data: tokens }, { count: failed }, channels, { data: invitations }] = await Promise.all([
     getStudioBilling(svc, ctx.studioId, new Date()),
     ctx.db
       .from("chatwoot_links")
       .select("account_id, handoff_team_id, handoff_label, whatsapp_inbox_id, status, last_event_at")
       .eq("studio_id", ctx.studioId)
       .maybeSingle(),
-    ctx.db.from("staff_memberships").select("user_id, display_name, role").eq("studio_id", ctx.studioId).order("role"),
+    ctx.db.from("staff_memberships").select("user_id, display_name, role").eq("studio_id", ctx.studioId).order("role").order("display_name"),
     ctx.db.from("studios").select("name, assistant_name, address_form, crm_provider, retention_days_closed_conversations").eq("id", ctx.studioId).single(),
     svc.from("studio_subscriptions").select("status, billing_accounts(stripe_customer_id)").eq("studio_id", ctx.studioId).maybeSingle(),
     ctx.db.from("mcp_tokens").select("id, name, scopes, created_at, last_used_at, revoked_at").eq("studio_id", ctx.studioId).order("created_at", { ascending: false }).limit(20),
     ctx.db.from("messages").select("id", { count: "exact", head: true }).eq("studio_id", ctx.studioId).eq("delivery_status", "failed"),
     getChannelState(svc, ctx.config, ctx.studioId),
+    ctx.db
+      .from("staff_invitations")
+      .select("id, email, role, created_at, expires_at")
+      .eq("studio_id", ctx.studioId)
+      .is("accepted_at", null)
+      .is("revoked_at", null)
+      .gt("expires_at", new Date().toISOString())
+      .order("created_at", { ascending: false }),
   ]);
   const b = billing.budget;
   const c = ctx.config;
@@ -130,15 +139,12 @@ export default async function EinstellungenPage({ searchParams }: PageProps<"/ei
       </Card>
 
       <Card id="team" title="Team">
-        <ul className="divide-y text-sm">
-          {(team ?? []).map((m) => (
-            <li key={m.user_id} className="flex items-center justify-between gap-3 py-2">
-              <span className="truncate">{m.display_name}</span>
-              <span className="shrink-0 text-muted-foreground">{ROLE_LABELS[m.role as StaffRole] ?? m.role}</span>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-3 text-xs text-muted-foreground">Dein Team antwortet in der Team-Inbox. Neue Teammitglieder richten wir dir während des Pilots gern ein.</p>
+        <TeamManager
+          members={(team ?? []).map((m) => ({ userId: m.user_id, name: m.display_name, role: m.role as StaffRole, roleLabel: ROLE_LABELS[m.role as StaffRole] ?? m.role }))}
+          invitations={(invitations ?? []).map((i) => ({ id: i.id, email: i.email, roleLabel: ROLE_LABELS[i.role as StaffRole] ?? i.role, expiresAt: i.expires_at }))}
+          currentUserId={ctx.userId}
+          isDemo={c.isDemo}
+        />
       </Card>
 
       <Card id="aufbewahrung" title="Datenaufbewahrung">

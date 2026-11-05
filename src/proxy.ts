@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 // Öffentliche Seiten: Landingpage und Rechtstexte
 const PUBLIC_EXACT = ["/", "/impressum", "/datenschutzerklaerung", "/agb"];
-const PUBLIC_PATHS = ["/login", "/mitgliedschaft/", "/api/health", "/api/cron/", "/api/channels/", "/api/mcp", "/api/stripe/", "/registrieren"];
+const PUBLIC_PATHS = ["/login", "/mitgliedschaft/", "/api/health", "/api/cron/", "/api/channels/", "/api/mcp", "/api/stripe/", "/registrieren", "/einladung"];
 
 const COOKIE_OPTIONS = {
   httpOnly: true,
