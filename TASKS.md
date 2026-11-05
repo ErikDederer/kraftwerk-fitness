@@ -20,7 +20,7 @@ Status: ⏳ offen · 🚧 in Arbeit · ✅ in `dev` gemergt · ⛔ blockiert (si
 | 27 | `feat/team-invites` | Teammitglied per E-Mail einladen (Team/Admin), annehmen, entfernen (RLS, Tests) | ✅ | [#30](https://github.com/ErikDederer/kraftwerk-fitness/pull/30) |
 | 28 | `fix/clarity` | Leere Vorschau „Kunden zurückholen“ erklärt, Ersparnis als Monatshochrechnung, einheitliche Begriffe | ✅ | [#31](https://github.com/ErikDederer/kraftwerk-fitness/pull/31) |
 | 29 | `feat/knowledge-autosave` | Assistentin: automatisches Speichern statt einzelner Buttons | ✅ | [#32](https://github.com/ErikDederer/kraftwerk-fitness/pull/32) |
-| 30 | `fix/calendar-mobile` | Wochenraster lesbar (Name + Uhrzeit, Details bei Klick), mobil ab „Heute“, Feinschliff mobil | ⏳ | |
+| 30 | `fix/calendar-mobile` | Wochenraster lesbar (Name + Uhrzeit, Details bei Klick), mobil ab „Heute“, Feinschliff mobil | ✅ | [#33](https://github.com/ErikDederer/kraftwerk-fitness/pull/33) |
 
 ## Review-Runde: Fehler & einfache Bedienung
 
