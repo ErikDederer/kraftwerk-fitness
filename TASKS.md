@@ -15,7 +15,7 @@ Status: ⏳ offen · 🚧 in Arbeit · ✅ in `dev` gemergt · ⛔ blockiert (si
 |---|---|---|---|---|
 | 23 | `fix/test-bookings` | Testbuchungen aus dem Testchat markieren, blockieren keine echten Termine, nach 24 h entfernt | ✅ | [#26](https://github.com/ErikDederer/kraftwerk-fitness/pull/26) |
 | 24 | `fix/campaign-messages` | Kampagnen-Nachrichten im Gespräch als „Kampagne“, Status „Wartet auf Antwort“ bis zur Antwort | ✅ | [#27](https://github.com/ErikDederer/kraftwerk-fitness/pull/27) |
-| 25 | `feat/channel-status` | Website-Chat „Code noch nicht eingebaut“ bis zur ersten Nachricht, verbundenes Konto + „Trennen“, Demo-Kanäle im Seed | ⏳ | |
+| 25 | `feat/channel-status` | Website-Chat „Code noch nicht eingebaut“ bis zur ersten Nachricht, verbundenes Konto + „Trennen“, Demo-Kanäle im Seed | ✅ | [#28](https://github.com/ErikDederer/kraftwerk-fitness/pull/28) |
 | 26 | `feat/consent-capture` | „Einwilligung erfassen“ mit Herkunft und Zeitstempel als Nachweis (RLS, Tests) | ⏳ | |
 | 27 | `feat/team-invites` | Teammitglied per E-Mail einladen (Team/Admin), annehmen, entfernen (RLS, Tests) | ⏳ | |
 | 28 | `fix/clarity` | Leere Vorschau „Kunden zurückholen“ erklärt, Ersparnis als Monatshochrechnung, einheitliche Begriffe | ⏳ | |
