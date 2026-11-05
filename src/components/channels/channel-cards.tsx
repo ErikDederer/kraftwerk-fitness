@@ -1,13 +1,17 @@
 "use client";
 
-import { useEffect, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Camera, Check, Copy, ExternalLink, Globe, LoaderCircle, MessageCircle, MessagesSquare } from "lucide-react";
+import { Camera, Check, Code, Copy, ExternalLink, Globe, LoaderCircle, MessageCircle, MessagesSquare, Unplug } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { CHANNEL_CARD, CHANNEL_KEYS, WEBSITE_GUIDES, widgetSnippet, type ChannelKey } from "@/domain/channels";
 import { cn } from "@/lib/utils";
-import { connectWebsiteChat, setupInbox, simulateChannelConnection } from "@/server/actions/onboarding";
+import { connectWebsiteChat, disconnectChannelAction, setupInbox, simulateChannelConnection } from "@/server/actions/onboarding";
+
+/** Was beim verbundenen Konto angezeigt wird */
+const ACCOUNT_LABEL: Record<ChannelKey, string> = { whatsapp: "Nummer", instagram: "Profil", facebook: "Seite", web: "Website" };
 
 const ICONS: Record<ChannelKey, React.ComponentType<{ className?: string }>> = {
   whatsapp: MessageCircle,
@@ -20,7 +24,9 @@ export type ChannelCardsProps = {
   linked: boolean;
   accountId: number | null;
   connected: ChannelKey[];
+  accounts: Partial<Record<ChannelKey, { label: string }>>;
   webWidgetToken: string | null;
+  webLive: boolean;
   canAutomate: boolean;
   isDemo: boolean;
   /** Öffentliche Adresse der Team-Inbox (Links für Menschen) */
@@ -96,6 +102,9 @@ export function ChannelCards(p: ChannelCardsProps) {
         const card = CHANNEL_CARD[key];
         const Icon = ICONS[key];
         const isConnected = p.connected.includes(key);
+        // Website-Chat: verbunden, aber noch keine Nachricht angekommen → Code noch nicht eingebaut
+        const waitingForCode = key === "web" && isConnected && Boolean(p.webWidgetToken) && !p.webLive;
+        const account = isConnected ? p.accounts[key]?.label : undefined;
         const metaOk = key === "whatsapp" ? p.metaReady.whatsapp : p.metaReady.social;
         const link = inboxPage(key);
         let action: React.ReactNode = null;
@@ -144,12 +153,36 @@ export function ChannelCards(p: ChannelCardsProps) {
               </div>
             </div>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-              <span className={cn("inline-flex items-center gap-1.5 text-sm", isConnected ? "text-status-ai" : "text-muted-foreground")}>
-                {isConnected ? <Check className="size-4" aria-hidden /> : <span className="size-2 rounded-full bg-border" aria-hidden />}
-                {isConnected ? "Verbunden" : "Nicht verbunden"}
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1.5 text-sm",
+                  waitingForCode ? "text-status-team-required" : isConnected ? "text-status-ai" : "text-muted-foreground",
+                )}
+              >
+                {waitingForCode ? (
+                  <Code className="size-4" aria-hidden />
+                ) : isConnected ? (
+                  <Check className="size-4" aria-hidden />
+                ) : (
+                  <span className="size-2 rounded-full bg-border" aria-hidden />
+                )}
+                {waitingForCode ? "Code noch nicht eingebaut" : isConnected ? "Verbunden" : "Nicht verbunden"}
               </span>
-              {action}
+              {(action || (isConnected && p.canEdit)) && (
+                <div className="flex items-center gap-1">
+                  {action}
+                  {isConnected && p.canEdit && <DisconnectButton channel={key} title={card.title} isDemo={p.isDemo} />}
+                </div>
+              )}
             </div>
+            {account && !waitingForCode && (
+              <p className="mt-1 text-sm">
+                <span className="text-muted-foreground">{ACCOUNT_LABEL[key]}:</span> <span className="font-medium break-all">{account}</span>
+              </p>
+            )}
+            {waitingForCode && (
+              <p className="mt-1 text-xs text-muted-foreground">Sobald jemand über deine Website schreibt, steht hier „Verbunden“.</p>
+            )}
             {hint && <p className="mt-2 text-xs text-muted-foreground">{hint}</p>}
             {key === "web" && isConnected && p.webWidgetToken && (
               <WebsiteCode token={p.webWidgetToken} base={p.inboxUrl ?? "https://inbox.example"} isDemo={p.isDemo} />
@@ -158,6 +191,47 @@ export function ChannelCards(p: ChannelCardsProps) {
         );
       })}
     </ul>
+  );
+}
+
+function DisconnectButton({ channel, title, isDemo }: { channel: ChannelKey; title: string; isDemo: boolean }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [pending, start] = useTransition();
+  const confirm = () =>
+    start(async () => {
+      const r = await disconnectChannelAction(channel);
+      if (!r.ok) return void toast.error(r.error);
+      toast.success(`${title} getrennt.`);
+      setOpen(false);
+      router.refresh();
+    });
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button size="sm" variant="ghost" className="text-muted-foreground">
+          <Unplug aria-hidden /> Trennen
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{title} trennen?</DialogTitle>
+          <DialogDescription>
+            Neue Nachrichten über {title} kommen dann nicht mehr bei dir an, und deine Assistentin antwortet dort nicht mehr. Bisherige Gespräche
+            bleiben erhalten. Du kannst den Kanal später wieder verbinden.
+            {isDemo && " (Demo: Es wird nur der Status geändert.)"}
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button variant="outline">Abbrechen</Button>
+          </DialogClose>
+          <Button variant="destructive" onClick={confirm} disabled={pending}>
+            {pending && <LoaderCircle className="animate-spin" aria-hidden />} Trennen
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

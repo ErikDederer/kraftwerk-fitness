@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type Stripe from "stripe";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { handleStripeEvent } from "@/server/billing/stripe";
-import { connectWebChat, getChannelState, simulateChannel } from "@/server/chatwoot/channels";
+import { connectWebChat, disconnectChannel, getChannelState, markChannelConnected, simulateChannel } from "@/server/chatwoot/channels";
 import { provisionChatwoot } from "@/server/chatwoot/platform";
 import { chainPosition, createStudioForUser } from "@/server/onboarding/studio";
 import { serviceDb, TEST_PASSWORD, userDb } from "../support/db";
@@ -161,15 +161,16 @@ describe("Team-Inbox einrichten", () => {
       expect((init.headers as Record<string, string>).api_access_token).toBe("setup-token-geheim");
       if (path.endsWith("/inboxes") && init.method === "GET") {
         return Response.json({ payload: [
-          { id: 1, channel_type: "Channel::Whatsapp" },
-          { id: 2, channel_type: "Channel::WebWidget", website_token: "webTOKEN12345" },
+          { id: 1, channel_type: "Channel::Whatsapp", name: "WhatsApp", phone_number: "+493023125111" },
+          { id: 2, channel_type: "Channel::WebWidget", name: "Website-Chat", website_token: "webTOKEN12345", website_url: "https://studio-ost.example/" },
           { id: 3, channel_type: "Channel::Email" },
         ] });
       }
       return Response.json({});
     }) as unknown as typeof fetch;
     const state = await getChannelState(serviceDb() as never, config, studios[0], { fetch: inboxFetch });
-    expect(state).toMatchObject({ linked: true, connected: ["whatsapp", "web"], webWidgetToken: "webTOKEN12345", canAutomate: true });
+    expect(state).toMatchObject({ linked: true, connected: ["whatsapp", "web"], webWidgetToken: "webTOKEN12345", webLive: false, canAutomate: true });
+    expect(state.accounts).toEqual({ whatsapp: { label: "+493023125111", inboxId: 1 }, web: { label: "studio-ost.example", inboxId: 2 } });
     expect(sync).toEqual([
       "GET /api/v1/accounts/912345/inboxes",
       "POST /api/v1/accounts/912345/inboxes/1/set_agent_bot",
@@ -194,5 +195,49 @@ describe("Team-Inbox einrichten", () => {
     expect(await simulateChannel(serviceDb() as never, studios[1], "instagram")).toBe(true);
     const again = await serviceDb().from("chatwoot_links").select("connected_channels").eq("studio_id", studios[1]).single();
     expect(again.data?.connected_channels).toEqual(["web", "instagram"]);
+  });
+
+  it("Website-Chat gilt erst mit der ersten Nachricht als eingebaut", async () => {
+    const demoCfg = testConfig();
+    expect((await getChannelState(serviceDb() as never, demoCfg, studios[1])).webLive).toBe(false);
+    await markChannelConnected(serviceDb() as never, studios[1], "web");
+    const state = await getChannelState(serviceDb() as never, demoCfg, studios[1]);
+    expect(state.webLive).toBe(true);
+    expect(state.accounts.instagram?.label).toBe("@demostudio.nord");
+  });
+
+  it("Trennen: Demo ändert nur den Status, sonst wird die Inbox gelöscht", async () => {
+    const demoCfg = testConfig();
+    expect(await disconnectChannel(serviceDb() as never, demoCfg, studios[1], "web")).toEqual({ ok: true });
+    const { data } = await serviceDb().from("chatwoot_links").select("connected_channels, web_widget_token, web_live_at, channel_accounts").eq("studio_id", studios[1]).single();
+    expect(data).toMatchObject({ connected_channels: ["instagram"], web_widget_token: null, web_live_at: null });
+    expect(Object.keys(data!.channel_accounts as object)).toEqual(["instagram"]);
+    expect(await disconnectChannel(serviceDb() as never, demoCfg, studios[1], "web")).toEqual({ ok: false, error: "Dieser Kanal ist nicht verbunden." });
+
+    const calls: string[] = [];
+    const del = (async (url: string, init: RequestInit) => {
+      calls.push(`${init.method} ${new URL(url).pathname}`);
+      return new Response(null, { status: 200 });
+    }) as unknown as typeof fetch;
+    const connectedCfg = {
+      ...testConfig(),
+      mode: "connected" as const,
+      isDemo: false,
+      encryptionKey: Buffer.alloc(32, 9).toString("base64"),
+      chatwoot: { baseUrl: "http://chatwoot.test", publicUrl: "https://inbox.example", platformToken: "platform-token-x" },
+    };
+    expect(await disconnectChannel(serviceDb() as never, connectedCfg, studios[0], "whatsapp", { fetch: del })).toEqual({ ok: true });
+    expect(calls).toEqual(["DELETE /api/v1/accounts/912345/inboxes/1"]);
+    const after = await serviceDb().from("chatwoot_links").select("connected_channels").eq("studio_id", studios[0]).single();
+    expect(after.data?.connected_channels).toEqual(["web"]);
+  });
+
+  it("Konten und Website-Status sind für Inhaber·in lesbar, nicht schreibbar", async () => {
+    const owner = await userDb(email);
+    const { data, error } = await owner.from("chatwoot_links").select("channel_accounts, web_live_at").eq("studio_id", studios[0]).single();
+    expect(error).toBeNull();
+    expect(data?.channel_accounts).toBeTruthy();
+    const w = await owner.from("chatwoot_links").update({ web_live_at: new Date().toISOString() }).eq("studio_id", studios[0]).select();
+    expect(w.error ?? (w.data?.length === 0 ? "none" : null)).not.toBeNull();
   });
 });
