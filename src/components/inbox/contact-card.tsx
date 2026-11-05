@@ -5,13 +5,14 @@ import {
   LIFECYCLE_LABELS,
   MEMBERSHIP_LABELS,
   SOURCE_LABELS,
+  permissionEvidence,
   type ContactSource,
   type MembershipStatus,
 } from "@/domain/labels";
 import { formatDateTime, formatSlotLong } from "@/lib/time";
 import type { ConversationDetail } from "@/server/queries/inbox";
 import { NotesEditor } from "./notes-editor";
-import { RevokeButton } from "./revoke-buttons";
+import { PermissionActions } from "@/components/contacts/consent-dialog";
 
 function Row({ icon: Icon, label, children }: { icon: React.ComponentType<{ className?: string }>; label: string; children: React.ReactNode }) {
   return (
@@ -73,7 +74,7 @@ export function ContactCard({ detail }: { detail: ConversationDetail }) {
           {followupPerm?.status === "revoked"
             ? "Abgemeldet – keine Erinnerungen"
             : followupPerm?.status === "granted"
-              ? "Einmalige Erinnerung erlaubt (Einwilligung im Chat)"
+              ? "Einmalige Erinnerung erlaubt"
               : "Keine Einwilligung"}
           {reminder && (
             <span className="mt-0.5 block text-xs text-muted-foreground">
@@ -82,11 +83,19 @@ export function ContactCard({ detail }: { detail: ConversationDetail }) {
               {reminder.status_reason && ` · ${reminder.status_reason}`}
             </span>
           )}
-          {followupPerm?.status !== "revoked" && <RevokeButton contactId={contact.id} kind="followup" label="Widerspruch erfassen" />}
+          {(() => {
+            const evidence = permissionEvidence(followupPerm, formatDateTime);
+            return evidence && <span className="block text-xs text-muted-foreground">{evidence}</span>;
+          })()}
+          <PermissionActions contactId={contact.id} name={contact.display_name} kind="followup" status={followupPerm?.status} />
         </Row>
         <Row icon={Megaphone} label="Werbliche Nachrichten">
           {marketingPerm?.status === "revoked" ? "Abgemeldet" : marketingPerm?.status === "granted" ? "Eingewilligt" : "Keine Einwilligung (Standard: aus)"}
-          {marketingPerm?.status !== "revoked" && <RevokeButton contactId={contact.id} kind="marketing" label="Widerspruch erfassen" />}
+          {(() => {
+            const evidence = permissionEvidence(marketingPerm, formatDateTime);
+            return evidence && <span className="block text-xs text-muted-foreground">{evidence}</span>;
+          })()}
+          <PermissionActions contactId={contact.id} name={contact.display_name} kind="marketing" status={marketingPerm?.status} />
         </Row>
       </div>
 

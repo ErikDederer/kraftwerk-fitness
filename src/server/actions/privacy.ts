@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { CONSENT_METHODS } from "@/domain/labels";
 import { AuthorizationError, requireStaff } from "@/server/auth/context";
 import { rateLimit } from "@/server/rate-limit";
 import { createServiceClient } from "@/server/supabase/clients";
@@ -53,6 +54,31 @@ export async function revokePermission(input: { contactId: string; kind: "follow
     if (!parsed.success) return { ok: false, error: "Ungültige Eingabe." };
     const { error } = await ctx.db.rpc("staff_revoke_permission", { p_contact_id: parsed.data.contactId, p_kind: parsed.data.kind });
     if (error) return { ok: false, error: "Kontakt nicht gefunden." };
+    revalidatePath("/gespraeche");
+    revalidatePath("/kontakte");
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+const consentSchema = z.object({
+  contactId: z.uuid(),
+  kind: z.enum(["followup", "marketing"]),
+  method: z.enum(CONSENT_METHODS, { error: "Bitte wähle aus, wie du die Einwilligung erhalten hast." }),
+  note: z.string().trim().max(200, { error: "Die Notiz ist zu lang (max. 200 Zeichen)." }).optional(),
+});
+
+/** Einwilligung erfassen (z. B. am Empfang) – mit Nachweis: wie, wann, von wem. */
+export async function grantPermission(input: z.input<typeof consentSchema>): Promise<ActionResult> {
+  try {
+    const ctx = await requireStaff();
+    const parsed = consentSchema.safeParse(input);
+    if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Ungültige Eingabe." };
+    const { contactId, kind, method, note } = parsed.data;
+    if (method === "other" && !note) return { ok: false, error: "Beschreib kurz, wie du die Einwilligung erhalten hast." };
+    const { error } = await ctx.db.rpc("staff_grant_permission", { p_contact_id: contactId, p_kind: kind, p_method: method, p_note: note ?? "" });
+    if (error) return { ok: false, error: error.code === "42501" ? "Kontakt nicht gefunden." : "Einwilligung konnte nicht gespeichert werden." };
     revalidatePath("/gespraeche");
     revalidatePath("/kontakte");
     return { ok: true };

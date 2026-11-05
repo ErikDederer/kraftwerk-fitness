@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { BellRing, CalendarClock, Megaphone, MessagesSquare, Phone, ShieldCheck, WalletCards } from "lucide-react";
+import { PermissionActions } from "@/components/contacts/consent-dialog";
 import { NotesEditor } from "@/components/inbox/notes-editor";
-import { RevokeButton } from "@/components/inbox/revoke-buttons";
 import { MembershipRowActions } from "@/components/membership/row-actions";
 import { ContactPrivacyActions } from "@/components/privacy/contact-privacy-actions";
 import { Button } from "@/components/ui/button";
-import { FOLLOWUP_LABELS, LIFECYCLE_LABELS, MEMBERSHIP_LABELS, SOURCE_LABELS, type ContactSource, type MembershipStatus } from "@/domain/labels";
+import { FOLLOWUP_LABELS, LIFECYCLE_LABELS, MEMBERSHIP_LABELS, SOURCE_LABELS, permissionEvidence, type ContactSource, type MembershipStatus } from "@/domain/labels";
 import { formatDateTime, formatSlotLong } from "@/lib/time";
 import type { ContactDetail } from "@/server/queries/contacts";
 
@@ -23,7 +23,8 @@ function Section({ icon: Icon, title, children }: { icon: React.ComponentType<{ 
 /** Kontaktkarte: alles zu einer Person an einem Ort – Anmeldung, Erlaubnisse, Notizen, Datenschutz. */
 export function ContactPanel({ detail, isAdmin, isDemo }: { detail: ContactDetail; isAdmin: boolean; isDemo: boolean }) {
   const { contact, membership, permissions, reminder, appointments, conversation } = detail;
-  const perm = (kind: "followup" | "marketing") => permissions.find((p) => p.kind === kind)?.status;
+  const permRecord = (kind: "followup" | "marketing") => permissions.find((p) => p.kind === kind);
+  const perm = (kind: "followup" | "marketing") => permRecord(kind)?.status;
   const followup = perm("followup");
   const marketing = perm("marketing");
   const status = (membership?.status ?? "not_sent") as MembershipStatus;
@@ -84,13 +85,15 @@ export function ContactPanel({ detail, isAdmin, isDemo }: { detail: ContactDetai
           </Section>
 
           <Section icon={BellRing} title="Erinnerungen">
-            {followup === "revoked" ? "Widersprochen" : followup === "granted" ? "Erlaubt (einmalig, im Chat zugestimmt)" : "Nicht erlaubt"}
-            {followup !== "revoked" && <RevokeButton contactId={contact.id} kind="followup" label="Widerspruch erfassen" />}
+            {followup === "revoked" ? "Widersprochen" : followup === "granted" ? "Erlaubt (einmalig)" : "Nicht erlaubt"}
+            <Evidence text={permissionEvidence(permRecord("followup"), formatDateTime)} />
+            <PermissionActions contactId={contact.id} name={contact.display_name} kind="followup" status={followup} />
           </Section>
 
           <Section icon={Megaphone} title="Werbung">
             {marketing === "revoked" ? "Widersprochen" : marketing === "granted" ? "Eingewilligt" : "Keine Einwilligung"}
-            {marketing !== "revoked" && <RevokeButton contactId={contact.id} kind="marketing" label="Widerspruch erfassen" />}
+            <Evidence text={permissionEvidence(permRecord("marketing"), formatDateTime)} />
+            <PermissionActions contactId={contact.id} name={contact.display_name} kind="marketing" status={marketing} />
           </Section>
 
           <NotesEditor key={contact.id} contactId={contact.id} initial={contact.notes} />
@@ -107,4 +110,8 @@ export function ContactPanel({ detail, isAdmin, isDemo }: { detail: ContactDetai
       )}
     </div>
   );
+}
+
+function Evidence({ text }: { text: string | null }) {
+  return text ? <span className="block text-xs text-muted-foreground">{text}</span> : null;
 }

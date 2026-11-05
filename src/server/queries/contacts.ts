@@ -80,7 +80,7 @@ export async function getContactDetail(ctx: StaffContext, contactId: string, now
   if (!contact) return null;
   const [membership, permissions, followups, appointments, conversation] = await Promise.all([
     ctx.db.from("membership_flows").select("id, token, status, plan_code, link_sent_at, opened_at, completed_at").eq("studio_id", s).eq("contact_id", contactId).maybeSingle(),
-    ctx.db.from("communication_permissions").select("kind, status, source, updated_at").eq("studio_id", s).eq("contact_id", contactId),
+    ctx.db.from("communication_permissions").select("kind, status, source, updated_at, consent_method, consent_note, consent_at").eq("studio_id", s).eq("contact_id", contactId),
     ctx.db.from("scheduled_followups").select("status, status_reason, due_at").eq("studio_id", s).eq("contact_id", contactId).order("due_at", { ascending: false }).limit(1),
     ctx.db
       .from("appointments")

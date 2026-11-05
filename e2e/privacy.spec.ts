@@ -24,3 +24,27 @@ test("Export und Anonymisierung eines Kontakts", async ({ page }) => {
   await page.goto(`/kontakte?q=${encodeURIComponent(contactName)}`);
   await expect(page.getByRole("list", { name: "Kontakte" })).toHaveCount(0);
 });
+
+test("Einwilligung erfassen: „Wie erhalten?“ ist Pflicht, Nachweis mit Zeitpunkt", async ({ page }) => {
+  const { contactName } = await newTestConversation(page);
+  await page.keyboard.press("Escape");
+
+  await page.goto(`/kontakte?q=${encodeURIComponent(contactName)}`);
+  await page.getByRole("list", { name: "Kontakte" }).getByRole("link").first().click();
+  const card = page.getByRole("complementary", { name: "Kontaktkarte" });
+  const werbung = card.locator("section", { hasText: "Werbung" });
+  await expect(werbung.getByText("Keine Einwilligung")).toBeVisible();
+  await werbung.getByRole("button", { name: "Einwilligung erfassen" }).click();
+
+  const dialog = page.getByRole("dialog", { name: "Einwilligung für Werbung" });
+  await dialog.getByRole("button", { name: "Speichern" }).click();
+  await expect(dialog.getByRole("alert")).toHaveText(/wie du die Einwilligung erhalten hast/);
+  await dialog.getByLabel("Am Empfang (mündlich)").check();
+  await dialog.getByLabel(/Notiz/).fill("beim Probetraining");
+  await dialog.getByRole("button", { name: "Speichern" }).click();
+
+  await expect(page.getByText("Einwilligung gespeichert.")).toBeVisible();
+  await expect(werbung.getByText(/Eingewilligt am \d{2}\.\d{2}\.\d{4}.*Am Empfang \(mündlich\) \(„beim Probetraining“\)/)).toBeVisible();
+  await expect(werbung.getByRole("button", { name: "Einwilligung erfassen" })).toHaveCount(0);
+  await expect(werbung.getByRole("button", { name: "Widerspruch erfassen" })).toBeVisible();
+});
