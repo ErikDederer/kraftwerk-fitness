@@ -7,7 +7,7 @@ Was menschliches Handeln braucht, steht in [HANDOFF.md](HANDOFF.md); die Zielarc
 
 Status: ⏳ offen · 🚧 in Arbeit · ✅ in `dev` gemergt · ⛔ blockiert (siehe HANDOFF.md)
 
-**Stand:** Produktplan 9–16 und Review-Runden 17–22 in `dev`; Review-Runde 2 (23–30) in Arbeit. Menschliche Schritte: HANDOFF.md → „Go-Live-Reihenfolge“.
+**Stand:** Produktplan 9–16 und Review-Runden 17–30 in `dev`. Menschliche Schritte: HANDOFF.md → „Go-Live-Reihenfolge“.
 
 ## Review-Runde 2: Echte Daten schützen & verständlicher
 

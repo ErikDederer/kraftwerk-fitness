@@ -25,14 +25,16 @@ pnpm dev                                   # http://localhost:3000
 - Vier Zahlen: **Neue Anfragen**, **Gebuchte Termine**, **Wartet auf dich**, **Ersparnis**.
 - **Braucht deine Aufmerksamkeit**: Jonas wartet auf eine Antwort, Felix' Anmeldung ist unklar – ein Klick führt hin.
 - **Noch offen**: Was zur Einrichtung fehlt (z. B. das Abo).
-- **Mehr Details**: KI-Quote, Antwortzeit, Budget, **Ersparnis** (Arbeitszeit + WhatsApp: Gespräche, die Kund·innen
-  selbst beginnen, kosten im Service-Fenster nichts – als Werbe-Nachricht wären es 0,1131 € je Gespräch).
+- **Mehr Details**: KI-Quote, Antwortzeit, Budget, **Ersparnis** mit Monatshochrechnung (Arbeitszeit + WhatsApp:
+  Gespräche, die Kund·innen selbst beginnen, kosten im Service-Fenster nichts – als Werbe-Nachricht wären es 0,1131 € je
+  Gespräch). „Gespart“ und „Deine Werbekosten“ stehen getrennt.
 
 ## 3. Assistentin & Testchat (2 min)
-1. **Assistentin**: Fragebogen „Über dein Studio“ – eine Frage pro Feld mit Beispiel.
+1. **Assistentin**: Fragebogen „Über dein Studio“ – eine Frage pro Feld mit Beispiel, speichert automatisch („Gespeichert“).
 2. Rechts im **Testchat**: „Wann habt ihr am Wochenende auf und was kostet ein Abo?“ → beide Fragen werden beantwortet.
 3. „Ich möchte ein Probetraining buchen.“ → „Morgen Nachmittag“ → „die 2 bitte“ → „Ja“ → gebucht.
-4. **Termine**: Der Termin erscheint; Überschneidungen verhindert die Datenbank.
+4. Das ist eine **Testbuchung**: Sie blockiert keinen echten Termin und erscheint nicht unter **Termine**
+   (dort: Uhrzeit + Name im Wochenraster, Details per Klick; mobil beginnt die Liste mit „Heute“).
 
 ## 4. Gespräche & Übergabe (1 min)
 1. **Gespräche → „Testkontakt“** (z. B. Instagram) → **Testchat** – Titel und Farben passen zum Kanal.
@@ -45,12 +47,14 @@ pnpm dev                                   # http://localhost:3000
 2. **Welcher Text?** freigegebener Text mit Vorschau („Hallo Anna, …“).
 3. **Wie viele pro Tag?** z. B. 25.
 4. **Vorschau**: 3 Personen, geschätzte Kosten, Dauer; Omar (keine Einwilligung) fehlt bewusst, Greta war kürzlich da.
-5. **Starten** → heute gesendet (Demo: nur im Verlauf sichtbar). Ein zweiter Versuch im selben Quartal zeigt
-   „schon in diesem Quartal angeschrieben“ – niemand bekommt zwei Nachrichten.
+5. **Starten** → heute gesendet (Demo: nur im Verlauf sichtbar). Unter **Gespräche** steht die Nachricht als „Kampagne“,
+   Status „Wartet auf Antwort“. Ein zweiter Versuch im selben Quartal erklärt, warum niemand dabei ist
+   („… schon in diesem Quartal angeschrieben – nächste Möglichkeit ab 1. Januar“).
 
 ## 6. Kontakte & Datenschutz (45 s)
 - **Kontakte**: Filter Interessent·in, Mitglied, Link gesendet, Status unklar.
-- Kontaktkarte: Anmeldung, Erinnerungen/Werbung mit „Widerspruch erfassen“, **Export** und **Anonymisieren**.
+- Kontaktkarte: Anmeldung, Erinnerungen/Werbung mit **„Einwilligung erfassen“** (Pflicht: „Wie erhalten?“, Nachweis mit
+  Zeitpunkt) und „Widerspruch erfassen“, **Export** und **Anonymisieren**.
 - Demo-Menü → **„24 Stunden simulieren“**: fällige Erinnerung wird genau einmal gesendet.
 
 ## 7. Einstellungen & Kanäle (1 min)
@@ -58,7 +62,9 @@ pnpm dev                                   # http://localhost:3000
   Messenger → „Verbinden“ (simuliert). **Trennen** fragt vorher nach.
   **Website-Chat** trennen und neu verbinden → „Code noch nicht eingebaut“ bis zur ersten Nachricht; „Code kopieren“ +
   Anleitung für WordPress, Wix, Jimdo.
-- **Tarif & Budget**, **Team**, **Datenaufbewahrung**; technische Felder nur unter **Erweitert** (eingeklappt).
+- **Team** → „Teammitglied einladen“ (Demo: Link zum Kopieren statt E-Mail) → Link im privaten Fenster öffnen,
+  Namen und Passwort festlegen → Mitglied erscheint; entfernen mit Bestätigung.
+- **Tarif & Budget**, **Datenaufbewahrung**; technische Felder nur unter **Erweitert** (eingeklappt).
 - Echter Durchlauf gegen Chatwoot CE: `APP_URL=http://localhost:3005 pnpm exec tsx scripts/chatwoot-smoke.ts`
   (siehe deploy/README.md).
 

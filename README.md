@@ -7,7 +7,10 @@ Funktionsumfang:
 - **Für Studio-Inhaber·innen ohne Technikkenntnisse**: Abo auf der Website, alles selbst einrichten, eine klare Aktion pro Bildschirm, überall „du“
 - **Kanäle** WhatsApp, Instagram, Messenger, Website-Chat über die Team-Inbox (Chatwoot CE, unverändertes Image) – eine Karte je Kanal mit einem „Verbinden“-Knopf; Account, Bot, Team und Webhook legt die App automatisch an
 - **Assistentin** mit Studio-Stimme (Name, du/Sie), antwortet nur aus dem Fragebogen „Über dein Studio“, bucht Probetrainings, sendet Anmeldelinks, genau eine Erinnerung mit Einwilligung, Abmeldung jederzeit; Modell: Mock oder Claude Haiku (OpenAI als Alternative)
-- **Kunden zurückholen**: Schritt-Assistent (Wen? → Text → pro Tag → Vorschau mit Anzahl und Kosten → Starten), nur mit Einwilligung, max. 1 Nachricht pro Person und Quartal
+- **Kunden zurückholen**: Schritt-Assistent (Wen? → Text → pro Tag → Vorschau mit Anzahl und Kosten → Starten), nur mit Einwilligung, max. 1 Nachricht pro Person und Quartal; leere Vorschau erklärt die Gründe; im Gespräch als „Kampagne“ mit Status „Wartet auf Antwort“
+- **Kontakte**: Einwilligung (am Empfang, Formular, …) und Widerspruch mit Nachweis erfassen, Export, Anonymisieren
+- **Team**: Mitglieder per E-Mail einladen (Team/Admin), Einladung annehmen, entfernen
+- **Testchat** bucht nur Testtermine: sie blockieren keine echten Slots und verschwinden nach 24 h
 - **Start** mit vier Kennzahlen, „Braucht deine Aufmerksamkeit“, Checkliste „Noch offen“, WhatsApp-Ersparnis nach Meta-Preisen
 - **Mandantenfähig**: Studios, Ketten, Rollen, RLS je `studio_id`, Studio-Wechsel
 - **Tarife & Budgets** als Daten, Budgetwarnungen; Antworten an Kund·innen werden nie gestoppt
@@ -166,10 +169,10 @@ Ablauf für eine Vorführung: [DEMO.md](DEMO.md). Demo-Aktionen („24 Stunden s
 | Kunden zurückholen | Demo-Sender (nur im Verlauf sichtbar) | WhatsApp-Vorlagen über Chatwoot mit dem Token des Einrichtungs-Nutzers | Vorlagen bei Meta freigeben, Testversand (T1, T2) |
 | Mitgliedschaftsabschluss | lokale Demo-Seite „Abschluss simulieren“ | signierter Anbieter-Webhook auf `membership_record_event` | Anmeldeanbieter je Studio |
 | Termine/CRM | eigener Kalender (Supabase) | intern; Magicline-Adapter als Stub | Magicline-API (H6) |
-| Scheduler | Demo-Menü „24 Stunden simulieren“ | Cron-Container → `/api/cron/tick` (Erinnerungen, Outbox, Kampagnen, Budget) | – |
+| Scheduler | Demo-Menü „24 Stunden simulieren“ | Cron-Container → `/api/cron/tick` (Erinnerungen, Outbox, Kampagnen, Budget, Testbuchungen aufräumen) | – |
 | Kosten/Ersparnis | Beispielwerte | Meta- und Modellpreise per Env | Preise pflegen (T4) |
 | Rate-Limits | In-Memory je Instanz | In-Memory je Instanz | geteilter Speicher bei mehreren Instanzen |
-| Team-Einladung | Seed-Konten | Team-Liste; Einladung per Pilot-Support | Self-Service-Einladung (T6) |
+| Team-Einladung | Einladungslink zum Kopieren (keine E-Mail) | Einladung per E-Mail über Supabase Auth, annehmen unter `/einladung`, Mitglieder entfernen | SMTP in Supabase (H3); Agent in Chatwoot separat (T6) |
 
 ## Datenschutz & Sicherheit
 
