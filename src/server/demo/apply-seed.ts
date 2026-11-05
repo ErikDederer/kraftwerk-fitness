@@ -1,8 +1,10 @@
+import { createHash, randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { channelForSource } from "@/domain/labels";
 import { modelCallCostEur } from "@/domain/pricing";
 import { berlinToUtc } from "@/lib/time";
+import { DEMO_ACCOUNTS } from "@/domain/channels";
 
 /** Beispielwerte für die Demo (Größenordnung Claude Haiku). */
 const DEMO_TOKENS_PER_REPLY = 1800;
@@ -27,6 +29,9 @@ import {
 } from "./seed-data";
 
 type ServiceDb = SupabaseClient<Database>;
+
+/** Fiktive Account-ID der Demo-Team-Inbox (keine echte Chatwoot-Instanz) */
+const DEMO_CHATWOOT_ACCOUNT_ID = 990001;
 
 function must<R extends { data: unknown; error: { message: string } | null }>(
   res: R,
@@ -132,6 +137,24 @@ export async function applyDemoSeed(db: ServiceDb, opts: { now: Date; staffPassw
       .from("knowledge_items")
       .insert(KNOWLEDGE.map((k, i) => ({ studio_id: DEMO_STUDIO_ID, key: k.key, title: k.title, content: k.content, sort: i }))),
     "knowledge",
+  );
+
+  // Kanäle passend zu den Seed-Gesprächen (WhatsApp, Instagram, Website-Chat) – fiktive Konten, keine echte Inbox
+  must(
+    await db.from("chatwoot_links").insert({
+      studio_id: DEMO_STUDIO_ID,
+      account_id: DEMO_CHATWOOT_ACCOUNT_ID,
+      webhook_token_hash: createHash("sha256").update(`demo-webhook:${randomUUID()}`).digest("hex"),
+      connected_channels: ["whatsapp", "instagram", "web"],
+      channel_accounts: {
+        whatsapp: { label: DEMO_ACCOUNTS.whatsapp, inbox_id: null },
+        instagram: { label: DEMO_ACCOUNTS.instagram, inbox_id: null },
+        web: { label: DEMO_ACCOUNTS.web, inbox_id: null },
+      },
+      web_widget_token: "demoNordWebsiteChat01",
+      web_live_at: new Date(now.getTime() - 20 * 86_400_000).toISOString(),
+    }),
+    "channels",
   );
 
   const contactIds = new Map<string, string>();

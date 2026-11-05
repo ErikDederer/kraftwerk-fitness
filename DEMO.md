@@ -24,7 +24,7 @@ pnpm dev                                   # http://localhost:3000
 ## 2. Start (1 min)
 - Vier Zahlen: **Neue Anfragen**, **Gebuchte Termine**, **Wartet auf dich**, **Ersparnis**.
 - **Braucht deine Aufmerksamkeit**: Jonas wartet auf eine Antwort, Felix' Anmeldung ist unklar – ein Klick führt hin.
-- **Noch offen**: Was zur Einrichtung fehlt (in der Demo: einen Kanal verbinden).
+- **Noch offen**: Was zur Einrichtung fehlt (z. B. das Abo).
 - **Mehr Details**: KI-Quote, Antwortzeit, Budget, **Ersparnis** (Arbeitszeit + WhatsApp: Gespräche, die Kund·innen
   selbst beginnen, kosten im Service-Fenster nichts – als Werbe-Nachricht wären es 0,1131 € je Gespräch).
 
@@ -54,8 +54,10 @@ pnpm dev                                   # http://localhost:3000
 - Demo-Menü → **„24 Stunden simulieren“**: fällige Erinnerung wird genau einmal gesendet.
 
 ## 7. Einstellungen & Kanäle (1 min)
-- **Kanäle**: eine Karte je Kanal, ein Knopf. In der Demo: „Jetzt einrichten“ → „Verbinden“ (simuliert);
-  **Website-Chat** → „Code kopieren“ + Anleitung für WordPress, Wix, Jimdo.
+- **Kanäle**: eine Karte je Kanal. WhatsApp, Instagram und Website-Chat sind verbunden (fiktive Nummer/Profil/Website),
+  Messenger → „Verbinden“ (simuliert). **Trennen** fragt vorher nach.
+  **Website-Chat** trennen und neu verbinden → „Code noch nicht eingebaut“ bis zur ersten Nachricht; „Code kopieren“ +
+  Anleitung für WordPress, Wix, Jimdo.
 - **Tarif & Budget**, **Team**, **Datenaufbewahrung**; technische Felder nur unter **Erweitert** (eingeklappt).
 - Echter Durchlauf gegen Chatwoot CE: `APP_URL=http://localhost:3005 pnpm exec tsx scripts/chatwoot-smoke.ts`
   (siehe deploy/README.md).

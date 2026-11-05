@@ -7,7 +7,7 @@ import { z } from "zod";
 import { ACTIVE_STUDIO_COOKIE, AuthorizationError, getSessionUser, requireStaff } from "@/server/auth/context";
 import { BillingError, createCheckoutSession, createPortalSession } from "@/server/billing/stripe";
 import { isChannelKey } from "@/domain/channels";
-import { connectWebChat, simulateChannel } from "@/server/chatwoot/channels";
+import { connectWebChat, disconnectChannel, simulateChannel } from "@/server/chatwoot/channels";
 import { provisionChatwoot, type ProvisionResult } from "@/server/chatwoot/platform";
 import { getConfig } from "@/server/config";
 import { createStudioForUser } from "@/server/onboarding/studio";
@@ -130,6 +130,32 @@ export async function simulateChannelConnection(channel: string): Promise<Action
     return { ok: true };
   } catch (e) {
     return { ok: false, error: e instanceof AuthorizationError ? e.message : "Einrichtung fehlgeschlagen." };
+  }
+}
+
+/** Kanal trennen (mit Bestätigung in der Oberfläche) – nur Inhaber·in/Admin. */
+export async function disconnectChannelAction(channel: string): Promise<ActionResult> {
+  try {
+    const ctx = await requireStaff(["owner", "admin"]);
+    if (!isChannelKey(channel)) return { ok: false, error: "Unbekannter Kanal." };
+    if (!rateLimit(`channel-disconnect:${ctx.userId}`, 10, 60 * 60_000).ok) return { ok: false, error: "Bitte später erneut versuchen." };
+    const db = createServiceClient();
+    const r = await disconnectChannel(db, ctx.config, ctx.studioId, channel);
+    if (!r.ok) return r;
+    await db.from("audit_events").insert({
+      studio_id: ctx.studioId,
+      actor_type: "staff",
+      actor_user_id: ctx.userId,
+      action: "channel.disconnected",
+      entity_type: "studio",
+      entity_id: ctx.studioId,
+      details: { channel },
+    });
+    revalidatePath("/einstellungen");
+    revalidatePath("/onboarding");
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e instanceof AuthorizationError ? e.message : "Trennen fehlgeschlagen." };
   }
 }
 

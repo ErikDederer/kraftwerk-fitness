@@ -56,3 +56,11 @@ export const WEBSITE_GUIDES: { name: string; steps: string }[] = [
   { name: "Wix", steps: "Einstellungen → Benutzerdefinierter Code → „+ Code hinzufügen“ → Code einfügen → „Alle Seiten“, Position „Body – Ende“ → Anwenden." },
   { name: "Jimdo", steps: "Einstellungen → Kopfbereich bearbeiten (Jimdo Creator) bzw. Einstellungen → Code einbinden (Jimdo Dolphin) → Code einfügen → Speichern." },
 ];
+
+/** Fiktive Konten für die Demo (keine echten Nummern oder Profile; +49 30 23125 xxx ist für Medien reserviert). */
+export const DEMO_ACCOUNTS: Record<ChannelKey, string> = {
+  whatsapp: "+49 30 23125 000",
+  instagram: "@demostudio.nord",
+  facebook: "Demo-Studio Nord",
+  web: "demo-studio-nord.example",
+};

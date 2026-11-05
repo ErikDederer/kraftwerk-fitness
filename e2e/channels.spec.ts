@@ -1,14 +1,17 @@
 import { expect, test } from "@playwright/test";
 
-test("Kanäle: Studio mit der Team-Inbox verbinden und Webhook-URL einmalig sehen", async ({ page }) => {
+test("Kanäle: Team-Inbox-Verknüpfung ändern und Webhook-URL einmalig sehen", async ({ page }) => {
   await page.goto("/einstellungen");
   await expect(page.getByRole("heading", { level: 1, name: "Einstellungen" })).toBeVisible();
   await page.getByText("Erweitert", { exact: true }).click();
   const adv = page.locator("details", { hasText: "Technische Einstellungen" });
 
+  // Das Demo-Studio ist bereits verknüpft (Seed) – Account ändern und Webhook-URL neu erzeugen
   await adv.getByLabel("Inbox-Account-ID").fill(String(700000 + Math.floor(Math.random() * 99999)));
   await adv.getByLabel("Bot-Token").fill("nur-ein-test-token");
-  await adv.getByRole("button", { name: "Verbinden" }).click();
+  await adv.getByRole("button", { name: "Änderungen speichern" }).click();
+  await expect(page.getByText("Verbindung gespeichert.")).toBeVisible();
+  await adv.getByRole("button", { name: "Webhook-URL neu erzeugen" }).click();
   await expect(page.getByText("Webhook-URL für den Agent Bot")).toBeVisible();
   await expect(page.locator("code", { hasText: "/api/channels/chatwoot/" })).toBeVisible();
 
@@ -72,16 +75,33 @@ test("Kanal-Assistent: eine Karte je Kanal, ein Knopf, Website-Code ohne technis
   await expect(page.getByLabel("Inbox-Account-ID")).toBeHidden();
   await expect(page.getByLabel("Bot-Token")).toBeHidden();
 
+  // Verbunden: Konto sichtbar, „Trennen“ mit Bestätigung, danach wieder verbinden
   const insta = cards.getByRole("listitem", { name: "Instagram" });
   if (await insta.getByRole("button", { name: "Verbinden" }).isVisible()) {
     await insta.getByRole("button", { name: "Verbinden" }).click();
     await expect(page.getByText(/Demo: Instagram verbunden/)).toBeVisible();
   }
   await expect(insta.getByText("Verbunden", { exact: true })).toBeVisible();
-  await expect(insta.getByRole("button")).toHaveCount(0);
+  await expect(insta.getByText("@demostudio.nord")).toBeVisible();
+  await insta.getByRole("button", { name: "Trennen" }).click();
+  const dialog = page.getByRole("dialog", { name: "Instagram trennen?" });
+  await dialog.getByRole("button", { name: "Abbrechen" }).click();
+  await expect(insta.getByText("Verbunden", { exact: true })).toBeVisible();
+  await insta.getByRole("button", { name: "Trennen" }).click();
+  await dialog.getByRole("button", { name: "Trennen" }).click();
+  await expect(insta.getByText("Nicht verbunden")).toBeVisible();
+  await insta.getByRole("button", { name: "Verbinden" }).click();
+  await expect(insta.getByText("Verbunden", { exact: true })).toBeVisible();
 
+  // Website-Chat: neu verbunden → „Code noch nicht eingebaut“ bis zur ersten Nachricht
   const web = cards.getByRole("listitem", { name: "Website-Chat" });
-  if (await web.getByRole("button", { name: "Verbinden" }).isVisible()) await web.getByRole("button", { name: "Verbinden" }).click();
+  if (await web.getByRole("button", { name: "Trennen" }).isVisible()) {
+    await web.getByRole("button", { name: "Trennen" }).click();
+    await page.getByRole("dialog", { name: "Website-Chat trennen?" }).getByRole("button", { name: "Trennen" }).click();
+  }
+  await web.getByRole("button", { name: "Verbinden" }).click();
+  await expect(web.getByText("Code noch nicht eingebaut")).toBeVisible();
+  await expect(web.getByText("Verbunden", { exact: true })).toHaveCount(0);
   await expect(web.getByRole("button", { name: "Code kopieren" })).toBeVisible();
   await web.getByText("So fügst du den Code ein").click();
   for (const cms of ["WordPress:", "Wix:", "Jimdo:"]) await expect(web.getByText(cms)).toBeVisible();
