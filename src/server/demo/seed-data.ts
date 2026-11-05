@@ -319,7 +319,7 @@ export const CONTACTS: SeedContact[] = [
       messages: [
         { role: "customer", body: "Schickt ihr mir den Anmeldelink?" },
         { role: "assistant", body: `${HELLO_NORD} Hier ist dein persönlicher Link zur Anmeldung.` },
-        { role: "system", body: "Rückmeldung des Anmeldeanbieters fehlt – Abschlussstatus unbekannt." },
+        { role: "system", body: "Rückmeldung des Anmeldeanbieters fehlt – Status unklar, bitte prüfen." },
       ],
     },
   },

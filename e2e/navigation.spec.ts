@@ -53,7 +53,7 @@ test("Kontakte: Kontaktkarte bündelt Anmeldung, Erlaubnisse und Datenschutz", a
   await page.goto("/kontakte?status=unknown");
   await page.getByRole("list", { name: "Kontakte" }).getByRole("link").first().click();
   const card = page.getByRole("complementary", { name: "Kontaktkarte" });
-  await expect(card.getByText("Status unbekannt")).toBeVisible();
+  await expect(card.getByText("Status unklar")).toBeVisible();
   await expect(card.getByText("Erinnerungen")).toBeVisible();
   await expect(card.getByText("Werbung")).toBeVisible();
   await expect(card.getByRole("button", { name: "Export" })).toBeVisible();

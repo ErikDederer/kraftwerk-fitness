@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { renderTemplate } from "@/domain/pricing";
+import { explainEmptyAudience, renderTemplate } from "@/domain/pricing";
 import { cn } from "@/lib/utils";
 import { changeCampaign, createCampaign, previewAudience, type AudiencePreview } from "@/server/actions/campaigns";
 import { ImportForm, TemplateForm, TemplateStatusButtons } from "./forms";
@@ -210,7 +210,17 @@ export function WinbackWizard({ templates, exampleName }: { templates: WizardTem
                     <p className="text-xs text-muted-foreground">bei {pace} pro Tag</p>
                   </div>
                 </div>
-                {(preview.withoutConsent > 0 || preview.blockedThisQuarter > 0) && (
+                {preview.eligible === 0 && (
+                  <div role="note" className="rounded-lg border border-status-team-required/30 bg-status-team-required-bg p-3 text-sm">
+                    <p className="font-medium">Gerade bekommt niemand eine Nachricht – deshalb kannst du noch nicht starten.</p>
+                    <ul className="mt-1 list-disc space-y-0.5 pl-5">
+                      {explainEmptyAudience(preview, { kind, inactiveDays: days, nextQuarter: preview.nextQuarter }).map((r) => (
+                        <li key={r}>{r}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {preview.eligible > 0 && (preview.withoutConsent > 0 || preview.blockedThisQuarter > 0) && (
                   <p className="text-xs text-muted-foreground">
                     Nicht dabei: {preview.withoutConsent > 0 && `${preview.withoutConsent} ohne Einwilligung`}
                     {preview.withoutConsent > 0 && preview.blockedThisQuarter > 0 && " · "}

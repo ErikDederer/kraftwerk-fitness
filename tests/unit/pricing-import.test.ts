@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { mapHeaders, normalizePhone, parseConsent, parseCsv, parseDate, parseRows } from "@/domain/contact-import";
-import { budgetState, chainMonthlyTotalCents, firstName, hasFeature, modelCallCostEur, periodStartOf, quarterOf, renderTemplate, studioMonthlyPriceCents, summarizeUsage } from "@/domain/pricing";
+import { budgetState, chainMonthlyTotalCents, explainEmptyAudience, firstName, hasFeature, modelCallCostEur, periodStartOf, nextQuarterStartLabel, quarterOf, renderTemplate, studioMonthlyPriceCents, summarizeUsage } from "@/domain/pricing";
 
 const pro = { monthly_price_cents: 44900, chain_discount_percent: 20 };
 
@@ -98,5 +98,20 @@ describe("summarizeUsage", () => {
     expect(breakdown).toMatchObject({ modelCalls: 2, modelTokens: 3000, marketingMessages: 1, serviceMessages: 1 });
     expect(spentEur).toBe(0.12);
     expect(Math.abs(breakdown.modelEur + breakdown.marketingEur + breakdown.serviceEur - spentEur)).toBeLessThan(0.011);
+  });
+});
+
+describe("Kunden zurückholen: leere Vorschau erklären", () => {
+  it("nennt Quartalssperre mit Datum, fehlende Einwilligung und leeren Zeitraum", () => {
+    expect(nextQuarterStartLabel(new Date("2026-11-05T10:00:00Z"))).toBe("1. Januar 2027");
+    expect(nextQuarterStartLabel(new Date("2026-02-10T10:00:00Z"))).toBe("1. April 2026");
+    const ctx = { kind: "reactivation" as const, inactiveDays: 60, nextQuarter: "1. Januar 2027" };
+    expect(explainEmptyAudience({ eligible: 2, blockedThisQuarter: 3, withoutConsent: 1 }, ctx)).toEqual([]);
+    expect(explainEmptyAudience({ eligible: 0, blockedThisQuarter: 3, withoutConsent: 0 }, ctx)).toEqual([
+      "3 Personen wurden schon in diesem Quartal angeschrieben – nächste Möglichkeit ab 1. Januar 2027.",
+    ]);
+    expect(explainEmptyAudience({ eligible: 0, blockedThisQuarter: 1, withoutConsent: 1 }, ctx)).toHaveLength(2);
+    expect(explainEmptyAudience({ eligible: 0, blockedThisQuarter: 0, withoutConsent: 0 }, ctx)[0]).toMatch(/länger als 60 Tage/);
+    expect(explainEmptyAudience({ eligible: 0, blockedThisQuarter: 0, withoutConsent: 0 }, { ...ctx, kind: "import" })[0]).toMatch(/importierten Liste/);
   });
 });

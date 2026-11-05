@@ -44,10 +44,10 @@ Im Prototyp ersetzt ein **Simulator** WhatsApp; es werden keine echten Nachricht
 
 | Kategorie | Felder | Zweck |
 |---|---|---|
-| Kontakt | Anzeigename, Telefonnummer, Quelle, Interessent/Mitglied, Notizen | Kommunikation, Zuordnung |
+| Kontakt | Anzeigename, Telefonnummer, Quelle, Interessent·in/Mitglied, Notizen | Kommunikation, Zuordnung |
 | Nachrichten | Text, Zeitpunkt, Absenderrolle | Beantwortung von Anfragen, Übergabe ans Team |
 | Termine | Zeitpunkt, Leistung, Trainer·in | Terminbuchung |
-| Mitgliedschaft | Status (nicht gesendet / gesendet / abgeschlossen / unbekannt), Zeitstempel | Anmeldeprozess begleiten |
+| Mitgliedschaft | Status (nicht gesendet / gesendet / abgeschlossen / unklar), Zeitstempel | Anmeldeprozess begleiten |
 | Einwilligungen/Widersprüche | Art, Status, Quelle, Nachweis-Nachricht | Nachweis (Art. 7 Abs. 1), Beachtung von Widersprüchen |
 | Audit | Aktion, Objekt-ID, Zeitpunkt – **ohne Inhalte, ohne Telefonnummern** | Nachvollziehbarkeit, Sicherheit |
 | Nutzungszähler | Anzahl Nachrichten/Modellaufrufe | Kostenschätzung |

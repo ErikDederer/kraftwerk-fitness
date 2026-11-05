@@ -24,8 +24,8 @@ const FEATURE_LABELS: Record<string, string> = {
   trial_booking: "Probetraining-Buchung im Chat",
   all_channels: "Alle Kanäle inkl. Website-Chat",
   crm: "CRM-Anbindung",
-  reactivation: "Reaktivierung inaktiver Mitglieder",
-  campaigns: "Kampagnen mit WhatsApp-Vorlagen",
+  reactivation: "Kunden zurückholen: inaktive Mitglieder anschreiben",
+  campaigns: "Kunden zurückholen: eigene Listen aus Excel",
   dashboard: "Dashboard & Kennzahlen",
 };
 
@@ -36,7 +36,7 @@ const FEATURES = [
   { icon: Bot, title: "Antwortet sofort – ehrlich", text: "Die Assistentin stellt sich als KI vor und antwortet ausschließlich mit deinen hinterlegten Informationen." },
   { icon: CalendarCheck, title: "Bucht Probetrainings", text: "Freie Termine vorschlagen, nachfragen, verbindlich buchen – ohne Doppelbuchungen." },
   { icon: Hand, title: "Dein Team behält die Kontrolle", text: "Bei Vertrag, Zahlung, Beschwerden oder Gesundheit übergibt die Assistentin – und schweigt, sobald du übernimmst." },
-  { icon: Megaphone, title: "Reaktivierung mit Augenmaß", text: "Nur mit Einwilligung, nie nach Abmeldung, höchstens eine Nachricht pro Person und Quartal." },
+  { icon: Megaphone, title: "Kunden zurückholen – mit Augenmaß", text: "Nur mit Einwilligung, nie nach Abmeldung, höchstens eine Nachricht pro Person und Quartal." },
   { icon: ShieldCheck, title: "Datenschutz eingebaut", text: "Hosting in Deutschland/EU, Abmeldung jederzeit, Export und Löschung pro Kontakt, Budgetgrenzen." },
 ];
 

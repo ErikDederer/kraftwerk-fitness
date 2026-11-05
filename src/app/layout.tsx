@@ -11,7 +11,7 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 
 export const metadata: Metadata = {
   title: { default: "Tresen AI", template: "%s · Tresen AI" },
-  description: "KI-Assistenz für Fitnessstudios: Anfragen, Probetrainings und Reaktivierung über WhatsApp, Instagram und Website",
+  description: "KI-Assistenz für Fitnessstudios: Anfragen, Probetrainings und Kunden zurückholen über WhatsApp, Instagram und Website",
   robots: { index: false, follow: false },
 };
 

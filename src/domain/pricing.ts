@@ -125,3 +125,40 @@ export function summarizeUsage(rows: { kind: string; units: number | null; cost_
   return { spentEur: round2(total), breakdown: b };
 }
 
+
+/** Erster Tag des nächsten Quartals (Europe/Berlin), z. B. „1. Januar 2027“ – dann ist wieder eine Nachricht erlaubt. */
+export function nextQuarterStartLabel(date: Date): string {
+  const [year, q] = quarterOf(date).split("-Q").map(Number);
+  const month = q * 3; // 0-basiert: erster Monat des nächsten Quartals
+  const d = new Date(Date.UTC(month === 12 ? year + 1 : year, month % 12, 1, 12));
+  return new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", day: "numeric", month: "long", year: "numeric" }).format(d);
+}
+
+/**
+ * Warum bekommt niemand eine Nachricht? Ein verständlicher Satz je Grund (leere Liste, wenn jemand dabei ist).
+ */
+export function explainEmptyAudience(
+  p: { eligible: number; blockedThisQuarter: number; withoutConsent: number },
+  ctx: { kind: "reactivation" | "import"; inactiveDays: number; nextQuarter: string },
+): string[] {
+  if (p.eligible > 0) return [];
+  const reasons: string[] = [];
+  if (p.blockedThisQuarter > 0) {
+    reasons.push(
+      `${p.blockedThisQuarter} ${p.blockedThisQuarter === 1 ? "Person wurde" : "Personen wurden"} schon in diesem Quartal angeschrieben – nächste Möglichkeit ab ${ctx.nextQuarter}.`,
+    );
+  }
+  if (p.withoutConsent > 0) {
+    reasons.push(
+      `${p.withoutConsent} ${p.withoutConsent === 1 ? "Person hat" : "Personen haben"} nicht in Werbung eingewilligt. Du kannst die Einwilligung in der Kontaktkarte erfassen.`,
+    );
+  }
+  if (reasons.length === 0) {
+    reasons.push(
+      ctx.kind === "reactivation"
+        ? `Niemand mit Telefonnummer war länger als ${ctx.inactiveDays} Tage nicht da. Probier einen kürzeren Zeitraum.`
+        : "In deiner importierten Liste hat niemand in Werbung eingewilligt. Importiere eine Liste mit Einwilligung.",
+    );
+  }
+  return reasons;
+}

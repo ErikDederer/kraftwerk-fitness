@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { hasFeature, quarterOf } from "@/domain/pricing";
+import { hasFeature, nextQuarterStartLabel, quarterOf } from "@/domain/pricing";
 import { AuthorizationError, requireStaff, type StaffContext } from "@/server/auth/context";
 import { getStudioBilling } from "@/server/billing/budget";
 import { countAudience, persistImport, queueReactivationRecipients, readContactFile, type ImportSummary } from "@/server/campaigns/import";
@@ -33,7 +33,7 @@ const done = <T>(data?: T): ActionResult<T> => {
 
 async function requireCampaignFeature(ctx: StaffContext): Promise<string | null> {
   const billing = await getStudioBilling(createServiceClient(), ctx.studioId, new Date());
-  return hasFeature(billing.plan, "campaigns") ? null : "Kampagnen und Reaktivierung sind im Tarif Pro enthalten.";
+  return hasFeature(billing.plan, "campaigns") ? null : "„Kunden zurückholen“ ist im Tarif Pro enthalten.";
 }
 
 // ── Budgetregel ──────────────────────────────────────────────────────────
@@ -191,6 +191,8 @@ export type AudiencePreview = {
   pricePerMessageEur: number;
   budgetLeftEur: number;
   days: number;
+  /** z. B. „1. Januar 2027“ – ab dann ist wieder eine Nachricht je Person erlaubt */
+  nextQuarter: string;
 };
 
 /** Vorschau für „Kunden zurückholen“: Anzahl, geschätzte Kosten, Dauer – ohne etwas anzulegen. */
@@ -212,6 +214,7 @@ export async function previewAudience(input: z.input<typeof previewSchema>): Pro
       costEur: Math.round(counts.eligible * price * 100) / 100,
       budgetLeftEur: Math.max(0, Math.round((billing.budget.budgetEur - billing.budget.spentEur) * 100) / 100),
       days: counts.eligible === 0 ? 0 : Math.ceil(counts.eligible / v.dailyLimit),
+      nextQuarter: nextQuarterStartLabel(now),
     });
   });
 }

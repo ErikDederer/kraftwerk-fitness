@@ -28,7 +28,7 @@ export function MembershipRowActions({ id, token, status, isDemo }: { id: string
         </Button>
       )}
       {isDemo && status === "sent" && (
-        <Button size="xs" variant="ghost" disabled={pending} onClick={() => run(() => simulateUnknownStatus(id), "Status auf „unbekannt“ gesetzt.")}>
+        <Button size="xs" variant="ghost" disabled={pending} onClick={() => run(() => simulateUnknownStatus(id), "Status auf „unklar“ gesetzt.")}>
           <CircleHelp aria-hidden /> Unklare Rückmeldung
         </Button>
       )}
