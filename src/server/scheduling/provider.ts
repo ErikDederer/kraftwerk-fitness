@@ -59,6 +59,7 @@ export function createSupabaseSchedulingProvider(db: Db): SchedulingProvider {
           .select("trainer_id, starts_at, ends_at")
           .eq("studio_id", studioId)
           .eq("status", "confirmed")
+          .eq("is_test", false)
           .in("trainer_id", trainerIds)
           .lt("starts_at", to.toISOString())
           .gt("ends_at", from.toISOString()),

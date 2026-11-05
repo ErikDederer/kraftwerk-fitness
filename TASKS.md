@@ -7,7 +7,20 @@ Was menschliches Handeln braucht, steht in [HANDOFF.md](HANDOFF.md); die Zielarc
 
 Status: ⏳ offen · 🚧 in Arbeit · ✅ in `dev` gemergt · ⛔ blockiert (siehe HANDOFF.md)
 
-**Stand:** Produktplan 9–16 und Review-Runde 17–22 (Fehler, Vereinfachung für Studio-Inhaber·innen) vollständig in `dev`. Offen sind nur menschliche Schritte – HANDOFF.md → „Go-Live-Reihenfolge“.
+**Stand:** Produktplan 9–16 und Review-Runden 17–22 in `dev`; Review-Runde 2 (23–30) in Arbeit. Menschliche Schritte: HANDOFF.md → „Go-Live-Reihenfolge“.
+
+## Review-Runde 2: Echte Daten schützen & verständlicher
+
+| # | Branch | Inhalt | Status | PR |
+|---|---|---|---|---|
+| 23 | `fix/test-bookings` | Testbuchungen aus dem Testchat markieren, blockieren keine echten Termine, nach 24 h entfernt | ✅ | [#26](https://github.com/ErikDederer/kraftwerk-fitness/pull/26) |
+| 24 | `fix/campaign-messages` | Kampagnen-Nachrichten im Gespräch als „Kampagne“, Status „Wartet auf Antwort“ bis zur Antwort | ⏳ | |
+| 25 | `feat/channel-status` | Website-Chat „Code noch nicht eingebaut“ bis zur ersten Nachricht, verbundenes Konto + „Trennen“, Demo-Kanäle im Seed | ⏳ | |
+| 26 | `feat/consent-capture` | „Einwilligung erfassen“ mit Herkunft und Zeitstempel als Nachweis (RLS, Tests) | ⏳ | |
+| 27 | `feat/team-invites` | Teammitglied per E-Mail einladen (Team/Admin), annehmen, entfernen (RLS, Tests) | ⏳ | |
+| 28 | `fix/clarity` | Leere Vorschau „Kunden zurückholen“ erklärt, Ersparnis als Monatshochrechnung, einheitliche Begriffe | ⏳ | |
+| 29 | `feat/knowledge-autosave` | Assistentin: automatisches Speichern statt einzelner Buttons | ⏳ | |
+| 30 | `fix/calendar-mobile` | Wochenraster lesbar (Name + Uhrzeit, Details bei Klick), mobil ab „Heute“, Feinschliff mobil | ⏳ | |
 
 ## Review-Runde: Fehler & einfache Bedienung
 

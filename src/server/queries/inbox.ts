@@ -99,7 +99,7 @@ export async function getConversationDetail(ctx: StaffContext, conversationId: s
       .maybeSingle(),
     ctx.db
       .from("appointments")
-      .select("id, starts_at, ends_at, trainers(name), services(name)")
+      .select("id, starts_at, ends_at, is_test, trainers(name), services(name)")
       .eq("studio_id", ctx.studioId)
       .eq("contact_id", conv.contact_id)
       .eq("status", "confirmed")
@@ -149,6 +149,7 @@ export async function getConversationDetail(ctx: StaffContext, conversationId: s
       endsAt: a.ends_at,
       trainer: a.trainers?.name ?? "",
       service: a.services?.name ?? "",
+      isTest: a.is_test,
     })),
     permissions: permissions.data ?? [],
     followups: followups.data ?? [],

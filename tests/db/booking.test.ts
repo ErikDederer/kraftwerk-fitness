@@ -181,3 +181,50 @@ describe("A: Buchung über den Chat", () => {
     expect(seen.join()).toContain("nicht (mehr) gültig");
   });
 });
+
+describe("Testbuchungen aus dem Testchat", () => {
+  const day = addDaysYmd(berlinYmd(new Date()), 2);
+  async function testContact() {
+    const { data } = await serviceDb()
+      .from("contacts")
+      .insert({ studio_id: a.studioId, display_name: `Jan Arnold (Test ${randomUUID().slice(0, 3)})`, source: "website", is_test: true })
+      .select("id")
+      .single()
+      .throwOnError();
+    return data.id;
+  }
+
+  it("wird als Testbuchung markiert und blockiert den Trainer nicht", async () => {
+    const contact = await testContact();
+    const starts = berlinToUtc(day, "10:00");
+    const t = await book({ contact, starts });
+    expect(t.data?.[0]?.status).toBe("booked");
+    const { data: row } = await serviceDb().from("appointments").select("is_test").eq("id", t.data![0].appointment_id!).single();
+    expect(row?.is_test).toBe(true);
+    // Ein echter Kunde bekommt denselben Slot trotzdem
+    expect((await book({ starts })).data?.[0]?.status).toBe("booked");
+    expect(await countAt(starts)).toBe(2);
+  });
+
+  it("überlagert keinen echten Termin", async () => {
+    const starts = berlinToUtc(day, "12:00");
+    expect((await book({ starts })).data?.[0]?.status).toBe("booked");
+    expect((await book({ contact: await testContact(), starts })).data?.[0]?.status).toBe("conflict");
+  });
+
+  it("taucht nicht im Kalender auf und wird nach 24 Stunden entfernt", async () => {
+    const contact = await testContact();
+    const t = await book({ contact, starts: berlinToUtc(day, "14:00") });
+    const id = t.data![0].appointment_id!;
+    const staff = await userDb(a.staffEmail);
+    const { data: real } = await staff.from("appointments").select("id").eq("studio_id", a.studioId).eq("is_test", false);
+    expect((real ?? []).map((r) => r.id)).not.toContain(id);
+
+    const db = serviceDb();
+    await db.from("appointments").update({ created_at: new Date(Date.now() - 25 * 3600_000).toISOString() }).eq("id", id).throwOnError();
+    const { data: removed } = await db.rpc("purge_test_appointments");
+    expect(removed).toBeGreaterThanOrEqual(1);
+    const { data: gone } = await db.from("appointments").select("id").eq("id", id);
+    expect(gone ?? []).toHaveLength(0);
+  });
+});

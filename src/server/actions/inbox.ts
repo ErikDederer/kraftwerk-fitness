@@ -160,7 +160,7 @@ export async function createSimulatedConversation(source: string): Promise<Actio
       const phone = `+493023125${String(randomInt(100, 1000)).padStart(3, "0")}`;
       const { data: contact, error } = await db
         .from("contacts")
-        .insert({ studio_id: ctx.studioId, display_name: name, phone, source: parsedSource.data, notes: "Simulierter Testkontakt" })
+        .insert({ studio_id: ctx.studioId, display_name: name, phone, source: parsedSource.data, notes: "Simulierter Testkontakt", is_test: true })
         .select("id")
         .single();
       if (error) continue;

@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "appointments": {
                   Row: {
-                    "cancelled_at": string | null,"contact_id": string,"conversation_id": string | null,"created_at": string,"created_by": string,"ends_at": string,"id": string,"idempotency_key": string,"service_id": string,"starts_at": string,"status": string,"studio_id": string,"trainer_id": string
+                    "cancelled_at": string | null,"contact_id": string,"conversation_id": string | null,"created_at": string,"created_by": string,"ends_at": string,"id": string,"idempotency_key": string,"is_test": boolean,"service_id": string,"starts_at": string,"status": string,"studio_id": string,"trainer_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "cancelled_at"?: string | null,"contact_id": string,"conversation_id"?: string | null,"created_at"?: string,"created_by": string,"ends_at": string,"id"?: string,"idempotency_key": string,"service_id": string,"starts_at": string,"status"?: string,"studio_id": string,"trainer_id": string
+                    "cancelled_at"?: string | null,"contact_id": string,"conversation_id"?: string | null,"created_at"?: string,"created_by": string,"ends_at": string,"id"?: string,"idempotency_key": string,"is_test"?: boolean,"service_id": string,"starts_at": string,"status"?: string,"studio_id": string,"trainer_id": string
                   }
                   Update: {
-                    "cancelled_at"?: string | null,"contact_id"?: string,"conversation_id"?: string | null,"created_at"?: string,"created_by"?: string,"ends_at"?: string,"id"?: string,"idempotency_key"?: string,"service_id"?: string,"starts_at"?: string,"status"?: string,"studio_id"?: string,"trainer_id"?: string
+                    "cancelled_at"?: string | null,"contact_id"?: string,"conversation_id"?: string | null,"created_at"?: string,"created_by"?: string,"ends_at"?: string,"id"?: string,"idempotency_key"?: string,"is_test"?: boolean,"service_id"?: string,"starts_at"?: string,"status"?: string,"studio_id"?: string,"trainer_id"?: string
                   }
                   Relationships: [
                     {
@@ -233,14 +233,14 @@ isOneToOne: false
                   ]
                 },"contacts": {
                   Row: {
-                    "anonymized_at": string | null,"chatwoot_contact_id": number | null,"created_at": string,"display_name": string,"id": string,"last_visit_at": string | null,"lifecycle": string,"notes": string,"phone": string | null,"source": string,"studio_id": string,"updated_at": string
+                    "anonymized_at": string | null,"chatwoot_contact_id": number | null,"created_at": string,"display_name": string,"id": string,"is_test": boolean,"last_visit_at": string | null,"lifecycle": string,"notes": string,"phone": string | null,"source": string,"studio_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "anonymized_at"?: string | null,"chatwoot_contact_id"?: number | null,"created_at"?: string,"display_name": string,"id"?: string,"last_visit_at"?: string | null,"lifecycle"?: string,"notes"?: string,"phone"?: string | null,"source": string,"studio_id": string,"updated_at"?: string
+                    "anonymized_at"?: string | null,"chatwoot_contact_id"?: number | null,"created_at"?: string,"display_name": string,"id"?: string,"is_test"?: boolean,"last_visit_at"?: string | null,"lifecycle"?: string,"notes"?: string,"phone"?: string | null,"source": string,"studio_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "anonymized_at"?: string | null,"chatwoot_contact_id"?: number | null,"created_at"?: string,"display_name"?: string,"id"?: string,"last_visit_at"?: string | null,"lifecycle"?: string,"notes"?: string,"phone"?: string | null,"source"?: string,"studio_id"?: string,"updated_at"?: string
+                    "anonymized_at"?: string | null,"chatwoot_contact_id"?: number | null,"created_at"?: string,"display_name"?: string,"id"?: string,"is_test"?: boolean,"last_visit_at"?: string | null,"lifecycle"?: string,"notes"?: string,"phone"?: string | null,"source"?: string,"studio_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -744,6 +744,9 @@ isOneToOne: false
                            },
 "process_due_followups":
 { Args: { "p_now": string,"p_reminder_text": string,"p_studio_id": string }; Returns: Json
+                           },
+"purge_test_appointments":
+{ Args: Record<PropertyKey, never>; Returns: number
                            },
 "staff_anonymize_contact":
 { Args: { "p_contact_id": string }; Returns: undefined
