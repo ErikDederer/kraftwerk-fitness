@@ -5,7 +5,7 @@ import { chainPosition } from "@/server/onboarding/business";
 import type { Db } from "@/server/supabase/clients";
 
 /**
- * Stripe-Abos je Studio (Billing + Checkout, Kundenportal). Ohne STRIPE_SECRET_KEY ist alles deaktiviert.
+ * Stripe-Abos je Betrieb (Billing + Checkout, Kundenportal). Ohne STRIPE_SECRET_KEY ist alles deaktiviert.
  * Grundsätze: Ein Produkt/Preis je Tarif (plans.stripe_price_id), keine payment_method_types (dynamische
  * Zahlungsarten), Zustand ausschließlich über Webhooks; Zuordnung über Stripe-IDs (Subscription/Customer).
  */
@@ -162,7 +162,7 @@ async function processStripeEvent(db: Db, event: Stripe.Event, stripe?: Stripe |
     case "charge.dispute.created":
     case "charge.refunded":
     case "radar.early_fraud_warning.created": {
-      // Risikoereignisse: Kunde über den Charge auflösen und im Audit-Log aller Studios des Kontos festhalten
+      // Risikoereignisse: Kunde über den Charge auflösen und im Audit-Log aller Betriebe des Kontos festhalten
       const obj = event.data.object as { customer?: string | { id: string } | null; charge?: string | { id: string } | null };
       let customerId = idOf(obj.customer ?? null);
       const chargeId = idOf(obj.charge ?? null);

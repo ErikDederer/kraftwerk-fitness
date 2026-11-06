@@ -127,7 +127,7 @@ export function WinbackWizard({ templates, exampleName }: { templates: WizardTem
               </span>
             </Choice>
             <Choice name="audience" value="import" checked={kind === "import"} onSelect={() => setKind("import")} title="Eine Liste aus Excel">
-              <span className="text-muted-foreground">Zum Beispiel ehemalige Mitglieder aus deiner Studiosoftware.</span>
+              <span className="text-muted-foreground">Zum Beispiel ehemalige Mitglieder aus deiner Buchungssoftware.</span>
             </Choice>
             {kind === "import" && (
               <div className="rounded-lg border bg-muted/30 p-3">

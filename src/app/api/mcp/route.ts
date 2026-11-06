@@ -19,8 +19,8 @@ function unauthorized() {
 }
 
 /**
- * MCP-Endpunkt (Streamable HTTP, zustandslos). Auth: „Authorization: Bearer tr_mcp_…“ (Token pro Studio,
- * in der Verwaltung unter „Kanäle“ erzeugt). Das Studio ergibt sich ausschließlich aus dem Token.
+ * MCP-Endpunkt (Streamable HTTP, zustandslos). Auth: „Authorization: Bearer tr_mcp_…“ (Token pro Betrieb,
+ * in der Verwaltung unter „Kanäle“ erzeugt). Der Betrieb ergibt sich ausschließlich aus dem Token.
  */
 export async function POST(request: NextRequest) {
   const cfg = getConfigResult();

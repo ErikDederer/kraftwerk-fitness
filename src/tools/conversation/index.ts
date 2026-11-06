@@ -1,4 +1,5 @@
 import "server-only";
+import type { PromptBranch } from "@/assistant/prompt";
 import type { ToolExecutor, ToolOutcome } from "@/assistant/runner";
 import type { ToolArgs, ToolName } from "@/tools/schemas";
 import type { AssistantState, Awaiting } from "@/assistant/types";
@@ -29,7 +30,7 @@ export type ToolContext = {
   withDisclosure: (text: string) => string;
   /** Sendet eine zusätzliche Assistenz-Nachricht (gesichert über ai_epoch) */
   appendAssistant: (body: string, meta?: Record<string, unknown>) => Promise<boolean>;
-  /** Stimme des Studios (Name, Assistenz, Anrede) und daraus abgeleitete feste Texte */
+  /** Stimme des Betriebs (Name, Assistenz, Anrede) und daraus abgeleitete feste Texte */
   voice: BusinessVoice;
   texts: CustomerTexts;
   /** Vom Server festgelegte Folgefrage nach der Antwort (z. B. Einwilligung in eine Erinnerung) */
@@ -68,8 +69,16 @@ const baseHandlers: HandlerMap = {
 
 const handlers: HandlerMap = { ...baseHandlers, ...bookingHandlers, ...membershipHandlers };
 
-export function availableTools(): ToolName[] {
-  return Object.keys(handlers) as ToolName[];
+const MEMBERSHIP_TOOLS: ToolName[] = ["get_membership_status", "get_membership_link"];
+const BOOKING_TOOLS: ToolName[] = ["get_available_slots", "select_slot", "book_appointment"];
+
+/** Werkzeuge je Branchenpaket: Online-Anmeldung nur mit membership_flow, Kalender nicht bei Leads. */
+export function availableTools(branch?: Pick<PromptBranch, "bookingModel" | "membershipFlow">): ToolName[] {
+  const all = Object.keys(handlers) as ToolName[];
+  if (!branch) return all;
+  return all.filter(
+    (t) => (branch.membershipFlow || !MEMBERSHIP_TOOLS.includes(t)) && (branch.bookingModel !== "lead" || !BOOKING_TOOLS.includes(t)),
+  );
 }
 
 export function createToolExecutor(ctx: ToolContext): ToolExecutor {

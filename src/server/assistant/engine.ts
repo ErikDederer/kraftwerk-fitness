@@ -1,7 +1,9 @@
 import "server-only";
 import { createMockModel } from "@/assistant/mock-model";
 import { sanitizeAssistantText } from "@/assistant/output-filter";
-import { buildContextMessage, buildSystemPrompt } from "@/assistant/prompt";
+import { buildContextMessage, buildSystemPrompt, type PromptBranch } from "@/assistant/prompt";
+import { questionnaireFor } from "@/domain/branches";
+import { getBranchPackage } from "@/server/branches";
 import { runAssistant } from "@/assistant/runner";
 import type { AssistantState, ModelAdapter, ModelContext, ModelMessage } from "@/assistant/types";
 import { isAffirmative, isNegative, isOptOut, mentionsHealth } from "@/domain/intents";
@@ -62,7 +64,7 @@ export function getModelAdapter(config: AppConfig): ModelAdapter {
 async function loadContext(db: Db, businessId: string, conversationId: string) {
   const { data: conv, error } = await db
     .from("conversations")
-    .select("id, business_id, contact_id, status, ai_epoch, assistant_state, businesses(name, assistant_name, address_form, assistant_enabled)")
+    .select("id, business_id, contact_id, status, ai_epoch, assistant_state, businesses(name, assistant_name, address_form, assistant_enabled, branch_code)")
     .eq("id", conversationId)
     .eq("business_id", businessId)
     .single();
@@ -246,17 +248,26 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
   }
 
   const { data: trainers } = await db.from("trainers").select("name").eq("business_id", input.businessId).eq("active", true);
-  const tools = availableTools();
+  const pkg = await getBranchPackage(db, conv.businesses?.branch_code ?? "");
+  const branch: PromptBranch = {
+    name: pkg.name,
+    bookingModel: pkg.booking_model,
+    vocabulary: pkg.vocabulary,
+    membershipFlow: pkg.features.membership_flow === true,
+    topics: questionnaireFor(pkg).map((q) => ({ key: q.key, title: q.title })),
+  };
+  const tools = availableTools(branch);
   const modelContext: ModelContext = {
     today: berlinYmd(now),
     nowLabel: formatBerlin(now, "EEEE, d. MMMM yyyy, HH:mm"),
     state: ctx.state,
     availableTools: tools,
     trainerNames: (trainers ?? []).map((t) => t.name),
+    branch,
   };
   const history = await buildHistory(db, input.businessId, input.conversationId, config.assistant.maxHistoryMessages);
   const messages: ModelMessage[] = [
-    { role: "system", content: buildSystemPrompt(voice) },
+    { role: "system", content: buildSystemPrompt(voice, branch) },
     { role: "system", content: buildContextMessage(modelContext) },
     ...history,
   ];

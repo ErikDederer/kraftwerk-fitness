@@ -10,7 +10,7 @@ function errorText(e: unknown): string {
 }
 
 /**
- * Stellt ausstehende Antworten eines Studios über Chatwoot zu und führt danach vorgemerkte
+ * Stellt ausstehende Antworten eines Betriebs über Chatwoot zu und führt danach vorgemerkte
  * Aktionen aus (Übergabe: Notiz, Label, Team, Status „open“). Mehrfache parallele Läufe sind sicher
  * (Sperre in der Datenbank). Fehler werden mit Backoff erneut versucht (Scheduler).
  */

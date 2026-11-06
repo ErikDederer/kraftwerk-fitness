@@ -13,7 +13,10 @@ import { cn } from "@/lib/utils";
 import { requireStaffPage } from "@/server/auth/context";
 import { getCalendarWeek } from "@/server/queries/calendar";
 
-export const metadata: Metadata = { title: "Termine" };
+export async function generateMetadata(): Promise<Metadata> {
+  const ctx = await requireStaffPage();
+  return { title: ctx.branch.vocabulary.booking_plural };
+}
 
 const DAY_START = 7 * 60;
 const DAY_END = 21 * 60;
@@ -35,6 +38,7 @@ function clampTop(min: number) {
 
 export default async function TerminePage({ searchParams }: PageProps<"/termine">) {
   const ctx = await requireStaffPage();
+  const v = ctx.branch.vocabulary;
   const sp = await searchParams;
   const now = new Date();
   const today = berlinYmd(now);
@@ -91,8 +95,8 @@ export default async function TerminePage({ searchParams }: PageProps<"/termine"
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Termine"
-        description="Gebuchte Termine und freie Zeiten deiner Trainer·innen."
+        title={v.booking_plural}
+        description={`Gebuchte ${v.booking_plural} und freie Zeiten deiner ${v.resource_plural}.`}
         actions={
           <div className="flex items-center gap-1">
             <Button variant="outline" size="icon" asChild>
@@ -116,7 +120,7 @@ export default async function TerminePage({ searchParams }: PageProps<"/termine"
         <p className="text-sm font-medium" aria-live="polite">
           Woche: {weekLabel}
         </p>
-        <nav aria-label="Nach Trainer·in filtern" className="flex flex-wrap gap-1.5">
+        <nav aria-label={`Nach ${v.resource} filtern`} className="flex flex-wrap gap-1.5">
           <Link
             href={link({ trainer: undefined })}
             aria-current={!trainerFilter ? "true" : undefined}
@@ -237,7 +241,7 @@ export default async function TerminePage({ searchParams }: PageProps<"/termine"
               return (
                 <li key={d}>
                   <span className="font-medium">{formatRelativeDayLabel(d, today)}</span>
-                  <span className="text-muted-foreground"> · {dayAppts.length === 1 ? "1 Termin" : `${dayAppts.length} Termine`}</span>
+                  <span className="text-muted-foreground"> · {dayAppts.length === 1 ? `1 ${v.booking}` : `${dayAppts.length} ${v.booking_plural}`}</span>
                 </li>
               );
             })}
@@ -275,7 +279,7 @@ export default async function TerminePage({ searchParams }: PageProps<"/termine"
 
       <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
-          <span className="size-3 rounded-sm border bg-emerald-50" aria-hidden /> Arbeitszeit (frei buchbar, sofern kein Termin)
+          <span className="size-3 rounded-sm border bg-emerald-50" aria-hidden /> Arbeitszeit (frei buchbar, sofern nichts gebucht)
         </span>
         <span className="inline-flex items-center gap-1.5" title="Buchungen prüft die Datenbank erneut auf Überschneidungen.">
           <Info className="size-3.5" aria-hidden /> Alle Zeiten in deutscher Zeit.
@@ -283,8 +287,8 @@ export default async function TerminePage({ searchParams }: PageProps<"/termine"
       </div>
 
       <details className="rounded-xl border bg-card p-4">
-        <summary className="cursor-pointer font-semibold">Zeiten der Trainer·innen</summary>
-        <p className="mt-1 text-sm text-muted-foreground">In diesen Zeiten bucht die Assistentin Termine.</p>
+        <summary className="cursor-pointer font-semibold">Zeiten: {v.resource_plural}</summary>
+        <p className="mt-1 text-sm text-muted-foreground">In diesen Zeiten bucht die Assistentin {v.booking_plural}.</p>
         <div className="mt-3">
           <ScheduleEditor
             canEdit={canEdit}

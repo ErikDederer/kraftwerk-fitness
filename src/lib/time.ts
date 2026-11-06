@@ -2,7 +2,7 @@ import { TZDate } from "@date-fns/tz";
 import { format } from "date-fns";
 import { de } from "date-fns/locale";
 
-/** Studio-Zeitzone. Speicherung immer in UTC (timestamptz), Darstellung in Europe/Berlin. */
+/** Zeitzone des Betriebs. Speicherung immer in UTC (timestamptz), Darstellung in Europe/Berlin. */
 export const BUSINESS_TZ = "Europe/Berlin";
 
 /** Kalenderdatum ohne Uhrzeit, z. B. "2026-10-13". */

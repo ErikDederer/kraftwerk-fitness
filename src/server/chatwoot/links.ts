@@ -39,7 +39,7 @@ function toLink(r: Row): ChatwootLink {
   };
 }
 
-/** Webhook-Token (aus der URL) → Studio-Verknüpfung. Nur der Hash wird verglichen. */
+/** Webhook-Token (aus der URL) → Betriebsverknüpfung. Nur der Hash wird verglichen. */
 export async function findLinkByWebhookToken(db: Db, token: string): Promise<ChatwootLink | null> {
   if (!/^[A-Za-z0-9_-]{20,100}$/.test(token)) return null;
   const { data } = await db.from("chatwoot_links").select(COLUMNS).eq("webhook_token_hash", sha256Hex(token)).maybeSingle();

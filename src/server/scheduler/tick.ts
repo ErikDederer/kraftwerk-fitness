@@ -14,7 +14,7 @@ export type SchedulerJob = {
   run: (db: Db, now: Date, config: AppConfig) => Promise<Record<string, number>>;
 };
 
-/** Fällige Erinnerungen aller Studios (je Studio atomar in der Datenbank geprüft). */
+/** Fällige Erinnerungen aller Betriebe (je Betrieb atomar in der Datenbank geprüft). */
 const followupsJob: SchedulerJob = {
   name: "followups",
   async run(db, now) {

@@ -29,9 +29,9 @@ function event(type: string, object: Record<string, unknown>): Stripe.Event {
   return { id: `evt_${randomUUID()}`, type, data: { object } } as unknown as Stripe.Event;
 }
 
-describe("Studio anlegen (Self-Service)", () => {
+describe("Betrieb anlegen (Self-Service)", () => {
   it("legt Studio, Inhaber·in, Wissensbausteine, Leistungen, Kalender und Probe-Abo an", async () => {
-    const r = await createBusinessForUser(serviceDb() as never, { userId, displayName: "Test Inhaber", businessName: "Neues Studio Ost", planCode: "pro" });
+    const r = await createBusinessForUser(serviceDb() as never, { userId, displayName: "Test Inhaber", businessName: "Neues Studio Ost", planCode: "pro", branchCode: "fitness" });
     expect(r.ok).toBe(true);
     const id = (r as { businessId: string }).businessId;
     businesses.push(id);
@@ -47,8 +47,8 @@ describe("Studio anlegen (Self-Service)", () => {
     expect(await chainPosition(serviceDb() as never, id)).toBe(1);
   });
 
-  it("zweites Studio derselben Person: gleiches Abrechnungskonto, Ketten-Position 2", async () => {
-    const r = await createBusinessForUser(serviceDb() as never, { userId, displayName: "Test Inhaber", businessName: "Neues Studio West", planCode: "start" });
+  it("zweiter Betrieb derselben Person: gleiches Abrechnungskonto, Ketten-Position 2", async () => {
+    const r = await createBusinessForUser(serviceDb() as never, { userId, displayName: "Test Inhaber", businessName: "Neues Studio West", planCode: "start", branchCode: "fitness" });
     const id = (r as { businessId: string }).businessId;
     businesses.push(id);
     expect(await chainPosition(serviceDb() as never, id)).toBe(2);
@@ -57,7 +57,38 @@ describe("Studio anlegen (Self-Service)", () => {
   });
 
   it("unbekannter Tarif wird abgelehnt", async () => {
-    expect(await createBusinessForUser(serviceDb() as never, { userId, displayName: "x", businessName: "Y", planCode: "gold" })).toEqual({ ok: false, error: "Unbekannter Tarif." });
+    expect(await createBusinessForUser(serviceDb() as never, { userId, displayName: "x", businessName: "Y", planCode: "gold", branchCode: "fitness" })).toEqual({ ok: false, error: "Unbekannter Tarif." });
+  });
+
+  it("Hotel: Branche gespeichert, Fragebogen und Zimmer aus dem Paket, Vorlage als Entwurf", async () => {
+    const r = await createBusinessForUser(serviceDb() as never, { userId, displayName: "Test Inhaber", businessName: "Hotel am See", planCode: "start", branchCode: "hotel" });
+    expect(r.ok).toBe(true);
+    const id = (r as { businessId: string }).businessId;
+    businesses.push(id);
+    const owner = await userDb(email);
+    expect((await owner.from("businesses").select("branch_code").eq("id", id).single()).data).toEqual({ branch_code: "hotel" });
+    const keys = (await owner.from("knowledge_items").select("key").eq("business_id", id)).data?.map((k) => k.key) ?? [];
+    expect(keys).toEqual(expect.arrayContaining(["check_in_out", "parking", "breakfast", "pets", "cancellation"]));
+    expect((await owner.from("trainers").select("name").eq("business_id", id)).data?.map((t) => t.name)).toContain("Zimmer 102 (Doppel)");
+    const { data: tpl } = await serviceDb().from("message_templates").select("status, body").eq("business_id", id).single();
+    expect(tpl?.status).toBe("draft");
+    expect(tpl?.body).toContain("Hotel am See");
+  });
+
+  it("Handwerk (Anfragen): kein Kalender, Fragebogen aus dem Paket", async () => {
+    const r = await createBusinessForUser(serviceDb() as never, { userId, displayName: "Test Inhaber", businessName: "Meisterbetrieb Klein", planCode: "start", branchCode: "handwerk" });
+    const id = (r as { businessId: string }).businessId;
+    businesses.push(id);
+    expect((await serviceDb().from("trainers").select("id").eq("business_id", id)).data).toHaveLength(0);
+    const keys = (await serviceDb().from("knowledge_items").select("key").eq("business_id", id)).data?.map((k) => k.key) ?? [];
+    expect(keys).toEqual(expect.arrayContaining(["area", "process", "emergency"]));
+  });
+
+  it("unbekannte Branche wird abgelehnt", async () => {
+    expect(await createBusinessForUser(serviceDb() as never, { userId, displayName: "x", businessName: "Y", planCode: "start", branchCode: "zahnarzt" })).toEqual({
+      ok: false,
+      error: "Bitte wähle aus, was für ein Betrieb du bist.",
+    });
   });
 });
 

@@ -23,6 +23,8 @@ const registerSchema = z.object({
   terms: z.literal("on", { error: "Bitte AGB und Datenschutzhinweise akzeptieren." }),
   // Honeypot gegen einfache Bots (muss leer bleiben)
   website: z.string().max(0).optional(),
+  // Gewählte Branche (nur Vorbelegung für die Einrichtung, keine Berechtigung)
+  branch: z.string().regex(/^[a-z][a-z0-9_]{1,39}$/).optional(),
 });
 
 /** Registrierung (E-Mail + Passwort). Mit E-Mail-Bestätigung geht es nach dem Klick auf den Link weiter. */
@@ -34,6 +36,7 @@ export async function registerAccount(_prev: RegisterState, formData: FormData):
     password: formData.get("password"),
     terms: formData.get("terms"),
     website: formData.get("website") ?? "",
+    branch: formData.get("branch") || undefined,
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Bitte Eingaben prüfen." };
   const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
@@ -43,23 +46,27 @@ export async function registerAccount(_prev: RegisterState, formData: FormData):
   const { data, error } = await db.auth.signUp({
     email: parsed.data.email.toLowerCase(),
     password: parsed.data.password,
-    options: { emailRedirectTo: `${config.baseUrl}/onboarding` },
+    options: {
+      emailRedirectTo: `${config.baseUrl}/onboarding${parsed.data.branch ? `?branche=${parsed.data.branch}` : ""}`,
+      data: parsed.data.branch ? { branch_code: parsed.data.branch } : undefined,
+    },
   });
   // Neutrale Meldung – verrät nicht, ob die E-Mail schon registriert ist
   if (error) return { error: "Registrierung nicht möglich. Bitte Angaben prüfen oder anmelden." };
   if (!data.session) return { confirmEmail: true };
-  redirect("/onboarding");
+  redirect(parsed.data.branch ? `/onboarding?branche=${parsed.data.branch}` : "/onboarding");
 }
 
 const businessSchema = z.object({
-  businessName: z.string().trim().min(2, { error: "Bitte den Namen des Studios angeben." }).max(120),
+  businessName: z.string().trim().min(2, { error: "Bitte den Namen des Betriebs angeben." }).max(120),
   displayName: z.string().trim().min(2, { error: "Bitte gib deinen Namen an." }).max(80),
   planCode: z.string().regex(/^[a-z0-9_]{2,30}$/),
+  branchCode: z.string({ error: "Bitte wähle aus, was für ein Betrieb du bist." }).regex(/^[a-z][a-z0-9_]{1,39}$/, { error: "Bitte wähle aus, was für ein Betrieb du bist." }),
 });
 
 export type BusinessState = { error?: string };
 
-/** Schritt 1: Studio anlegen (Inhaber·in = angemeldete Person). */
+/** Schritt 1: Betrieb anlegen (Inhaber·in = angemeldete Person). */
 export async function createBusiness(_prev: BusinessState, formData: FormData): Promise<BusinessState> {
   const user = await getSessionUser();
   if (!user) redirect("/login");
@@ -67,6 +74,7 @@ export async function createBusiness(_prev: BusinessState, formData: FormData): 
     businessName: formData.get("businessName"),
     displayName: formData.get("displayName"),
     planCode: formData.get("planCode"),
+    branchCode: formData.get("branchCode"),
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Bitte Eingaben prüfen." };
   if (!rateLimit(`create-business:${user.id}`, 5, 60 * 60_000).ok) return { error: "Zu viele Versuche. Bitte später erneut." };

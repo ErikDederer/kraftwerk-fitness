@@ -8,7 +8,10 @@ import { requireStaffPage } from "@/server/auth/context";
 import { getBusinessBilling } from "@/server/billing/budget";
 import { createServiceClient } from "@/server/supabase/clients";
 
-export const metadata: Metadata = { title: "Kunden zurückholen" };
+export async function generateMetadata(): Promise<Metadata> {
+  const ctx = await requireStaffPage();
+  return { title: `${ctx.branch.vocabulary.customer_plural} zurückholen` };
+}
 
 const STATUS: Record<string, string> = {
   draft: "Entwurf",
@@ -25,7 +28,7 @@ export default async function ZurueckholenPage() {
   if (!canEdit) {
     return (
       <div className="mx-auto max-w-3xl space-y-6">
-        <PageHeader title="Kunden zurückholen" />
+        <PageHeader title={`${ctx.branch.vocabulary.customer_plural} zurückholen`} />
         <p className="rounded-lg border bg-muted p-3 text-sm">Diese Aktionen startet die Inhaberin oder ein Admin.</p>
       </div>
     );
@@ -52,7 +55,10 @@ export default async function ZurueckholenPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <PageHeader title="Kunden zurückholen" description="Schreib Mitglieder an, die länger nicht da waren – nur mit Einwilligung." />
+      <PageHeader
+        title={`${ctx.branch.vocabulary.customer_plural} zurückholen`}
+        description={`Schreib ${ctx.branch.vocabulary.customer_plural} an, die länger nicht da waren – nur mit Einwilligung.`}
+      />
 
       {!allowed ? (
         <p className="rounded-xl border bg-card p-5 text-sm">Kunden zurückholen ist im Tarif Pro enthalten. Du kannst unter Einstellungen → Tarif & Budget wechseln.</p>

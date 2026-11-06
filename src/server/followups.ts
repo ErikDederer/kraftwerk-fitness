@@ -5,8 +5,8 @@ import type { Db } from "@/server/supabase/clients";
 export type FollowupRunResult = { sent: number; cancelled: number; skipped: number; paused: number };
 
 /**
- * Verarbeitet fällige Erinnerungen eines Studios (Prüfungen erfolgen atomar in der Datenbank).
- * Der Erinnerungstext behauptet bewusst NICHT, dass die Anmeldung fehlt, und folgt der Stimme des Studios.
+ * Verarbeitet fällige Erinnerungen eines Betriebs (Prüfungen erfolgen atomar in der Datenbank).
+ * Der Erinnerungstext behauptet bewusst NICHT, dass die Anmeldung fehlt, und folgt der Stimme des Betriebs.
  */
 export async function processDueFollowups(db: Db, businessId: string, now: Date): Promise<FollowupRunResult> {
   const { data: business } = await db

@@ -6,7 +6,7 @@ export type McpPrincipal = { tokenId: string; businessId: string; name: string; 
 
 export const MCP_TOKEN_PREFIX = "tr_mcp_";
 
-/** Bearer-Token → Studio (nur Hash-Vergleich, widerrufene Tokens ausgeschlossen). */
+/** Bearer-Token → Betrieb (nur Hash-Vergleich, widerrufene Tokens ausgeschlossen). */
 export async function authenticateMcp(db: Db, authorization: string | null): Promise<McpPrincipal | null> {
   if (!authorization?.startsWith("Bearer ")) return null;
   const token = authorization.slice(7).trim();

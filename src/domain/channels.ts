@@ -1,4 +1,4 @@
-/** Kanäle, die eine Studio-Inhaberin selbst verbindet (eine Karte je Kanal). */
+/** Kanäle, die eine Inhaberin selbst verbindet (eine Karte je Kanal). */
 export const CHANNEL_KEYS = ["whatsapp", "instagram", "facebook", "web"] as const;
 export type ChannelKey = (typeof CHANNEL_KEYS)[number];
 

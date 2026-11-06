@@ -3,13 +3,17 @@ import { SERVICE_CODES, type ToolSpecForModel } from "@/assistant/types";
 
 /**
  * Werkzeuge der Assistenz. Alle Schemas sind strikt (keine zusätzlichen Felder).
- * Kunden-, Studio- und Gesprächs-IDs sind bewusst KEINE Argumente – sie stammen
+ * Kunden-, Betriebs- und Gesprächs-IDs sind bewusst KEINE Argumente – sie stammen
  * ausschließlich aus dem vertrauenswürdigen Serverkontext.
  */
 
 const ymd = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format YYYY-MM-DD");
 const hm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Format HH:mm");
 
+/** Wissensthema = key eines Wissensbausteins (Fragebogen des Branchenpakets, z. B. opening_hours, check_in_out). */
+export const knowledgeTopic = z.string().regex(/^[a-z][a-z0-9_]{1,39}$/, "Unbekanntes Thema");
+
+/** Grundthemen, die jedes Paket kennt. */
 export const KNOWLEDGE_TOPICS = [
   "opening_hours",
   "address",
@@ -22,7 +26,7 @@ export const KNOWLEDGE_TOPICS = [
 
 export const toolSchemas = {
   get_business_information: z
-    .object({ topic: z.enum(KNOWLEDGE_TOPICS).describe("Thema der Studio-Information") })
+    .object({ topic: knowledgeTopic.describe("Thema der Betriebsinformation (siehe Liste „Wissensthemen“ im Kontext)") })
     .strict(),
   get_available_slots: z
     .object({
@@ -46,7 +50,7 @@ export type ToolArgs<N extends ToolName> = z.infer<(typeof toolSchemas)[N]>;
 
 export const toolDescriptions: Record<ToolName, string> = {
   get_business_information:
-    "Liefert die aktuell hinterlegte Studio-Information zu einem Thema. Nur diese Inhalte dürfen für Antworten zu Preisen, Zeiten, Adresse, Leistungen und Regeln verwendet werden.",
+    "Liefert die aktuell hinterlegte Betriebsinformation zu einem Thema. Nur diese Inhalte dürfen für Antworten zu Preisen, Zeiten, Adresse, Leistungen und Regeln verwendet werden.",
   get_available_slots:
     "Sucht freie Termine. Liefert höchstens drei Vorschläge mit slot_id (S1–S3). Vorher Tag und Tageszeit erfragen.",
   select_slot:

@@ -38,7 +38,7 @@ export default async function EinstellungenPage({ searchParams }: PageProps<"/ei
     return (
       <div className="mx-auto max-w-3xl space-y-6">
         <PageHeader title="Einstellungen" />
-        <p className="rounded-lg border bg-muted p-3 text-sm">Einstellungen ändert die Inhaberin oder ein Admin deines Studios.</p>
+        <p className="rounded-lg border bg-muted p-3 text-sm">Einstellungen ändert die Inhaberin oder ein Admin deines Betriebs.</p>
       </div>
     );
   }
@@ -162,7 +162,7 @@ export default async function EinstellungenPage({ searchParams }: PageProps<"/ei
 
           {business && (
             <section className="space-y-2">
-              <h3 className="text-sm font-semibold">Studio & Studiosoftware</h3>
+              <h3 className="text-sm font-semibold">Betrieb & Buchungssoftware</h3>
               <ProfileForm
                 initial={{
                   name: business.name,

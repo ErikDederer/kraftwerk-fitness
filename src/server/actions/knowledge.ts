@@ -2,12 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { KNOWLEDGE_TOPICS } from "@/tools/schemas";
+import { knowledgeTopic } from "@/tools/schemas";
 import { AuthorizationError, requireStaff } from "@/server/auth/context";
 import { rateLimit } from "@/server/rate-limit";
 import type { ActionResult } from "./inbox";
 
-const knowledgeSchema = z.object({ key: z.enum(KNOWLEDGE_TOPICS), content: z.string().max(4000) });
+const knowledgeSchema = z.object({ key: knowledgeTopic, content: z.string().max(4000) });
 
 /** Nur Inhaber·in/Admin (zusätzlich durch RLS und Spaltenrechte abgesichert). */
 export async function updateKnowledge(input: { key: string; content: string }): Promise<ActionResult> {
@@ -63,7 +63,7 @@ const profileSchema = z.object({
   crm_provider: z.enum(["internal", "magicline"]),
 });
 
-/** Studio-Profil (Name, Assistenz, Anrede) – nur Inhaber·in/Admin, zusätzlich RLS + Spaltenrechte. */
+/** Profil (Name, Assistenz, Anrede) – nur Inhaber·in/Admin, zusätzlich RLS + Spaltenrechte. */
 export async function updateBusinessProfile(input: z.infer<typeof profileSchema>): Promise<ActionResult> {
   try {
     const ctx = await requireStaff(["owner", "admin"]);

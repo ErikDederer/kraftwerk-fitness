@@ -5,7 +5,7 @@ import { encryptSecret, newToken, parseEncryptionKey } from "@/server/crypto/sec
 import type { Db } from "@/server/supabase/clients";
 
 /**
- * Automatische Einrichtung der Team-Inbox für ein neues Studio über die Chatwoot Platform API
+ * Automatische Einrichtung der Team-Inbox für einen neuen Betrieb über die Chatwoot Platform API
  * (Community Edition, kein Enterprise): Account, Inhaber·in als Administrator, Agent Bot mit
  * Webhook auf unsere App, Verknüpfung in chatwoot_links.
  * Kanäle (WhatsApp via Embedded Signup, Instagram, Messenger, Widget) werden danach in der Inbox verbunden.
@@ -71,7 +71,7 @@ export async function provisionChatwoot(
       ownerInvited = true;
       ownerUserId = user.id;
     } catch {
-      // E-Mail existiert bereits in der Inbox (z. B. zweites Studio) → Zuordnung durch den Betreiber
+      // E-Mail existiert bereits in der Inbox (z. B. zweiter Betrieb) → Zuordnung durch den Betreiber
       ownerInvited = false;
     }
     const bot = await call<{ id: number; access_token?: string | { token?: string }; secret?: string }>("/agent_bots", {

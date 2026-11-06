@@ -43,7 +43,7 @@ export async function setOveragePolicy(policy: string): Promise<ActionResult> {
     if (!p.success) return { ok: false, error: "Ungültige Einstellung." };
     // RLS + Spaltenrecht: nur overage_policy, nur Inhaber·in/Admin
     const { data, error } = await ctx.db.from("business_subscriptions").update({ overage_policy: p.data }).eq("business_id", ctx.businessId).select("business_id");
-    if (error || !data?.length) return { ok: false, error: "Kein Abo für dieses Studio." };
+    if (error || !data?.length) return { ok: false, error: "Kein Abo für diesen Betrieb." };
     return done();
   });
 }

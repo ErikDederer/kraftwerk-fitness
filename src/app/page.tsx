@@ -96,7 +96,7 @@ export default async function LandingPage() {
           <h2 id="ablauf" className="text-center text-2xl font-semibold">In drei Schritten startklar</h2>
           <ol className="mt-10 grid gap-6 sm:grid-cols-3">
             {[
-              ["Registrieren", "Studio anlegen und Tarif wählen – in zwei Minuten."],
+              ["Registrieren", "Betrieb anlegen und Tarif wählen – in zwei Minuten."],
               ["Kanäle verbinden", "WhatsApp per Meta-Anmeldung, dazu Instagram, Messenger und Website-Chat."],
               ["Wissen eintragen", "Öffnungszeiten, Tarife, Regeln – im Testchat ausprobieren und loslegen."],
             ].map(([t, d], i) => (
@@ -135,7 +135,7 @@ export default async function LandingPage() {
                     </li>
                   </ul>
                   <p className="mt-4 text-xs text-muted-foreground">
-                    Ketten: jedes weitere Studio −{p.chain_discount_percent} % (z. B. 3 Studios: {eur(chainMonthlyTotalCents(p, 3))} / Monat)
+                    Ketten: jeder weitere Betrieb −{p.chain_discount_percent} % (z. B. 3 Betriebe: {eur(chainMonthlyTotalCents(p, 3))} / Monat)
                   </p>
                   <Button className="mt-4" asChild>
                     <Link href="/registrieren">{p.name} testen</Link>

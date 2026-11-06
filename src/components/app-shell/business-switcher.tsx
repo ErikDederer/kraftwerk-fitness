@@ -3,14 +3,14 @@
 import { useRef } from "react";
 import { switchBusiness } from "@/server/auth/actions";
 
-/** Auswahl des aktiven Studios (nur sichtbar bei mehreren Mitgliedschaften). */
+/** Auswahl des aktiven Betriebs (nur sichtbar bei mehreren Mitgliedschaften). */
 export function BusinessSwitcher({ businesses, activeId }: { businesses: { id: string; name: string }[]; activeId: string }) {
   const form = useRef<HTMLFormElement>(null);
   if (businesses.length < 2) return null;
   return (
     <form ref={form} action={switchBusiness} className="space-y-1">
       <label htmlFor="business-switcher" className="px-1 text-xs text-muted-foreground">
-        Studio
+        Betrieb
       </label>
       <select
         id="business-switcher"

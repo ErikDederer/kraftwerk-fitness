@@ -63,7 +63,7 @@ export function createInternalCrm(db: Db): CrmProvider {
     },
 
     async listVisits() {
-      // Check-ins kennt nur die Studiosoftware (z. B. Magicline)
+      // Check-ins kennt nur die Buchungssoftware (z. B. Magicline)
       return null;
     },
   };

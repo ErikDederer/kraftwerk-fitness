@@ -1,6 +1,8 @@
 "use client";
 
-import { useActionState, useTransition } from "react";
+import { useActionState, useState, useTransition } from "react";
+import { BranchIcon } from "@/components/branch/branch-icon";
+import { BranchPicker, type BranchTile } from "@/components/branch/branch-picker";
 import { LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -11,13 +13,44 @@ import { createBusiness, openBillingPortal, startCheckout, type BusinessState } 
 
 type Plan = { code: string; name: string; description: string; price: string; budget: string };
 
-export function BusinessStep({ plans }: { plans: Plan[] }) {
+export function BusinessStep({ plans, tiles, initialBranch }: { plans: Plan[]; tiles: BranchTile[]; initialBranch: string | null }) {
   const [state, action, pending] = useActionState<BusinessState, FormData>(createBusiness, {});
+  const known = initialBranch && tiles.some((t) => t.code === initialBranch) ? initialBranch : null;
+  const [branch, setBranch] = useState<string | null>(known);
+  const [picking, setPicking] = useState(!known);
+  const chosen = tiles.find((t) => t.code === branch);
   return (
     <form action={action} className="space-y-4">
+      {chosen && !picking ? (
+        <div className="flex items-center gap-3 rounded-xl border bg-muted/40 p-3" data-testid="chosen-branch">
+          <input type="hidden" name="branchCode" value={chosen.code} />
+          <span className="grid size-9 place-items-center rounded-lg bg-primary text-primary-foreground">
+            <BranchIcon name={chosen.icon} className="size-4" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs text-muted-foreground">Deine Branche</p>
+            <p className="font-medium">{chosen.name}</p>
+          </div>
+          <Button type="button" variant="ghost" size="sm" onClick={() => setPicking(true)}>
+            Ändern
+          </Button>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          <p className="text-sm font-medium">Was für ein Betrieb bist du?</p>
+          <BranchPicker
+            tiles={tiles}
+            value={branch}
+            onChange={(c) => {
+              setBranch(c);
+              setPicking(false);
+            }}
+          />
+        </div>
+      )}
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor="businessName">Name des Studios</Label>
+          <Label htmlFor="businessName">Name des Betriebs</Label>
           <Input id="businessName" name="businessName" required maxLength={120} />
         </div>
         <div className="space-y-1.5">
@@ -49,7 +82,7 @@ export function BusinessStep({ plans }: { plans: Plan[] }) {
       )}
       <Button type="submit" disabled={pending}>
         {pending && <LoaderCircle className="animate-spin" aria-hidden />}
-        Studio anlegen
+        Betrieb anlegen
       </Button>
     </form>
   );

@@ -4,7 +4,7 @@ import type { Db } from "@/server/supabase/clients";
 
 /**
  * Abstraktion der Terminquelle. Im Prototyp ist Supabase die führende Quelle.
- * Eine künftige Anbindung an die Studiosoftware implementiert dieselbe Schnittstelle
+ * Eine künftige Anbindung an die Buchungssoftware implementiert dieselbe Schnittstelle
  * (Verfügbarkeit lesen, atomar buchen mit Idempotenzschlüssel) – die Assistenz bleibt unverändert.
  */
 export type BookingRequest = {

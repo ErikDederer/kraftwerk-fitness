@@ -2,13 +2,14 @@ import { BellOff, BellRing, CalendarClock, Megaphone, Phone, WalletCards } from 
 import Link from "next/link";
 import {
   FOLLOWUP_LABELS,
-  LIFECYCLE_LABELS,
   MEMBERSHIP_LABELS,
   SOURCE_LABELS,
   permissionEvidence,
   type ContactSource,
   type MembershipStatus,
 } from "@/domain/labels";
+import { lifecycleLabel } from "@/domain/labels";
+import type { BranchView } from "@/components/branch/branch-provider";
 import { formatDateTime, formatSlotLong } from "@/lib/time";
 import type { ConversationDetail } from "@/server/queries/inbox";
 import { NotesEditor } from "./notes-editor";
@@ -26,7 +27,8 @@ function Row({ icon: Icon, label, children }: { icon: React.ComponentType<{ clas
   );
 }
 
-export function ContactCard({ detail }: { detail: ConversationDetail }) {
+export function ContactCard({ detail, branch }: { detail: ConversationDetail; branch: BranchView }) {
+  const v = branch.vocabulary;
   const { contact, membership, appointments, permissions, followups, conversation } = detail;
   const perm = (kind: "followup" | "marketing") => permissions.find((p) => p.kind === kind);
   const followupPerm = perm("followup");
@@ -40,7 +42,7 @@ export function ContactCard({ detail }: { detail: ConversationDetail }) {
       <div>
         <h2 className="text-base font-semibold">{contact.display_name}</h2>
         <p className="mt-0.5 text-sm text-muted-foreground">
-          {LIFECYCLE_LABELS[contact.lifecycle as "lead" | "member"]} · {SOURCE_LABELS[contact.source as ContactSource]}
+          {lifecycleLabel(contact.lifecycle, v)} · {SOURCE_LABELS[contact.source as ContactSource]}
         </p>
         <Link href={`/kontakte?k=${contact.id}`} className="mt-1 inline-block text-xs font-medium text-primary hover:underline">
           Kontaktkarte öffnen
@@ -51,13 +53,15 @@ export function ContactCard({ detail }: { detail: ConversationDetail }) {
         <Row icon={Phone} label="Telefon">
           {contact.phone ? <span className="font-mono text-xs">{contact.phone}</span> : "—"}
         </Row>
-        <Row icon={WalletCards} label="Mitgliedschaft">
+        {branch.membershipFlow && (
+        <Row icon={WalletCards} label={v.signup ?? "Online-Anmeldung"}>
           {MEMBERSHIP_LABELS[membershipStatus]}
           {membership?.link_sent_at && membershipStatus === "sent" && (
             <span className="mt-1 block text-xs text-muted-foreground">gesendet {formatDateTime(membership.link_sent_at)}</span>
           )}
         </Row>
-        <Row icon={CalendarClock} label="Nächster Termin">
+        )}
+        <Row icon={CalendarClock} label={`Kommende ${v.booking_plural}`}>
           {appointments[0] ? (
             <>
               {appointments[0].service} · {formatSlotLong(new Date(appointments[0].startsAt))}

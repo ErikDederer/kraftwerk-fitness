@@ -27,18 +27,18 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           <Brand />
           <h1 className="mt-6 text-xl font-semibold">Anmeldung für das Team</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Für Inhaber·innen und Teams der angeschlossenen Studios.
+            Für Inhaber·innen und Teams der angeschlossenen Betriebe.
           </p>
           {grund === "zugang" && (
             <p className="mt-3 rounded-lg bg-muted p-3 text-sm">
-              Für dieses Konto ist kein Studiozugang hinterlegt oder die Sitzung ist abgelaufen.
+              Für dieses Konto ist kein Zugang zu einem Betrieb hinterlegt oder die Sitzung ist abgelaufen.
             </p>
           )}
           <div className="mt-6">
             <LoginForm defaultEmail={isDemo && !safeNext ? DEMO_OWNER_EMAIL : undefined} next={safeNext} />
           </div>
           <p className="mt-4 text-sm text-muted-foreground">
-            Neues Studio?{" "}
+            Neuer Betrieb?{" "}
             <Link href="/registrieren" className="underline">
               Jetzt registrieren
             </Link>

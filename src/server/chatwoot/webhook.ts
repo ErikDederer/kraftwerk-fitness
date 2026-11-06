@@ -26,7 +26,7 @@ const ATTACHMENT_ONLY_TEXT = "[Anhang ohne Text]";
 
 /**
  * Verarbeitet einen Agent-Bot-Webhook von Chatwoot.
- * Reihenfolge: Token → Studio · Signatur (falls Secret hinterlegt) · Account-Abgleich ·
+ * Reihenfolge: Token → Betrieb · Signatur (falls Secret hinterlegt) · Account-Abgleich ·
  * Einordnung · schnelle Antwort · Engine + Zustellung im Hintergrund.
  * Antwortet bei unbekanntem Token bewusst mit 404 (kein Hinweis auf gültige Tokens).
  */
@@ -58,7 +58,7 @@ export async function processChatwootWebhook(
 
   const event = classifyChatwootEvent(json);
   if (event.kind !== "ignore" && event.accountId !== undefined && event.accountId !== link.accountId) {
-    return { status: 403, body: { error: "Account passt nicht zum Studio" } };
+    return { status: 403, body: { error: "Account passt nicht zum Betrieb" } };
   }
 
   await db.from("chatwoot_links").update({ last_event_at: new Date().toISOString() }).eq("business_id", link.businessId);

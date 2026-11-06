@@ -105,7 +105,7 @@ function simulatorAllowed(ctx: StaffContext) {
 const simSchema = z.object({ conversationId: uuid, text: z.string().trim().min(1).max(1000) });
 
 /**
- * Simuliert eine eingehende WhatsApp-Nachricht. Nach Prüfung von Sitzung und Studiozugehörigkeit
+ * Simuliert eine eingehende WhatsApp-Nachricht. Nach Prüfung von Sitzung und Betriebszugehörigkeit
  * läuft die Verarbeitung wie beim künftigen Webhook mit dem Service-Client – begrenzt auf ctx.businessId.
  */
 export async function simulateCustomerMessage(input: { conversationId: string; text: string }): Promise<ActionResult<{ outcome: EngineOutcome }>> {

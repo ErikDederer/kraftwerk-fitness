@@ -8,7 +8,7 @@ export function Brand() {
       </span>
       <span className="leading-tight">
         <span className="block text-sm font-semibold tracking-tight">Tresen AI</span>
-        <span className="block text-xs text-muted-foreground">KI-Assistenz für Studios</span>
+        <span className="block text-xs text-muted-foreground">Die KI-Rezeption für deinen Betrieb</span>
       </span>
     </div>
   );

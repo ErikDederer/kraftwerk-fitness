@@ -5,7 +5,9 @@ import { NotesEditor } from "@/components/inbox/notes-editor";
 import { MembershipRowActions } from "@/components/membership/row-actions";
 import { ContactPrivacyActions } from "@/components/privacy/contact-privacy-actions";
 import { Button } from "@/components/ui/button";
-import { FOLLOWUP_LABELS, LIFECYCLE_LABELS, MEMBERSHIP_LABELS, SOURCE_LABELS, permissionEvidence, type ContactSource, type MembershipStatus } from "@/domain/labels";
+import type { BranchView } from "@/components/branch/branch-provider";
+import { FOLLOWUP_LABELS, MEMBERSHIP_LABELS, SOURCE_LABELS, permissionEvidence, type ContactSource, type MembershipStatus } from "@/domain/labels";
+import { lifecycleLabel } from "@/domain/labels";
 import { formatDateTime, formatSlotLong } from "@/lib/time";
 import type { ContactDetail } from "@/server/queries/contacts";
 
@@ -21,7 +23,8 @@ function Section({ icon: Icon, title, children }: { icon: React.ComponentType<{ 
 }
 
 /** Kontaktkarte: alles zu einer Person an einem Ort – Anmeldung, Erlaubnisse, Notizen, Datenschutz. */
-export function ContactPanel({ detail, isAdmin, isDemo }: { detail: ContactDetail; isAdmin: boolean; isDemo: boolean }) {
+export function ContactPanel({ detail, isAdmin, isDemo, branch }: { detail: ContactDetail; isAdmin: boolean; isDemo: boolean; branch: BranchView }) {
+  const v = branch.vocabulary;
   const { contact, membership, permissions, reminder, appointments, conversation } = detail;
   const permRecord = (kind: "followup" | "marketing") => permissions.find((p) => p.kind === kind);
   const perm = (kind: "followup" | "marketing") => permRecord(kind)?.status;
@@ -35,7 +38,7 @@ export function ContactPanel({ detail, isAdmin, isDemo }: { detail: ContactDetai
       <div>
         <h2 className="text-lg font-semibold break-words">{contact.display_name}</h2>
         <p className="text-sm text-muted-foreground">
-          {anonymized ? `Anonymisiert am ${formatDateTime(contact.anonymized_at!)}` : LIFECYCLE_LABELS[contact.lifecycle as "lead" | "member"]} ·{" "}
+          {anonymized ? `Anonymisiert am ${formatDateTime(contact.anonymized_at!)}` : lifecycleLabel(contact.lifecycle, v)} ·{" "}
           {SOURCE_LABELS[contact.source as ContactSource] ?? contact.source}
         </p>
         {conversation && (
@@ -53,7 +56,8 @@ export function ContactPanel({ detail, isAdmin, isDemo }: { detail: ContactDetai
             {contact.phone ? <span className="font-mono text-xs">{contact.phone}</span> : "—"}
           </Section>
 
-          <Section icon={WalletCards} title="Anmeldung">
+          {branch.membershipFlow && (
+          <Section icon={WalletCards} title={v.signup ?? "Online-Anmeldung"}>
             <p>{MEMBERSHIP_LABELS[status]}</p>
             {membership?.link_sent_at && <p className="text-xs text-muted-foreground">Link gesendet {formatDateTime(membership.link_sent_at)}</p>}
             {membership?.completed_at && <p className="text-xs text-muted-foreground">Abgeschlossen {formatDateTime(membership.completed_at)}</p>}
@@ -69,8 +73,9 @@ export function ContactPanel({ detail, isAdmin, isDemo }: { detail: ContactDetai
               </div>
             )}
           </Section>
+          )}
 
-          <Section icon={CalendarClock} title="Nächster Termin">
+          <Section icon={CalendarClock} title={`Kommende ${v.booking_plural}`}>
             {appointments[0] ? (
               <>
                 {appointments[0].service} · {formatSlotLong(new Date(appointments[0].startsAt))}

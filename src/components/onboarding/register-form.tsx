@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { registerAccount, type RegisterState } from "@/server/actions/onboarding";
 
-export function RegisterForm() {
+export function RegisterForm({ branch }: { branch?: string }) {
   const [state, action, pending] = useActionState<RegisterState, FormData>(registerAccount, {});
   if (state.confirmEmail) {
     return (
@@ -20,6 +20,7 @@ export function RegisterForm() {
   }
   return (
     <form action={action} className="space-y-4" noValidate>
+      {branch && <input type="hidden" name="branch" value={branch} />}
       <div className="space-y-1.5">
         <Label htmlFor="email">E-Mail</Label>
         <Input id="email" name="email" type="email" autoComplete="email" required />

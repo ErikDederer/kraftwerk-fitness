@@ -46,7 +46,7 @@ export async function logout() {
 
 const businessIdSchema = z.uuid();
 
-/** Wechselt das aktive Studio – nur in Studios mit eigener Mitgliedschaft (RLS + Prüfung). */
+/** Wechselt den aktiven Betrieb – nur in Betrieben mit eigener Mitgliedschaft (RLS + Prüfung). */
 export async function switchBusiness(formData: FormData) {
   const parsed = businessIdSchema.safeParse(formData.get("businessId"));
   if (!parsed.success) return;

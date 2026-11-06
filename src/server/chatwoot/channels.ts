@@ -174,7 +174,7 @@ export async function connectWebChat(
     return { ok: true, token };
   }
   const token = decryptLinkSecret(config, link.api_token_ciphertext);
-  if (!token || !config.chatwoot.baseUrl) return { ok: false, error: "Die automatische Einrichtung ist für dein Studio noch nicht aktiv. Wir kümmern uns darum." };
+  if (!token || !config.chatwoot.baseUrl) return { ok: false, error: "Die automatische Einrichtung ist für deinen Betrieb noch nicht aktiv. Wir kümmern uns darum." };
   try {
     const call = api(config, token, deps);
     const inbox = await call<{ id: number; website_token: string }>("POST", `/api/v1/accounts/${link.account_id}/inboxes`, {

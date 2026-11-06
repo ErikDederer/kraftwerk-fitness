@@ -9,7 +9,7 @@ import { updateBusinessProfile } from "@/server/actions/knowledge";
 
 type Profile = { name: string; assistant_name: string; address_form: "du" | "sie"; crm_provider: "internal" | "magicline" };
 
-/** Studio-spezifische Stimme: Name des Studios, Name der Assistentin, Anrede. */
+/** Betriebsspezifische Stimme: Name des Betriebs, Name der Assistentin, Anrede. */
 export function ProfileForm({ initial, canEdit }: { initial: Profile; canEdit: boolean }) {
   const [pending, start] = useTransition();
   return (
@@ -25,13 +25,13 @@ export function ProfileForm({ initial, canEdit }: { initial: Profile; canEdit: b
             address_form: f.get("address_form") === "sie" ? "sie" : "du",
             crm_provider: f.get("crm_provider") === "magicline" ? "magicline" : "internal",
           });
-          if (r.ok) toast.success("Studio-Profil gespeichert.");
+          if (r.ok) toast.success("Profil gespeichert.");
           else toast.error(r.error);
         });
       }}
     >
       <div className="space-y-1">
-        <Label htmlFor="business-name">Name des Studios</Label>
+        <Label htmlFor="business-name">Name des Betriebs</Label>
         <Input id="business-name" name="name" defaultValue={initial.name} maxLength={120} required disabled={!canEdit} />
       </div>
       <div className="space-y-1">
@@ -51,7 +51,7 @@ export function ProfileForm({ initial, canEdit }: { initial: Profile; canEdit: b
         </div>
       </fieldset>
       <div className="space-y-1">
-        <Label htmlFor="crm-provider">Studiosoftware (CRM)</Label>
+        <Label htmlFor="crm-provider">Buchungssoftware (CRM)</Label>
         <select
           id="crm-provider"
           name="crm_provider"

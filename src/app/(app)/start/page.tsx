@@ -49,6 +49,7 @@ function formatSeconds(s: number | null) {
 
 export default async function StartPage({ searchParams }: PageProps<"/start">) {
   const ctx = await requireStaffPage();
+  const v = ctx.branch.vocabulary;
   const sp = await searchParams;
   const presentation = sp.praesentation === "1";
   const canEdit = ctx.role === "owner" || ctx.role === "admin";
@@ -101,7 +102,7 @@ export default async function StartPage({ searchParams }: PageProps<"/start">) {
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Metric icon={Inbox} label="Neue Anfragen" value={o.metrics.newConversations} hint="letzte 7 Tage" href="/gespraeche" />
-        <Metric icon={CalendarCheck} label="Gebuchte Termine" value={o.metrics.booked7} hint="letzte 7 Tage" href="/termine" />
+        <Metric icon={CalendarCheck} label={`Gebuchte ${v.booking_plural}`} value={o.metrics.booked7} hint="letzte 7 Tage" href="/termine" />
         <Metric
           icon={Hand}
           label="Wartet auf dich"
@@ -211,12 +212,12 @@ export default async function StartPage({ searchParams }: PageProps<"/start">) {
           <div className="grid gap-6 lg:grid-cols-2">
             <section className="rounded-xl border bg-card p-4" aria-labelledby="upcoming">
               <h2 id="upcoming" className="flex items-center gap-2 font-semibold">
-                <CalendarDays className="size-4" aria-hidden /> Nächste Termine
+                <CalendarDays className="size-4" aria-hidden /> Kommende {v.booking_plural}
               </h2>
               {o.upcoming.length === 0 ? (
                 <div className="mt-3">
-                  <EmptyState icon={CalendarDays} title="Keine anstehenden Termine">
-                    Lege unter Termine die Zeiten deiner Trainer·innen fest – dann bucht die Assistentin selbst.
+                  <EmptyState icon={CalendarDays} title={`Keine anstehenden ${v.booking_plural}`}>
+                    Lege unter {v.booking_plural} die Zeiten deiner {v.resource_plural} fest – dann bucht die Assistentin selbst.
                   </EmptyState>
                 </div>
               ) : (

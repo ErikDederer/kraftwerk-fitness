@@ -71,12 +71,12 @@ export async function saveChatwootLink(input: LinkInput): Promise<ActionResult<{
     let webhookToken: string | undefined;
     if (existing) {
       const { error } = await db.from("chatwoot_links").update(base).eq("business_id", ctx.businessId);
-      if (error) return { ok: false, error: error.code === "23505" ? "Dieser Chatwoot-Account ist bereits einem anderen Studio zugeordnet." : "Speichern nicht möglich." };
+      if (error) return { ok: false, error: error.code === "23505" ? "Dieser Chatwoot-Account ist bereits einem anderen Betrieb zugeordnet." : "Speichern nicht möglich." };
     } else {
       const t = newToken();
       webhookToken = t.token;
       const { error } = await db.from("chatwoot_links").insert({ business_id: ctx.businessId, webhook_token_hash: t.hash, ...base });
-      if (error) return { ok: false, error: error.code === "23505" ? "Dieser Chatwoot-Account ist bereits einem anderen Studio zugeordnet." : "Speichern nicht möglich." };
+      if (error) return { ok: false, error: error.code === "23505" ? "Dieser Chatwoot-Account ist bereits einem anderen Betrieb zugeordnet." : "Speichern nicht möglich." };
     }
     await db.from("audit_events").insert({
       business_id: ctx.businessId,
@@ -136,14 +136,14 @@ export async function deliverPendingNow(): Promise<ActionResult<{ sent: number; 
 // ── MCP-Zugänge ──────────────────────────────────────────────────────────
 const mcpTokenSchema = z.object({ name: z.string().trim().min(1).max(60), write: z.boolean() });
 
-/** Erzeugt ein MCP-Token für das aktive Studio; das Token wird nur jetzt einmal angezeigt. */
+/** Erzeugt ein MCP-Token für den aktiven Betrieb; das Token wird nur jetzt einmal angezeigt. */
 export async function createMcpToken(input: { name: string; write: boolean }): Promise<ActionResult<{ token: string }>> {
   return admin(async (ctx) => {
     const parsed = mcpTokenSchema.safeParse(input);
     if (!parsed.success) return { ok: false, error: "Bitte einen Namen (max. 60 Zeichen) angeben." };
     const db = createServiceClient();
     const { count } = await db.from("mcp_tokens").select("id", { count: "exact", head: true }).eq("business_id", ctx.businessId).is("revoked_at", null);
-    if ((count ?? 0) >= 10) return { ok: false, error: "Höchstens 10 aktive Zugänge je Studio." };
+    if ((count ?? 0) >= 10) return { ok: false, error: "Höchstens 10 aktive Zugänge je Betrieb." };
     const t = newToken();
     const token = `${MCP_TOKEN_PREFIX}${t.token}`;
     const { error } = await db.from("mcp_tokens").insert({

@@ -83,7 +83,7 @@ function RemoveMember({ name, onConfirm, pending }: { name: string; onConfirm: (
         <DialogHeader>
           <DialogTitle>{name} entfernen?</DialogTitle>
           <DialogDescription>
-            {name} kann sich danach nicht mehr für dein Studio anmelden. Gespräche, die {name} gerade betreut, gehen zurück an das Team.
+            {name} kann sich danach nicht mehr für deinen Betrieb anmelden. Gespräche, die {name} gerade betreut, gehen zurück an das Team.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>

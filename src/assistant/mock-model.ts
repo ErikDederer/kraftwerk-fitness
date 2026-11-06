@@ -9,7 +9,8 @@ import type { ModelAdapter, ModelContext, ModelMessage, ModelResponse, ServiceCo
  * sodass Werkzeugvalidierung, Limits und Serverprüfungen identisch durchlaufen werden.
  */
 
-type Topic = (typeof KNOWLEDGE_TOPICS)[number];
+/** Wissensthema (key eines Wissensbausteins). Paketthemen ergänzen die Grundthemen. */
+type Topic = (typeof KNOWLEDGE_TOPICS)[number] | (string & {});
 
 const TOPIC_PATTERNS: [Topic, RegExp][] = [
   ["pricing", u(/\b(preis\w*|kost\w*|tarif\w*|beitrag|gebühr\w*|mitgliedschaft|was zahl\w*|wie teuer|abo)\b/)],
@@ -18,6 +19,22 @@ const TOPIC_PATTERNS: [Topic, RegExp][] = [
   ["what_to_bring", u(/\b(mitbringen|mitnehmen|brauche ich|handtuch|schuhe)\b/)],
   ["booking_rules", u(/\b(absagen|stornier\w*|verschieben|regeln|im voraus)\b/)],
   ["services", u(/\b(leistung\w*|angebot\w*|was bietet|kurse|personal training kost)\b/)],
+  // Themen aus Branchenpaketen (fehlt der Baustein, antwortet das Modell „keine verlässliche Information“)
+  ["check_in_out", u(/\b(check-?in|check-?out|anreise|abreise|einchecken|auschecken)\b/)],
+  ["parking", u(/\b(parkplatz\w*|parkhaus|tiefgarage)\b/)],
+  ["breakfast", u(/\b(frühstück\w*|brunch)\b/)],
+  ["pets", u(/\b(haustier\w*|hund\w*|katze\w*)\b/)],
+  ["cancellation", u(/\b(storno\w*|stornierungsbedingung\w*)\b/)],
+  ["deposit", u(/\b(kaution|anzahlung)\b/)],
+  ["minimum_age", u(/\b(mindestalter|ab wie viel jahren|wie alt muss|ab welchem alter|unter 18|minderjährig\w*)\b/)],
+  ["license", u(/\b(führerschein)\b/)],
+  ["insurance", u(/\b(versicherung|vollkasko|selbstbeteiligung)\b/)],
+  ["mileage", u(/\b(kilometer|freikilometer|km)\b/)],
+  ["allergens", u(/\b(allergi\w*|allergen\w*|gluten\w*|laktose\w*|nuss\w*)\b/)],
+  ["terrace", u(/\b(terrasse|draußen sitzen|außenbereich|biergarten)\b/)],
+  ["group_size", u(/\b(gruppe\w*|wie viele personen|große runde)\b/)],
+  ["aftercare", u(/\b(pflege\w*|nachsorge|heilung)\b/)],
+  ["design", u(/\b(entwurf|motiv|vorlage)\b/)],
 ];
 
 const BOOKING_RE = u(/\b(buchen|termin\w*|probetraining|probe\w*|ausprobieren|vorbeikommen|beratung|personal ?training|einweisung)\b/);
@@ -83,9 +100,10 @@ function reofferSlots(offers: { label: string; trainerName: string }[]): ModelRe
 }
 
 /** Alle Wissensthemen, die in der Nachricht vorkommen (Reihenfolge wie im Text). */
-export function detectTopics(t: string): Topic[] {
+export function detectTopics(t: string, known?: readonly string[]): Topic[] {
   const found: { topic: Topic; index: number }[] = [];
   for (const [topic, re] of TOPIC_PATTERNS) {
+    if (known && !known.includes(topic)) continue;
     const m = re.exec(t);
     if (m) found.push({ topic, index: m.index });
   }
@@ -123,8 +141,13 @@ function callTopics(topics: Topic[]): ModelResponse {
   return { type: "tool_calls", calls: topics.slice(0, 3).map((topic) => toolCall("get_business_information", { topic })) };
 }
 
-const HELP =
-  "Ich kann dir Fragen zu Öffnungszeiten, Tarifen, Leistungen und Anfahrt beantworten, ein Probetraining oder eine Beratung buchen oder dich mit unserem Team verbinden. Was möchtest du wissen?";
+/** Hilfetext aus dem Branchenpaket (ohne Paket: Fitness-Standard des Prototyps für alte Tests). */
+function help(ctx: ModelContext): string {
+  const v = ctx.branch?.vocabulary;
+  if (!v) return "Ich kann dir Fragen zu Öffnungszeiten, Preisen, Leistungen und Anfahrt beantworten, einen Termin buchen oder dich mit unserem Team verbinden. Was möchtest du wissen?";
+  const action = ctx.branch?.bookingModel === "lead" ? `deine ${v.booking} aufnehmen` : `direkt für dich ${v.booking_verb}`;
+  return `Ich kann dir Fragen zu Öffnungszeiten, Preisen, Leistungen und Anfahrt beantworten, ${action} oder dich mit unserem Team verbinden. Was möchtest du wissen?`;
+}
 const UNKNOWN =
   "Dazu habe ich leider keine verlässliche Information. Soll ich dich mit unserem Team verbinden?";
 const ASK_WHEN =
@@ -229,11 +252,11 @@ function afterTools(results: { name: string; data: Record<string, unknown> }[], 
       };
     case "get_membership_link":
       if (d.status === "already_member") {
-        return { type: "text", text: "Laut unserem System bist du bereits Mitglied. Kann ich dir sonst helfen?" };
+        return { type: "text", text: "Laut unserem System ist deine Anmeldung bereits abgeschlossen. Kann ich dir sonst helfen?" };
       }
       return {
         type: "text",
-        text: "Ich habe dir den Link zur Online-Anmeldung geschickt. Der Vertrag wird direkt beim Anbieter abgeschlossen – erst nach dem Abschluss dort ist die Mitgliedschaft aktiv.",
+        text: "Ich habe dir den Link zur Online-Anmeldung geschickt. Der Vertrag wird direkt beim Anbieter abgeschlossen – erst nach dem Abschluss dort ist die Anmeldung aktiv.",
       };
     default:
       return { type: "text", text: UNKNOWN, awaiting: "handoff_offer" };
@@ -298,7 +321,7 @@ export function createMockModel(): ModelAdapter {
         }
         const search = has("get_available_slots") ? slotSearch(text, ctx, ctx.state.bookingService ?? "probetraining") : undefined;
         if (search) return search;
-        const topics = detectTopics(t);
+        const topics = detectTopics(t, ctx.branch?.topics.map((x) => x.key));
         if (topics.length > 0) return callTopics(topics);
         // Nicht verstanden: Termine noch einmal kurz anbieten – nicht an das Team übergeben
         return reofferSlots(offers);
@@ -310,7 +333,7 @@ export function createMockModel(): ModelAdapter {
 
       // Neue Anliegen
       if (has("get_membership_status") && MEMBERSHIP_STATUS_RE.test(t)) return call("get_membership_status");
-      const topics = detectTopics(t);
+      const topics = detectTopics(t, ctx.branch?.topics.map((x) => x.key));
       if (BOOKING_RE.test(t) && has("get_available_slots")) {
         const service = detectService(t) ?? ctx.state.bookingService ?? "probetraining";
         const search = slotSearch(text, ctx, service);
@@ -321,7 +344,7 @@ export function createMockModel(): ModelAdapter {
         return { type: "text", text: ASK_WHEN, awaiting: "booking_when", bookingService: service };
       }
       if (topics.length > 0) return callTopics(topics);
-      if (isGreetingOnly(t)) return { type: "text", text: HELP };
+      if (isGreetingOnly(t)) return { type: "text", text: help(ctx) };
       if (/^(danke|vielen dank|dankeschön|merci|super danke)\b/u.test(t)) {
         return { type: "text", text: "Sehr gern! Melde dich, wenn du noch etwas brauchst." };
       }

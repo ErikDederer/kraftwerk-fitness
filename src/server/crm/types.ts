@@ -1,7 +1,7 @@
 import type { SchedulingProvider } from "@/server/scheduling/provider";
 
 /**
- * Abstraktion der Studiosoftware (CRM). Die Assistenz und die MCP-Werkzeuge sprechen nur
+ * Abstraktion der Buchungssoftware (CRM). Die Assistenz und die MCP-Werkzeuge sprechen nur
  * mit dieser Schnittstelle. Adapter: „internal“ (eigener Kalender in Supabase) und
  * „magicline“ (Stub mit fiktiven Daten, bis API-Zugang vorliegt – HANDOFF.md H6).
  */

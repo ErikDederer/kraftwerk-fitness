@@ -12,13 +12,13 @@ export type PlanRow = {
   features: string[];
 };
 
-/** Monatspreis eines Studios in einer Kette (Position 1 = erstes Studio, ab 2 mit Rabatt). */
+/** Monatspreis eines Betriebs in einer Kette (Position 1 = erster Betrieb, ab 2 mit Rabatt). */
 export function businessMonthlyPriceCents(plan: Pick<PlanRow, "monthly_price_cents" | "chain_discount_percent">, chainPosition: number): number {
   if (chainPosition <= 1) return plan.monthly_price_cents;
   return Math.round((plan.monthly_price_cents * (100 - plan.chain_discount_percent)) / 100);
 }
 
-/** Summe für eine Kette mit n Studios desselben Tarifs. */
+/** Summe für eine Kette mit n Betriebe desselben Tarifs. */
 export function chainMonthlyTotalCents(plan: Pick<PlanRow, "monthly_price_cents" | "chain_discount_percent">, businesses: number): number {
   let total = 0;
   for (let i = 1; i <= businesses; i++) total += businessMonthlyPriceCents(plan, i);

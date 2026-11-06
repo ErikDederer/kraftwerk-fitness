@@ -8,12 +8,12 @@ import { deliverOutbox } from "@/server/chatwoot/outbox";
 import type { AppConfig } from "@/server/config";
 import { getCrmProvider } from "@/server/crm";
 import type { Db } from "@/server/supabase/clients";
-import { KNOWLEDGE_TOPICS } from "@/tools/schemas";
+import { knowledgeTopic } from "@/tools/schemas";
 import { SERVICE_CODES } from "@/assistant/types";
 
 /**
- * Studio-weite Werkzeuge (ohne laufendes Gespräch) – Grundlage des MCP-Endpunkts.
- * Das Studio stammt IMMER aus dem Serverkontext (MCP-Token), nie aus Argumenten.
+ * Betriebsweite Werkzeuge (ohne laufendes Gespräch) – Grundlage des MCP-Endpunkts.
+ * Der Betrieb stammt IMMER aus dem Serverkontext (MCP-Token), nie aus Argumenten.
  * Alle Schemas sind strikt. Schreibende Werkzeuge brauchen den Scope „write“ und werden protokolliert.
  */
 export type BusinessToolContext = {
@@ -83,9 +83,9 @@ export const BUSINESS_TOOLS: BusinessTool<z.ZodObject>[] = [
   tool({
     name: "knowledge_get",
     title: "Wissen & Regeln lesen",
-    description: "Liefert die hinterlegten Studio-Informationen (alle Themen oder ein bestimmtes). Nur diese Inhalte sind verbindlich.",
+    description: "Liefert die hinterlegten Betriebsinformationen (alle Themen oder ein bestimmtes). Nur diese Inhalte sind verbindlich.",
     scope: "read",
-    input: z.object({ topic: z.enum(KNOWLEDGE_TOPICS).optional() }).strict(),
+    input: z.object({ topic: knowledgeTopic.optional() }).strict(),
     async handler(ctx, { topic }) {
       let q = ctx.db.from("knowledge_items").select("key, title, content, updated_at").eq("business_id", ctx.businessId).order("sort");
       if (topic) q = q.eq("key", topic);
@@ -124,7 +124,7 @@ export const BUSINESS_TOOLS: BusinessTool<z.ZodObject>[] = [
   tool({
     name: "crm_list_visits",
     title: "Besuche (Check-ins)",
-    description: "Letzte Besuche eines Kontakts laut Studiosoftware. null = von diesem CRM nicht erfasst.",
+    description: "Letzte Besuche eines Kontakts laut Buchungssoftware. null = von diesem CRM nicht erfasst.",
     scope: "read",
     input: z.object({ contact_id: contactRef, limit: z.number().int().min(1).max(50).optional() }).strict(),
     async handler(ctx, { contact_id, limit }) {
@@ -272,7 +272,7 @@ export const BUSINESS_TOOLS: BusinessTool<z.ZodObject>[] = [
   tool({
     name: "conversations_list",
     title: "Gespräche auflisten",
-    description: "Neueste Gespräche des Studios (ohne Nachrichteninhalte), optional nach Status gefiltert.",
+    description: "Neueste Gespräche des Betriebs (ohne Nachrichteninhalte), optional nach Status gefiltert.",
     scope: "read",
     input: z
       .object({
@@ -389,7 +389,7 @@ export function businessToolJsonSchema(t: BusinessTool<z.ZodObject>): Record<str
 
 export type BusinessToolResult = { ok: true; data: Record<string, unknown> } | { ok: false; error: string };
 
-/** Validiert, prüft den Scope und führt ein Studio-Werkzeug aus. */
+/** Validiert, prüft den Scope und führt ein Betriebswerkzeug aus. */
 export async function callBusinessTool(ctx: BusinessToolContext, name: string, args: unknown): Promise<BusinessToolResult> {
   const t = BUSINESS_TOOL_MAP.get(name);
   if (!t) return { ok: false, error: "Unbekanntes Werkzeug" };

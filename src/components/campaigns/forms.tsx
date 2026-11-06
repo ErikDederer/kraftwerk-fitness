@@ -75,7 +75,7 @@ export function TemplateForm() {
           rows={4}
           maxLength={1024}
           required
-          defaultValue={"Hallo {{1}}, wir vermissen dich im Studio! Lust auf ein kostenloses Wiedereinstiegstraining? Antworte einfach hier. Keine Nachrichten mehr? Antworte mit STOPP."}
+          defaultValue={"Hallo {{1}}, wir vermissen dich im Betrieb! Lust auf ein kostenloses Wiedereinstiegstraining? Antworte einfach hier. Keine Nachrichten mehr? Antworte mit STOPP."}
         />
       </div>
       <Button type="submit" size="sm" disabled={pending}>

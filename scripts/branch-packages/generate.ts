@@ -5,7 +5,7 @@
  */
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { branchPackageSchema } from "../../src/domain/branches";
+import { branchPackageSchema } from "../../src/domain/branch-schema";
 import { BRANCH_PACKAGES } from "./catalog";
 
 const name = process.argv[2] ?? "20261106110100_branch_packages_seed";

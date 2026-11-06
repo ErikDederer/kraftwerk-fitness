@@ -8,6 +8,8 @@ import { UserMenu } from "@/components/app-shell/user-menu";
 import { ConfigError } from "@/components/config-error";
 import { ROLE_LABELS, requireStaffPage } from "@/server/auth/context";
 import { getConfigResult } from "@/server/config";
+import { BranchProvider } from "@/components/branch/branch-provider";
+import { branchView } from "@/server/branches";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +26,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   );
 
   return (
+    <BranchProvider value={branchView(staff.branch)}>
     <div
       className="flex min-h-screen flex-col"
       style={{ ["--banner-h" as string]: config.isDemo ? "1.5rem" : "0px" }}
@@ -62,5 +65,6 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         </div>
       </div>
     </div>
+    </BranchProvider>
   );
 }

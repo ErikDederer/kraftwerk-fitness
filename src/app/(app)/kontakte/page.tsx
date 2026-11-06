@@ -1,29 +1,34 @@
 import type { Metadata } from "next";
+import { branchView } from "@/server/branches";
 import Link from "next/link";
 import { ArrowLeft, ChevronRight, Search, Users } from "lucide-react";
 import { ContactPanel } from "@/components/contacts/contact-panel";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { Input } from "@/components/ui/input";
-import { MEMBERSHIP_LABELS, SOURCE_LABELS, type ContactSource } from "@/domain/labels";
+import { MEMBERSHIP_LABELS, SOURCE_LABELS, lifecycleLabel, type ContactSource } from "@/domain/labels";
 import { cn } from "@/lib/utils";
 import { requireStaffPage } from "@/server/auth/context";
 import { getContactDetail, listContacts, parseContactFilter, type ContactFilter } from "@/server/queries/contacts";
 
-export const metadata: Metadata = { title: "Kontakte" };
+export async function generateMetadata(): Promise<Metadata> {
+  const ctx = await requireStaffPage();
+  return { title: ctx.branch.vocabulary.customer_plural };
+}
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const FILTER_LABELS: Record<ContactFilter, string> = {
+const filterLabels = (customer: string): Record<ContactFilter, string> => ({
   all: "Alle",
   lead: "Interessent·in",
-  member: "Mitglied",
+  member: customer,
   sent: "Link gesendet",
   unknown: "Status unklar",
   completed: "Anmeldung abgeschlossen",
-};
+});
 /** Sichtbare Filter; „abgeschlossen“ erscheint nur, wenn er per Link (z. B. von „Start“) gewählt wurde. */
 const VISIBLE: ContactFilter[] = ["all", "lead", "member", "sent", "unknown"];
+const VISIBLE_WITHOUT_SIGNUP: ContactFilter[] = ["all", "lead", "member"];
 
 export default async function KontaktePage({ searchParams }: PageProps<"/kontakte">) {
   const ctx = await requireStaffPage();
@@ -45,14 +50,17 @@ export default async function KontaktePage({ searchParams }: PageProps<"/kontakt
     const s = p.toString();
     return s ? `/kontakte?${s}` : "/kontakte";
   };
-  const filters = filter === "completed" ? [...VISIBLE, "completed" as const] : VISIBLE;
+  const v = ctx.branch.vocabulary;
+  const FILTER_LABELS = filterLabels(v.customer);
+  const visible = ctx.branch.features.membership_flow ? VISIBLE : VISIBLE_WITHOUT_SIGNUP;
+  const filters = filter === "completed" ? [...visible, "completed" as const] : visible;
 
   return (
     <div className="mx-auto max-w-6xl space-y-5">
       <div className={cn(detail && "hidden lg:block")}>
         <PageHeader
-          title="Kontakte"
-          description="Alle Interessent·innen und Mitglieder an einem Ort."
+          title={v.customer_plural}
+          description={`Alle Interessent·innen und ${v.customer_plural} an einem Ort.`}
         />
       </div>
 
@@ -100,7 +108,7 @@ export default async function KontaktePage({ searchParams }: PageProps<"/kontakt
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium">{r.name}</span>
                       <span className="block truncate text-xs text-muted-foreground">
-                        {r.anonymized ? "anonymisiert" : r.lifecycle === "member" ? "Mitglied" : "Interessent·in"}
+                        {r.anonymized ? "anonymisiert" : lifecycleLabel(r.lifecycle, v)}
                         {r.membership && r.membership !== "not_sent" && ` · ${MEMBERSHIP_LABELS[r.membership]}`}
                         {` · ${SOURCE_LABELS[r.source as ContactSource] ?? r.source}`}
                       </span>
@@ -119,7 +127,7 @@ export default async function KontaktePage({ searchParams }: PageProps<"/kontakt
               <Link href={params({ k: undefined })} className="flex items-center gap-1.5 border-b px-4 py-2.5 text-sm text-muted-foreground hover:text-foreground lg:hidden">
                 <ArrowLeft className="size-4" aria-hidden /> Zurück zur Liste
               </Link>
-              <ContactPanel detail={detail} isAdmin={isAdmin} isDemo={ctx.config.isDemo} />
+              <ContactPanel detail={detail} isAdmin={isAdmin} isDemo={ctx.config.isDemo} branch={branchView(ctx.branch)} />
             </>
           ) : (
             <p className="p-6 text-sm text-muted-foreground">{selectedId ? "Kontakt nicht gefunden." : "Wähle links einen Kontakt, um Details zu sehen."}</p>

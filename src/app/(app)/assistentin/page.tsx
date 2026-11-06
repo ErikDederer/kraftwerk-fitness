@@ -3,7 +3,7 @@ import { InlineTestChat } from "@/components/assistant/inline-test-chat";
 import { KnowledgeEditor } from "@/components/knowledge/knowledge-editor";
 import { SettingsForm } from "@/components/knowledge/settings-form";
 import { PageHeader } from "@/components/page-header";
-import { questionFor, sortByQuestionnaire } from "@/domain/knowledge";
+import { questionnaireFor, sortByQuestionnaire } from "@/domain/branches";
 import { requireStaffPage } from "@/server/auth/context";
 import { getConversationDetail } from "@/server/queries/inbox";
 
@@ -14,6 +14,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 export default async function AssistentinPage({ searchParams }: PageProps<"/assistentin">) {
   const ctx = await requireStaffPage();
   const canEdit = ctx.role === "owner" || ctx.role === "admin";
+  const QUESTIONS = questionnaireFor(ctx.branch);
   const sp = await searchParams;
   const testId = typeof sp.test === "string" && UUID_RE.test(sp.test) ? sp.test : null;
   const [{ data: items }, { data: business }, test] = await Promise.all([
@@ -21,14 +22,14 @@ export default async function AssistentinPage({ searchParams }: PageProps<"/assi
     ctx.db.from("businesses").select("assistant_enabled, followup_enabled, booking_lead_minutes").eq("id", ctx.businessId).single(),
     testId ? getConversationDetail(ctx, testId) : Promise.resolve(null),
   ]);
-  const knowledge = sortByQuestionnaire(items ?? []);
+  const knowledge = sortByQuestionnaire(items ?? [], QUESTIONS);
   const filled = knowledge.filter((k) => k.content.trim()).length;
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <PageHeader
         title="Assistentin"
-        description={`Erzähl ${ctx.assistantName}, was sie über dein Studio wissen muss. Sie antwortet nur mit diesen Angaben.`}
+        description={`Erzähl ${ctx.assistantName}, was sie über ${ctx.branch.vocabulary.business_your_acc} wissen muss. Sie antwortet nur mit diesen Angaben.`}
       />
       {!canEdit && <p className="rounded-lg border bg-muted p-3 text-sm">Die Angaben ändert die Inhaberin oder ein Admin.</p>}
 
@@ -36,14 +37,14 @@ export default async function AssistentinPage({ searchParams }: PageProps<"/assi
         <section aria-labelledby="about-h" className="min-w-0 space-y-4">
           <div className="flex items-baseline justify-between gap-2">
             <h2 id="about-h" className="text-lg font-semibold">
-              Über dein Studio
+              Über {ctx.branch.vocabulary.business_your_acc}
             </h2>
             <span className="text-sm text-muted-foreground">
               {filled} von {knowledge.length} beantwortet
             </span>
           </div>
           {knowledge.map((k) => {
-            const q = questionFor(k.key);
+            const q = QUESTIONS.find((x) => x.key === k.key);
             return (
               <KnowledgeEditor
                 key={k.key}

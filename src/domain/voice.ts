@@ -1,6 +1,6 @@
 /**
- * Studio-spezifische Stimme der Assistenz. Alle festen Kundentexte entstehen hier –
- * abhängig von Studio-Name, Name der Assistenz und Anrede (du/Sie).
+ * Betriebsspezifische Stimme der Assistenz. Alle festen Kundentexte entstehen hier –
+ * abhängig von Name des Betriebs, Name der Assistenz und Anrede (du/Sie).
  */
 export type AddressForm = "du" | "sie";
 
@@ -87,7 +87,7 @@ export function customerTexts(v: BusinessVoice): CustomerTexts {
   return v.addressForm === "sie" ? SIE(v) : DU(v);
 }
 
-/** Liest die Stimme defensiv aus einer Studio-Zeile. */
+/** Liest die Stimme defensiv aus einer Betriebszeile. */
 export function voiceFromBusiness(row: {
   name?: string | null;
   assistant_name?: string | null;
