@@ -3,28 +3,11 @@
 import { useId, useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { groupPackages, matchesSearch, type BranchPackage } from "@/domain/branches";
+import { groupPackages, matchesSearch, type BranchTile } from "@/domain/branches";
+
+export type { BranchTile } from "@/domain/branches";
 import { cn } from "@/lib/utils";
 import { BranchIcon } from "./branch-icon";
-
-/** Was die Kachelauswahl von einem Paket braucht (klein halten – geht an den Browser). */
-export type BranchTile = Pick<BranchPackage, "code" | "name" | "icon" | "group_code" | "group_name" | "keywords" | "sort" | "booking_model"> & {
-  vocabulary: Pick<BranchPackage["vocabulary"], "business" | "resource">;
-};
-
-export function toBranchTile(p: BranchPackage): BranchTile {
-  return {
-    code: p.code,
-    name: p.name,
-    icon: p.icon,
-    group_code: p.group_code,
-    group_name: p.group_name,
-    keywords: p.keywords,
-    sort: p.sort,
-    booking_model: p.booking_model,
-    vocabulary: { business: p.vocabulary.business, resource: p.vocabulary.resource },
-  };
-}
 
 /**
  * „Was für ein Betrieb bist du?“ – Kacheln nach Gruppen, mit Suche.
@@ -89,7 +72,7 @@ export function BranchPicker({
                   <span className={cn("grid size-8 shrink-0 place-items-center rounded-lg bg-muted", checked && "bg-primary text-primary-foreground")}>
                     <BranchIcon name={t.icon} className="size-4" />
                   </span>
-                  <span className="min-w-0 leading-tight break-words">{t.name}</span>
+                  <span className="min-w-0 leading-tight hyphens-auto" lang="de">{t.name}</span>
                 </label>
               );
             })}

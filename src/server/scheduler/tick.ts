@@ -76,7 +76,7 @@ const campaignsJob: SchedulerJob = {
   },
 };
 
-/** Budgetwarnungen (80 %/100 %) für Studios mit Abo. */
+/** Budgetwarnungen (80 %/100 %) für Betriebe mit Abo. */
 const budgetJob: SchedulerJob = {
   name: "budget",
   async run(db, now) {

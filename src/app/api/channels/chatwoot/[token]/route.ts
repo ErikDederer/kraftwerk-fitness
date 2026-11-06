@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
- * Eingang für Chatwoot (Agent-Bot-Webhook). Das Token in der URL ordnet das Studio zu;
+ * Eingang für Chatwoot (Agent-Bot-Webhook). Das Token in der URL ordnet den Betrieb zu;
  * die Antwort erfolgt sofort, Engine und Zustellung laufen danach (after).
  * Bewusst keine Protokollierung von Nachrichteninhalten.
  */

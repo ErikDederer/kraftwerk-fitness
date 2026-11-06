@@ -94,7 +94,7 @@ export function voiceFromBusiness(row: {
   address_form?: string | null;
 } | null | undefined): BusinessVoice {
   return {
-    businessName: row?.name?.trim() || "unserem Studio",
+    businessName: row?.name?.trim() || "uns",
     assistantName: row?.assistant_name?.trim() || DEFAULT_ASSISTANT_NAME,
     addressForm: row?.address_form === "sie" ? "sie" : "du",
   };

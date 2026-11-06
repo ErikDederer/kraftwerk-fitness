@@ -92,3 +92,22 @@ export function matchesSearch(
   const hay = norm([pkg.name, pkg.group_name, pkg.vocabulary.business, pkg.vocabulary.resource, ...(pkg.keywords ?? [])].join(" "));
   return q.split(/\s+/).every((part) => hay.includes(part));
 }
+
+/** Was die Kachelauswahl von einem Paket braucht (klein halten – geht an den Browser). */
+export type BranchTile = Pick<BranchPackage, "code" | "name" | "icon" | "group_code" | "group_name" | "keywords" | "sort" | "booking_model"> & {
+  vocabulary: Pick<BranchPackage["vocabulary"], "business" | "resource">;
+};
+
+export function toBranchTile(p: BranchPackage): BranchTile {
+  return {
+    code: p.code,
+    name: p.name,
+    icon: p.icon,
+    group_code: p.group_code,
+    group_name: p.group_name,
+    keywords: p.keywords,
+    sort: p.sort,
+    booking_model: p.booking_model,
+    vocabulary: { business: p.vocabulary.business, resource: p.vocabulary.resource },
+  };
+}

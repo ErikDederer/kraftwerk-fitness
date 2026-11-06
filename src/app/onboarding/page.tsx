@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { toBranchTile } from "@/components/branch/branch-picker";
+import { toBranchTile } from "@/domain/branches";
 import { listBranchPackages } from "@/server/branches";
 import Link from "next/link";
 import { redirect } from "next/navigation";

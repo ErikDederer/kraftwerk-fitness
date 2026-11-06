@@ -46,7 +46,7 @@ export async function logout() {
 
 const businessIdSchema = z.uuid();
 
-/** Wechselt den aktiven Betrieb – nur in Betrieben mit eigener Mitgliedschaft (RLS + Prüfung). */
+/** Wechselt den aktiven Betrieb – nur in Betrieben, zu deren Team die Person gehört (RLS + Prüfung). */
 export async function switchBusiness(formData: FormData) {
   const parsed = businessIdSchema.safeParse(formData.get("businessId"));
   if (!parsed.success) return;

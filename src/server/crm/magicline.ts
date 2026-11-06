@@ -28,8 +28,10 @@ function fakeContacts(businessId: string): CrmContact[] {
 const stubScheduling: SchedulingProvider = {
   name: "magicline-stub",
   async getService(_businessId, code) {
-    const names: Record<string, string> = { probetraining: "Probetraining", trainingsberatung: "Trainingsberatung" };
-    return names[code] ? { id: "00000000-0000-4000-8000-0000000000a1", name: names[code], durationMinutes: 30 } : null;
+    // Fiktive Leistung mit dem angefragten Code (Name aus dem Code, z. B. „beratung“ → „Beratung“)
+    if (!/^[a-z][a-z0-9_-]{1,39}$/.test(code)) return null;
+    const name = code.charAt(0).toUpperCase() + code.slice(1).replace(/[_-]/g, " ");
+    return { id: "00000000-0000-4000-8000-0000000000a1", name, durationMinutes: 30 };
   },
   async getTrainers() {
     return [{ id: "00000000-0000-4000-8000-0000000000b1", name: "Magicline-Team (fiktiv)" }];

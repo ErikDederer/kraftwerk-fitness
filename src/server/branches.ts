@@ -9,7 +9,7 @@ import { parseBranchPackage } from "@/domain/branch-schema";
 import type { Db } from "@/server/supabase/clients";
 
 const COLUMNS =
-  "code, name, icon, group_code, group_name, keywords, booking_model, vocabulary, questionnaire, services, resources, templates, kpis, lead_fields, features, landing_slug, landing, sort";
+  "code, name, icon, group_code, group_name, keywords, booking_model, vocabulary, questionnaire, services, resources, templates, kpis, lead_fields, suggestions, features, landing_slug, landing, sort";
 
 /** Notfall-Paket, falls die Tabelle (noch) leer ist: neutral, Slot-Modell. */
 export const FALLBACK_PACKAGE: BranchPackage = {
@@ -31,6 +31,7 @@ export const FALLBACK_PACKAGE: BranchPackage = {
   },
   kpis: ["conversations", "ai_resolved", "bookings", "response_time"],
   lead_fields: [],
+  suggestions: ["Wann habt ihr geöffnet?", "Was kostet es?", "Habt ihr morgen einen Termin frei?"],
   features: {},
   landing_slug: null,
   landing: null,
@@ -64,5 +65,6 @@ export function branchView(pkg: BranchPackage): import("@/components/branch/bran
     vocabulary: pkg.vocabulary,
     hasCalendar: pkg.booking_model !== "lead",
     membershipFlow: pkg.features.membership_flow === true,
+    suggestions: pkg.suggestions,
   };
 }

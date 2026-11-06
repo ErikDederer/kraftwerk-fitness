@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Brand } from "@/components/app-shell/brand";
 import { DemoBanner } from "@/components/app-shell/demo-banner";
-import { toBranchTile } from "@/components/branch/branch-picker";
+import { toBranchTile } from "@/domain/branches";
 import { ConfigError } from "@/components/config-error";
 import { RegisterFlow } from "@/components/onboarding/register-flow";
 import { listBranchPackages } from "@/server/branches";

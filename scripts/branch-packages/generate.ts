@@ -34,6 +34,7 @@ const rows = BRANCH_PACKAGES.map((raw) => {
     json(p.templates),
     json(p.kpis),
     json(p.lead_fields),
+    json(p.suggestions),
     json(p.features),
     p.landing_slug ? lit(p.landing_slug) : "null",
     p.landing ? json(p.landing) : "null",
@@ -41,7 +42,7 @@ const rows = BRANCH_PACKAGES.map((raw) => {
   ].join(",\n   ")})`;
 });
 
-const cols = "code, name, icon, group_code, group_name, keywords, booking_model, vocabulary, questionnaire, services, resources, templates, kpis, lead_fields, features, landing_slug, landing, sort";
+const cols = "code, name, icon, group_code, group_name, keywords, booking_model, vocabulary, questionnaire, services, resources, templates, kpis, lead_fields, suggestions, features, landing_slug, landing, sort";
 const updates = cols
   .split(", ")
   .filter((c) => c !== "code")

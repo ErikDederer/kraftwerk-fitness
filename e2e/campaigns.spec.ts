@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("Kunden zurückholen: Import, Text, Tempo, Vorschau mit Kosten, Start – Quartalssperre", async ({ page }) => {
   await page.goto("/zurueckholen");
-  await expect(page.getByRole("heading", { level: 1, name: "Kunden zurückholen" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Mitglieder zurückholen" })).toBeVisible();
   const wizard = page.getByRole("region", { name: "Neue Aktion" });
 
   // Schritt 1: Liste aus Excel importieren (fiktive Daten) – der Import ist Teil des Schritts

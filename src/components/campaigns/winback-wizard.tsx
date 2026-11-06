@@ -1,5 +1,6 @@
 "use client";
 
+import { useVocabulary } from "@/components/branch/branch-provider";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, LoaderCircle, Rocket } from "lucide-react";
@@ -37,8 +38,9 @@ function Choice({ checked, onSelect, title, children, name, value }: { checked: 
  * „Kunden zurückholen“ in vier Schritten: Wen? → Welcher Text? → Wie viele pro Tag? → Vorschau → Starten.
  * Import und neue Vorlage sind Teil der Schritte, keine eigenen Formulare auf der Seite.
  */
-export function WinbackWizard({ templates, exampleName }: { templates: WizardTemplate[]; exampleName: string }) {
+export function WinbackWizard({ templates, exampleName, defaultBody }: { templates: WizardTemplate[]; exampleName: string; defaultBody: string }) {
   const router = useRouter();
+  const v = useVocabulary();
   const [step, setStep] = useState(0);
   const [kind, setKind] = useState<"reactivation" | "import">("reactivation");
   const [days, setDays] = useState(60);
@@ -108,7 +110,7 @@ export function WinbackWizard({ templates, exampleName }: { templates: WizardTem
         {step === 0 && (
           <fieldset className="space-y-2">
             <legend className="mb-2 text-sm text-muted-foreground">Wen möchtest du anschreiben?</legend>
-            <Choice name="audience" value="reactivation" checked={kind === "reactivation"} onSelect={() => setKind("reactivation")} title="Mitglieder, die länger nicht da waren">
+            <Choice name="audience" value="reactivation" checked={kind === "reactivation"} onSelect={() => setKind("reactivation")} title={`${v.customer_plural}, die länger nicht da waren`}>
               <span className="mt-2 flex flex-wrap items-center gap-2 text-muted-foreground">
                 seit mindestens
                 <select
@@ -127,7 +129,7 @@ export function WinbackWizard({ templates, exampleName }: { templates: WizardTem
               </span>
             </Choice>
             <Choice name="audience" value="import" checked={kind === "import"} onSelect={() => setKind("import")} title="Eine Liste aus Excel">
-              <span className="text-muted-foreground">Zum Beispiel ehemalige Mitglieder aus deiner Buchungssoftware.</span>
+              <span className="text-muted-foreground">{`Zum Beispiel ehemalige ${v.customer_plural} aus deiner Buchungssoftware.`}</span>
             </Choice>
             {kind === "import" && (
               <div className="rounded-lg border bg-muted/30 p-3">
@@ -157,7 +159,7 @@ export function WinbackWizard({ templates, exampleName }: { templates: WizardTem
             )}
             {writing ? (
               <div className="rounded-lg border bg-muted/30 p-3">
-                <TemplateForm />
+                <TemplateForm defaultBody={defaultBody} />
               </div>
             ) : (
               <Button variant="outline" size="sm" onClick={() => setWriting(true)}>

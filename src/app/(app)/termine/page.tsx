@@ -287,7 +287,7 @@ export default async function TerminePage({ searchParams }: PageProps<"/termine"
       </div>
 
       <details className="rounded-xl border bg-card p-4">
-        <summary className="cursor-pointer font-semibold">Zeiten: {v.resource_plural}</summary>
+        <summary className="cursor-pointer font-semibold">Zeiten der {v.resource_plural}</summary>
         <p className="mt-1 text-sm text-muted-foreground">In diesen Zeiten bucht die Assistentin {v.booking_plural}.</p>
         <div className="mt-3">
           <ScheduleEditor

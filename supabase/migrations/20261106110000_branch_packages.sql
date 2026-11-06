@@ -24,6 +24,8 @@ create table public.branch_packages (
   kpis jsonb not null default '[]' check (jsonb_typeof(kpis) = 'array'),
   -- Für Leads: Felder der Anfrage [{ key, label, required }]
   lead_fields jsonb not null default '[]' check (jsonb_typeof(lead_fields) = 'array'),
+  -- Beispielnachrichten für Testchat und Simulator
+  suggestions jsonb not null default '[]' check (jsonb_typeof(suggestions) = 'array'),
   -- Funktionen des Pakets, z. B. { "membership_flow": true }
   features jsonb not null default '{}' check (jsonb_typeof(features) = 'object'),
   -- Unterseite der Landingpage (mehrere Pakete können sich eine teilen) und ihr Inhalt

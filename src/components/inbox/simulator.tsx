@@ -1,5 +1,6 @@
 "use client";
 
+import { useBranch } from "@/components/branch/branch-provider";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { LoaderCircle, Send, Smartphone } from "lucide-react";
@@ -14,13 +15,11 @@ import type { ThreadMessage } from "@/server/queries/inbox";
 import { MessageText } from "./message-text";
 import { ScrollAnchor } from "./scroll-anchor";
 
-export const QUICK_REPLIES = [
-  "Hallo, ich möchte ein Probetraining buchen.",
+/** Allgemeine Schnellantworten; davor stehen die Beispielnachrichten des Branchenpakets. */
+const QUICK_REPLIES = [
   "Morgen Nachmittag",
   "1",
   "Ja",
-  "Was kostet eine Mitgliedschaft?",
-  "Ja, schick mir den Link.",
   "Wann habt ihr geöffnet?",
   "Ich möchte mit einem Mitarbeiter sprechen.",
   "Bitte keine weiteren Nachrichten.",
@@ -62,6 +61,7 @@ export function Simulator({
   allowedOrigin: string;
 }) {
   const router = useRouter();
+  const branch = useBranch();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const [pending, start] = useTransition();
@@ -131,7 +131,7 @@ export function Simulator({
             Schnellantworten
           </p>
           <div className="mb-3 flex max-h-24 flex-wrap gap-1.5 overflow-y-auto" role="group" aria-labelledby="quick-replies-label">
-            {QUICK_REPLIES.map((q) => (
+            {[...new Set([...branch.suggestions, ...QUICK_REPLIES, ...(branch.membershipFlow ? ["Ja, schick mir den Link."] : [])])].map((q) => (
               <button
                 key={q}
                 type="button"

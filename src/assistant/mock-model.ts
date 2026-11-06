@@ -338,7 +338,7 @@ export function createMockModel(): ModelAdapter {
         const service = detectService(t) ?? ctx.state.bookingService ?? "probetraining";
         const search = slotSearch(text, ctx, service);
         if (search) return search;
-        // Buchungswunsch plus Frage („was kostet ein Probetraining und wann habt ihr Zeit?“): erst antworten
+        // Buchungswunsch plus Frage („was kostet das und wann habt ihr Zeit?“): erst antworten
         const questions = topics.filter((x) => x !== "services");
         if (questions.length > 0) return callTopics(questions);
         return { type: "text", text: ASK_WHEN, awaiting: "booking_when", bookingService: service };

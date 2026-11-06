@@ -46,7 +46,7 @@ export function OveragePolicyForm({ initial, disabled }: { initial: string; disa
 }
 
 /** Neuer Werbetext – Name und Kategorie vergibt die App, die Inhaberin schreibt nur den Text. */
-export function TemplateForm() {
+export function TemplateForm({ defaultBody }: { defaultBody: string }) {
   const [pending, start] = useTransition();
   return (
     <form
@@ -75,7 +75,7 @@ export function TemplateForm() {
           rows={4}
           maxLength={1024}
           required
-          defaultValue={"Hallo {{1}}, wir vermissen dich im Betrieb! Lust auf ein kostenloses Wiedereinstiegstraining? Antworte einfach hier. Keine Nachrichten mehr? Antworte mit STOPP."}
+          defaultValue={defaultBody}
         />
       </div>
       <Button type="submit" size="sm" disabled={pending}>

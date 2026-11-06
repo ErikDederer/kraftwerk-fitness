@@ -32,7 +32,7 @@ export const SOURCE_LABELS: Record<ContactSource, string> = {
   other: "Sonstiger Kanal",
 };
 
-/** Interessent·in vs. Kund·in – das Wort für Kund·in kommt aus dem Branchenpaket („Mitglied“, „Gast“ …). */
+/** Interessent·in vs. Kund·in – das Wort für Kund·in kommt aus dem Branchenpaket (z. B. „Gast“). */
 export function lifecycleLabel(lifecycle: string | null | undefined, v: Pick<Vocabulary, "customer">): string {
   return lifecycle === "member" ? v.customer : "Interessent·in";
 }

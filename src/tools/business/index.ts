@@ -110,7 +110,7 @@ export const BUSINESS_TOOLS: BusinessTool<z.ZodObject>[] = [
   tool({
     name: "crm_get_contact",
     title: "Kontakt-Details",
-    description: "Details zu einem Kontakt: Status, Mitgliedschaft, letzte Besuche, kommende Termine.",
+    description: "Details zu einem Kontakt: Status, Online-Anmeldung, letzte Besuche, kommende Termine.",
     scope: "read",
     input: z.object({ contact_id: contactRef }).strict(),
     async handler(ctx, { contact_id }) {

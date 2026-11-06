@@ -3,7 +3,7 @@
 import { useRef } from "react";
 import { switchBusiness } from "@/server/auth/actions";
 
-/** Auswahl des aktiven Betriebs (nur sichtbar bei mehreren Mitgliedschaften). */
+/** Auswahl des aktiven Betriebs (nur sichtbar bei mehreren Betrieben). */
 export function BusinessSwitcher({ businesses, activeId }: { businesses: { id: string; name: string }[]; activeId: string }) {
   const form = useRef<HTMLFormElement>(null);
   if (businesses.length < 2) return null;

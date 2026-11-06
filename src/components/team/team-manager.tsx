@@ -13,7 +13,7 @@ import { inviteMember, removeMember, revokeInvitation } from "@/server/actions/t
 type Member = { userId: string; name: string; role: "owner" | "admin" | "staff"; roleLabel: string };
 type Invitation = { id: string; email: string; roleLabel: string; expiresAt: string };
 
-/** Team: Mitglieder, offene Einladungen und „Teammitglied einladen“ (nur Inhaber·in/Admin sehen diese Seite). */
+/** Team: Personen, offene Einladungen und „Teammitglied einladen“ (nur Inhaber·in/Admin sehen diese Seite). */
 export function TeamManager({ members, invitations, currentUserId, isDemo }: { members: Member[]; invitations: Invitation[]; currentUserId: string; isDemo: boolean }) {
   const router = useRouter();
   const [pending, start] = useTransition();

@@ -69,7 +69,7 @@ export const DEFAULT_WHATSAPP_PRICES: WhatsAppPrices = {
 export type ChannelCounts = {
   /** WhatsApp-Gespräche, die Kund·innen selbst begonnen haben (Service-Fenster) */
   whatsappCustomerStarted: number;
-  /** Vom Studio mit Marketing-Vorlage begonnene WhatsApp-Gespräche */
+  /** Vom Betrieb mit Marketing-Vorlage begonnene WhatsApp-Gespräche */
   whatsappMarketing: number;
   /** Instagram, Messenger, Website-Chat: von Meta nicht berechnet */
   freeChannels: number;

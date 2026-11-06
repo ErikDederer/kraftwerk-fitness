@@ -5,6 +5,7 @@ import { channelForSource } from "@/domain/labels";
 import { modelCallCostEur } from "@/domain/pricing";
 import { berlinToUtc } from "@/lib/time";
 import { DEMO_ACCOUNTS } from "@/domain/channels";
+import { BRANCH_DEMO_IDS, seedBranchDemos } from "./branch-demos";
 
 /** Beispielwerte für die Demo (Größenordnung Claude Haiku). */
 const DEMO_TOKENS_PER_REPLY = 1800;
@@ -65,7 +66,7 @@ export async function applyDemoSeed(db: ServiceDb, opts: { now: Date; staffPassw
   const { now, staffPassword } = opts;
   const today = seedToday(now);
 
-  must(await db.from("businesses").delete().in("id", [DEMO_BUSINESS.id, DEMO_BUSINESS_2.id]), "reset businesses");
+  must(await db.from("businesses").delete().in("id", [DEMO_BUSINESS.id, DEMO_BUSINESS_2.id, ...BRANCH_DEMO_IDS]), "reset businesses");
   for (const st of [DEMO_BUSINESS, DEMO_BUSINESS_2]) {
     must(
       await db.from("businesses").insert({
@@ -97,7 +98,8 @@ export async function applyDemoSeed(db: ServiceDb, opts: { now: Date; staffPassw
   }
 
   await seedSecondBusiness(db, now);
-  await seedBilling(db, now, staffIds.get(DEMO_STAFF[0].email) ?? null);
+  const billingAccountId = await seedBilling(db, now, staffIds.get(DEMO_STAFF[0].email) ?? null);
+  await seedBranchDemos(db, { now, ownerId: staffIds.get(DEMO_STAFF[0].email) ?? null, billingAccountId });
 
   const trainers = must(
     await db
@@ -367,7 +369,8 @@ async function seedSecondBusiness(db: ServiceDb, now: Date) {
 }
 
 /** Abos (Kette: Nord = Pro, Süd = Start), Vorlage, inaktive Mitglieder mit Einwilligung, Nutzungskosten. */
-async function seedBilling(db: ServiceDb, now: Date, ownerId: string | null) {
+async function seedBilling(db: ServiceDb, now: Date, ownerId: string | null): Promise<string> {
+  // Rückgabe: Abrechnungskonto der Demo-Kette (auch für die Branchen-Demos)
   must(await db.from("billing_accounts").delete().eq("name", "Demo-Kette (fiktiv)"), "reset billing");
   const account = must(
     await db.from("billing_accounts").insert({ name: "Demo-Kette (fiktiv)", owner_user_id: ownerId }).select("id").single(),
@@ -415,7 +418,7 @@ async function seedBilling(db: ServiceDb, now: Date, ownerId: string | null) {
     ),
     "marketing consent",
   );
-
+  return account.id;
 }
 
 /** Nutzung erst nach den Gesprächen anlegen (abgeleitet aus den Assistenz-Antworten). */

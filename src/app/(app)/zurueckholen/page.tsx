@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { fillTemplate } from "@/domain/branches";
 import { CampaignActions } from "@/components/campaigns/forms";
 import { WinbackWizard } from "@/components/campaigns/winback-wizard";
 import { PageHeader } from "@/components/page-header";
@@ -63,7 +64,7 @@ export default async function ZurueckholenPage() {
       {!allowed ? (
         <p className="rounded-xl border bg-card p-5 text-sm">Kunden zurückholen ist im Tarif Pro enthalten. Du kannst unter Einstellungen → Tarif & Budget wechseln.</p>
       ) : (
-        <WinbackWizard templates={templates ?? []} exampleName="Anna" />
+        <WinbackWizard templates={templates ?? []} exampleName="Anna" defaultBody={fillTemplate(ctx.branch.templates.winback, { business: ctx.businessName })} />
       )}
 
       {(campaigns ?? []).length > 0 && (

@@ -1,0 +1,163 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/database.types";
+import { parseBranchPackage } from "@/domain/branch-schema";
+import { fillTemplate, questionnaireFor } from "@/domain/branches";
+import { disclosure } from "@/domain/voice";
+
+type ServiceDb = SupabaseClient<Database>;
+
+/**
+ * Demo-Betriebe je Buchungsmodell (fiktiv). Inhalte kommen aus dem jeweiligen Branchenpaket:
+ * Wissen = Beispielantworten des Fragebogens, Ressourcen und Leistungen = Startwerte des Pakets.
+ * Die Inhaberin des Fitness-Demos ist überall Inhaberin → Betriebswechsel in der Sidebar.
+ */
+export const BRANCH_DEMOS = [
+  {
+    id: "6b1d6c2e-1f0a-4c55-9a51-0c9a3e7e1a11",
+    branch: "friseur",
+    name: "Demo-Salon Schnittpunkt",
+    slug: "demo-salon-schnittpunkt",
+    assistantName: "Tresa",
+    contact: { name: "Mara Vogt", phone: "+4930231251101", question: "Was kostet bei euch ein Herrenschnitt?", topic: "pricing" },
+  },
+  {
+    id: "6b1d6c2e-1f0a-4c55-9a51-0c9a3e7e1a12",
+    branch: "restaurant",
+    name: "Demo-Restaurant Lindenhof",
+    slug: "demo-restaurant-lindenhof",
+    assistantName: "Tresa",
+    contact: { name: "Jana Peters", phone: "+4930231251201", question: "Sind Hunde bei euch erlaubt?", topic: "pets" },
+  },
+  {
+    id: "6b1d6c2e-1f0a-4c55-9a51-0c9a3e7e1a13",
+    branch: "hotel",
+    name: "Demo-Hotel am See",
+    slug: "demo-hotel-am-see",
+    assistantName: "Tresa",
+    contact: { name: "Henrik Albers", phone: "+4930231251301", question: "Wann ist bei euch Check-in?", topic: "check_in_out" },
+  },
+  {
+    id: "6b1d6c2e-1f0a-4c55-9a51-0c9a3e7e1a14",
+    branch: "handwerk",
+    name: "Demo-Handwerk Meister Klein",
+    slug: "demo-handwerk-meister-klein",
+    assistantName: "Tresa",
+    contact: { name: "Ole Brandt", phone: "+4930231251401", question: "Habt ihr einen Notdienst?", topic: "emergency" },
+  },
+] as const;
+
+export const BRANCH_DEMO_IDS: string[] = BRANCH_DEMOS.map((d) => d.id);
+
+function must<R extends { data: unknown; error: { message: string } | null }>(res: R, what: string): NonNullable<R["data"]> {
+  if (res.error) throw new Error(`Seed fehlgeschlagen (${what}): ${res.error.message}`);
+  return res.data as NonNullable<R["data"]>;
+}
+
+/** Legt die Branchen-Demos neu an (vorher löschen erledigt applyDemoSeed). */
+export async function seedBranchDemos(db: ServiceDb, opts: { now: Date; ownerId: string | null; billingAccountId: string }) {
+  const { now, ownerId, billingAccountId } = opts;
+  for (const demo of BRANCH_DEMOS) {
+    const pkg = parseBranchPackage(must(await db.from("branch_packages").select("*").eq("code", demo.branch).single(), `package ${demo.branch}`));
+    if (!pkg) throw new Error(`Seed fehlgeschlagen: Paket ${demo.branch} ungültig`);
+    const businessId = demo.id;
+
+    must(
+      await db.from("businesses").insert({
+        id: businessId,
+        name: demo.name,
+        slug: demo.slug,
+        assistant_name: demo.assistantName,
+        address_form: "du",
+        branch_code: pkg.code,
+        onboarding_completed_at: now.toISOString(),
+      }),
+      `business ${demo.branch}`,
+    );
+    if (ownerId) {
+      must(
+        await db.from("staff_memberships").insert({ business_id: businessId, user_id: ownerId, role: "owner", display_name: "Sam Berger" }),
+        `membership ${demo.branch}`,
+      );
+    }
+    must(
+      await db.from("business_subscriptions").insert({ business_id: businessId, billing_account_id: billingAccountId, plan_code: "start", status: "active" }),
+      `subscription ${demo.branch}`,
+    );
+    // Wissen: Beispielantworten aus dem Fragebogen des Pakets
+    must(
+      await db
+        .from("knowledge_items")
+        .insert(questionnaireFor(pkg).map((q, i) => ({ business_id: businessId, key: q.key, title: q.title, content: q.example, sort: i }))),
+      `knowledge ${demo.branch}`,
+    );
+    if (pkg.services.length) {
+      must(
+        await db.from("services").insert(pkg.services.map((s) => ({ business_id: businessId, code: s.code, name: s.name, duration_minutes: s.duration_minutes }))),
+        `services ${demo.branch}`,
+      );
+    }
+    if (pkg.booking_model !== "lead" && pkg.resources.length) {
+      const colors = ["emerald", "sky", "violet", "amber", "rose"];
+      const resources = must(
+        await db
+          .from("trainers")
+          .insert(pkg.resources.map((r, i) => ({ business_id: businessId, name: r.name, color: colors[i % colors.length] })))
+          .select("id"),
+        `resources ${demo.branch}`,
+      );
+      must(
+        await db.from("trainer_availability").insert(
+          resources.flatMap((r) =>
+            [1, 2, 3, 4, 5, 6].map((weekday) => ({ business_id: businessId, trainer_id: r.id, weekday, start_time: "09:00", end_time: "19:00" })),
+          ),
+        ),
+        `availability ${demo.branch}`,
+      );
+    }
+    must(
+      await db.from("message_templates").insert({
+        business_id: businessId,
+        name: "zurueckholen",
+        category: "marketing",
+        status: "approved",
+        body: fillTemplate(pkg.templates.winback, { business: demo.name }),
+      }),
+      `template ${demo.branch}`,
+    );
+
+    // Ein beantwortetes Beispielgespräch, damit „Gespräche“ nicht leer ist
+    const contact = must(
+      await db
+        .from("contacts")
+        .insert({ business_id: businessId, display_name: demo.contact.name, phone: demo.contact.phone, source: "whatsapp" })
+        .select("id")
+        .single(),
+      `contact ${demo.branch}`,
+    );
+    const started = now.getTime() - 50 * 60_000;
+    const conv = must(
+      await db
+        .from("conversations")
+        .insert({
+          business_id: businessId,
+          contact_id: contact.id,
+          channel: "whatsapp",
+          status: "ai_active",
+          last_message_at: new Date(started + 60_000).toISOString(),
+          created_at: new Date(started).toISOString(),
+        })
+        .select("id")
+        .single(),
+      `conversation ${demo.branch}`,
+    );
+    const topic = questionnaireFor(pkg).find((q) => q.key === demo.contact.topic) ?? questionnaireFor(pkg)[0];
+    const hello = disclosure({ businessName: demo.name, assistantName: demo.assistantName, addressForm: "du" });
+    must(
+      await db.from("messages").insert([
+        { business_id: businessId, conversation_id: conv.id, role: "customer", body: demo.contact.question, created_at: new Date(started).toISOString() },
+        { business_id: businessId, conversation_id: conv.id, role: "assistant", body: `${hello} ${topic.example}`, created_at: new Date(started + 60_000).toISOString() },
+      ]),
+      `messages ${demo.branch}`,
+    );
+  }
+}

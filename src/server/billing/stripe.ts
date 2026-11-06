@@ -33,7 +33,7 @@ export async function createCheckoutSession(db: Db, config: AppConfig, businessI
     .eq("business_id", businessId)
     .single();
   if (!sub) throw new BillingError("Kein Tarif gewählt.");
-  if (sub.stripe_subscription_id && sub.status !== "canceled") throw new BillingError("Für dieses Studio besteht bereits ein Abo.");
+  if (sub.stripe_subscription_id && sub.status !== "canceled") throw new BillingError("Für diesen Betrieb besteht bereits ein Abo.");
   const priceId = sub.plans?.stripe_price_id;
   if (!priceId) throw new BillingError("Für diesen Tarif ist noch kein Stripe-Preis hinterlegt.");
 

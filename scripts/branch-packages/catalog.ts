@@ -67,6 +67,8 @@ type Input = {
   winback: string;
   greeting?: string;
   lead_fields?: BranchPackage["lead_fields"];
+  /** Beispielnachrichten für Testchat/Simulator (sonst Standard je Buchungsmodell) */
+  suggestions?: string[];
   features?: BranchPackage["features"];
   landing_slug?: string;
   landing?: Landing;
@@ -163,6 +165,12 @@ const LEAD_FIELDS_BASE: BranchPackage["lead_fields"] = [
   { key: "timeframe", label: "Wunschtermin / Zeitraum", required: false },
 ];
 
+const DEFAULT_SUGGESTIONS: Record<BookingModel, string[]> = {
+  slot: ["Wann habt ihr geöffnet?", "Was kostet es?", "Habt ihr morgen Nachmittag einen Termin frei?"],
+  stay: ["Habt ihr vom 12. bis 14. etwas frei?", "Wann ist Check-in?", "Gibt es Parkplätze?"],
+  lead: ["Ich bräuchte ein Angebot.", "In welchem Umkreis seid ihr unterwegs?", "Wie schnell könnt ihr kommen?"],
+};
+
 /* ───────────────────────────── Landingpages ───────────────────────────── */
 
 const L = (l: Landing): Landing => l;
@@ -204,6 +212,7 @@ const INPUT: Input[] = [
       { code: "trainingsberatung", name: "Trainingsberatung", duration_minutes: 30 },
     ],
     resources: [{ name: "Team", kind: "staff" }],
+    suggestions: ["Wann habt ihr geöffnet?", "Was kostet eine Mitgliedschaft?", "Ich möchte ein Probetraining buchen.", "Was muss ich mitbringen?"],
     winback: "Hallo {{1}}, wir vermissen dich im {business}! Lust auf ein kostenloses Wiedereinstiegstraining? Antworte einfach hier.",
     features: { membership_flow: true },
     landing_slug: "fitness",
@@ -289,6 +298,7 @@ const INPUT: Input[] = [
       { name: "Stylist·in 1", kind: "staff" },
       { name: "Stylist·in 2", kind: "staff" },
     ],
+    suggestions: ["Was kostet ein Herrenschnitt?", "Habt ihr Samstag Vormittag was frei?", "Kann ich ohne Termin kommen?"],
     winback: "Hallo {{1}}, Zeit für einen frischen Schnitt? Bei {business} sind diese Woche noch Termine frei. Antworte einfach hier.",
     landing_slug: "beauty",
     landing: L({
@@ -458,6 +468,7 @@ const INPUT: Input[] = [
       { code: "session", name: "Tattoo-Session", duration_minutes: 180 },
     ],
     resources: [{ name: "Artist 1", kind: "staff" }],
+    suggestions: ["Was kostet ein kleines Tattoo?", "Ab welchem Alter tätowiert ihr?", "Wie hoch ist die Anzahlung?"],
     winback: "Hallo {{1}}, schon eine Idee fürs nächste Motiv? Bei {business} sind wieder Beratungstermine frei. Antworte einfach hier.",
     landing_slug: "tattoo",
     landing: L({
@@ -518,6 +529,7 @@ const INPUT: Input[] = [
       { name: "Hebebühne 1", kind: "bay" },
       { name: "Hebebühne 2", kind: "bay" },
     ],
+    suggestions: ["Ich brauche nächste Woche einen Reifenwechsel.", "Was kostet ein Ölwechsel?", "Gibt es einen Ersatzwagen?"],
     winback: "Hallo {{1}}, bald ist Reifenwechsel-Saison! Bei {business} sind noch Termine frei. Antworte einfach hier.",
     landing_slug: "werkstatt",
     landing: L({
@@ -733,6 +745,7 @@ const INPUT: Input[] = [
       { name: "Tisch 4", kind: "table", capacity: 4 },
       { name: "Tisch 5", kind: "table", capacity: 6 },
     ],
+    suggestions: ["Habt ihr Freitag um 19 Uhr einen Tisch für 4?", "Sind Hunde erlaubt?", "Habt ihr eine Terrasse?"],
     winback: "Hallo {{1}}, lange nicht gesehen! Im {business} gibt es eine neue Karte – sollen wir einen Tisch für dich freihalten? Antworte einfach hier.",
     greeting: "Hallo, ich bin {assistant}, die digitale Assistenz (KI) von {business}. Ich reserviere Tische und beantworte Fragen.",
     landing_slug: "restaurant",
@@ -781,6 +794,7 @@ const INPUT: Input[] = [
       { name: "Tisch 2", kind: "table", capacity: 4 },
       { name: "Tisch 3", kind: "table", capacity: 6 },
     ],
+    suggestions: ["Habt ihr Sonntag einen Tisch für 2 frei?", "Gibt es Brunch?", "Sind Hunde erlaubt?"],
     winback: "Hallo {{1}}, unser Brunch vermisst dich! Im {business} sind am Wochenende noch Tische frei. Antworte einfach hier.",
     landing_slug: "restaurant",
   },
@@ -804,6 +818,7 @@ const INPUT: Input[] = [
       { name: "Lounge 1", kind: "table", capacity: 4 },
       { name: "Lounge 2", kind: "table", capacity: 6 },
     ],
+    suggestions: ["Habt ihr Samstag einen Tisch für 6?", "Ab welchem Alter darf man rein?"],
     winback: "Hallo {{1}}, neue Cocktailkarte in der {business}! Sollen wir dir einen Tisch freihalten? Antworte einfach hier.",
     landing_slug: "restaurant",
   },
@@ -837,6 +852,7 @@ const INPUT: Input[] = [
       { name: "Das Labor", kind: "room", capacity: 6 },
       { name: "Der Tresor", kind: "room", capacity: 8 },
     ],
+    suggestions: ["Habt ihr Samstag Abend was für 5 Leute?", "Ab welchem Alter?", "Was kostet es?"],
     winback: "Hallo {{1}}, neuer Raum im {business}! Traut ihr euch? Antworte einfach hier.",
     landing_slug: "escape-room",
     landing: L({
@@ -879,6 +895,7 @@ const INPUT: Input[] = [
       { name: "Zimmer 103 (Doppel)", kind: "room", capacity: 2 },
       { name: "Zimmer 201 (Familie)", kind: "room", capacity: 4 },
     ],
+    suggestions: ["Habt ihr vom 12. bis 14. ein Doppelzimmer frei?", "Wann ist Check-in?", "Sind Hunde erlaubt?", "Gibt es Parkplätze?"],
     winback: "Hallo {{1}}, Lust auf eine Auszeit? Im {business} sind an den nächsten Wochenenden noch Zimmer frei. Antworte einfach hier.",
     greeting: "Hallo, ich bin {assistant}, die digitale Assistenz (KI) von {business}. Ich helfe dir bei Fragen und Buchungen.",
     landing_slug: "hotel",
@@ -960,6 +977,7 @@ const INPUT: Input[] = [
     ],
     services: [{ code: "aufenthalt", name: "Aufenthalt", duration_minutes: 24 * 60 }],
     resources: [{ name: "Wohnung Seeblick", kind: "unit", capacity: 4 }],
+    suggestions: ["Ist die Wohnung vom 3. bis 10. August frei?", "Was kostet die Endreinigung?", "Dürfen wir unseren Hund mitbringen?"],
     winback: "Hallo {{1}}, schon Urlaubspläne? {business} hat noch freie Termine. Antworte einfach hier.",
     landing_slug: "ferienwohnung",
     landing: L({
@@ -1025,6 +1043,7 @@ const INPUT: Input[] = [
       { name: "Kombi (Skoda Octavia)", kind: "vehicle", capacity: 5 },
       { name: "Transporter (Ford Transit)", kind: "vehicle", capacity: 3 },
     ],
+    suggestions: ["Ich brauche einen Transporter von Freitag bis Sonntag.", "Wie hoch ist die Kaution?", "Ab welchem Alter kann ich mieten?"],
     winback: "Hallo {{1}}, bald unterwegs? Bei {business} sind noch Fahrzeuge frei. Antworte einfach hier.",
     landing_slug: "autovermietung",
     landing: L({
@@ -1072,6 +1091,7 @@ const INPUT: Input[] = [
       { name: "E-Bike 2", kind: "vehicle", capacity: 1 },
       { name: "Kanu 1", kind: "boat", capacity: 2 },
     ],
+    suggestions: ["Habt ihr morgen zwei E-Bikes frei?", "Wie hoch ist die Kaution?"],
     winback: "Hallo {{1}}, das Wetter wird schön! Bei {business} sind noch Räder und Boote frei. Antworte einfach hier.",
     landing_slug: "verleih",
     landing: L({
@@ -1139,6 +1159,7 @@ const INPUT: Input[] = [
       ...LEAD_FIELDS_BASE,
       { key: "photos", label: "Fotos vorhanden?", required: false },
     ],
+    suggestions: ["Unsere Heizung macht komische Geräusche.", "Kommt ihr auch nach Musterdorf?", "Habt ihr einen Notdienst?"],
     winback: "Hallo {{1}}, steht bei dir wieder etwas an? {business} hat im nächsten Monat noch Kapazität. Antworte einfach hier.",
     landing_slug: "handwerk",
     landing: L({
@@ -1185,6 +1206,7 @@ const INPUT: Input[] = [
       { key: "size", label: "Fläche (m²)", required: false },
       { key: "frequency", label: "Wie oft?", required: false },
     ],
+    suggestions: ["Was kostet eine Büroreinigung?", "Putzt ihr auch Fenster?"],
     winback: "Hallo {{1}}, Frühjahrsputz fällig? {business} hat noch Termine frei. Antworte einfach hier.",
     landing_slug: "reinigung",
     landing: L({
@@ -1263,6 +1285,7 @@ export const BRANCH_PACKAGES: BranchPackage[] = INPUT.map((p, i) => ({
   templates: templates(p.vocabulary, { greeting: p.greeting, winback: p.winback }),
   kpis: p.model === "stay" ? STAY_KPIS : p.model === "lead" ? LEAD_KPIS : SLOT_KPIS,
   lead_fields: p.lead_fields ?? [],
+  suggestions: p.suggestions ?? DEFAULT_SUGGESTIONS[p.model],
   features: p.features ?? {},
   landing_slug: p.landing_slug ?? null,
   landing: p.landing ?? null,

@@ -3,7 +3,7 @@ import type { MembershipStatus } from "@/domain/labels";
 import { addDaysYmd, berlinToUtc, berlinYmd } from "@/lib/time";
 import type { StaffContext } from "@/server/auth/context";
 
-/** Filter der Kontaktliste (URL-Parameter `status`, kompatibel mit den früheren Mitgliedschafts-Links). */
+/** Filter der Kontaktliste (URL-Parameter `status`, kompatibel mit den früheren Links der Anmeldeliste). */
 export const CONTACT_FILTERS = ["all", "lead", "member", "sent", "unknown", "completed"] as const;
 export type ContactFilter = (typeof CONTACT_FILTERS)[number];
 
@@ -23,7 +23,7 @@ export type ContactRow = {
 };
 
 /**
- * Eine Liste für alles, was früher unter „Mitgliedschaften“ und „Datenschutz“ lag.
+ * Eine Liste für alles, was früher unter „Anmeldungen“ und „Datenschutz“ lag.
  * `days`: nur Anmeldungen, die in den letzten n Berliner Kalendertagen abgeschlossen wurden (wie auf „Start“).
  */
 export async function listContacts(ctx: StaffContext, opts: { q?: string; filter: ContactFilter; days?: number }, now = new Date()) {

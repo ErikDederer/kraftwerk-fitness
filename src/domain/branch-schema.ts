@@ -98,6 +98,7 @@ export const branchPackageSchema = z.object({
   templates: templatesSchema,
   kpis: z.array(z.enum(KPI_KEYS)).max(6),
   lead_fields: z.array(leadFieldSchema).max(12),
+  suggestions: z.array(z.string().trim().min(3).max(120)).max(6).default([]),
   features: z.object({ membership_flow: z.boolean().optional() }).catchall(z.unknown()),
   landing_slug: z.string().nullable(),
   landing: landingSchema.nullable(),

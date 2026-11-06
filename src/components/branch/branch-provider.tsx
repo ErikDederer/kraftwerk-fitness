@@ -12,6 +12,8 @@ export type BranchView = {
   /** Kalender sichtbar? (nein bei Lead-Paketen und externem Buchungslink) */
   hasCalendar: boolean;
   membershipFlow: boolean;
+  /** Beispielnachrichten für Testchat und Simulator */
+  suggestions: string[];
 };
 
 const BranchContext = createContext<BranchView>({
@@ -21,6 +23,7 @@ const BranchContext = createContext<BranchView>({
   vocabulary: DEFAULT_VOCABULARY,
   hasCalendar: true,
   membershipFlow: false,
+  suggestions: [],
 });
 
 export function BranchProvider({ value, children }: { value: BranchView; children: ReactNode }) {

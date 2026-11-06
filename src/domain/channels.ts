@@ -61,6 +61,6 @@ export const WEBSITE_GUIDES: { name: string; steps: string }[] = [
 export const DEMO_ACCOUNTS: Record<ChannelKey, string> = {
   whatsapp: "+49 30 23125 000",
   instagram: "@demostudio.nord",
-  facebook: "Demo-Studio Nord",
+  facebook: "Demo-Seite",
   web: "demo-studio-nord.example",
 };
