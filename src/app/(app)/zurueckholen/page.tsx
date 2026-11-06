@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/page-header";
 import { hasFeature } from "@/domain/pricing";
 import { formatBerlin } from "@/lib/time";
 import { requireStaffPage } from "@/server/auth/context";
-import { getStudioBilling } from "@/server/billing/budget";
+import { getBusinessBilling } from "@/server/billing/budget";
 import { createServiceClient } from "@/server/supabase/clients";
 
 export const metadata: Metadata = { title: "Kunden zurückholen" };
@@ -31,17 +31,17 @@ export default async function ZurueckholenPage() {
     );
   }
 
-  const billing = await getStudioBilling(createServiceClient(), ctx.studioId, new Date());
+  const billing = await getBusinessBilling(createServiceClient(), ctx.businessId, new Date());
   const allowed = hasFeature(billing.plan, "campaigns");
   const [{ data: templates }, { data: campaigns }, { data: recipients }] = await Promise.all([
-    ctx.db.from("message_templates").select("id, name, category, body, status").eq("studio_id", ctx.studioId).eq("category", "marketing").order("created_at"),
+    ctx.db.from("message_templates").select("id, name, category, body, status").eq("business_id", ctx.businessId).eq("category", "marketing").order("created_at"),
     ctx.db
       .from("campaigns")
       .select("id, name, status, daily_limit, created_at, message_templates(name)")
-      .eq("studio_id", ctx.studioId)
+      .eq("business_id", ctx.businessId)
       .order("created_at", { ascending: false })
       .limit(10),
-    ctx.db.from("campaign_recipients").select("campaign_id, status").eq("studio_id", ctx.studioId).limit(20_000),
+    ctx.db.from("campaign_recipients").select("campaign_id, status").eq("business_id", ctx.businessId).limit(20_000),
   ]);
   const stats = new Map<string, Record<string, number>>();
   for (const r of recipients ?? []) {

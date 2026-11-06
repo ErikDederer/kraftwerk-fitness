@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { mapHeaders, normalizePhone, parseConsent, parseCsv, parseDate, parseRows } from "@/domain/contact-import";
-import { budgetState, chainMonthlyTotalCents, explainEmptyAudience, firstName, hasFeature, modelCallCostEur, periodStartOf, nextQuarterStartLabel, quarterOf, renderTemplate, studioMonthlyPriceCents, summarizeUsage } from "@/domain/pricing";
+import { budgetState, chainMonthlyTotalCents, explainEmptyAudience, firstName, hasFeature, modelCallCostEur, periodStartOf, nextQuarterStartLabel, quarterOf, renderTemplate, businessMonthlyPriceCents, summarizeUsage } from "@/domain/pricing";
 
 const pro = { monthly_price_cents: 44900, chain_discount_percent: 20 };
 
 describe("Preise & Budget", () => {
   it("Ketten: jedes weitere Studio −20 %", () => {
-    expect(studioMonthlyPriceCents(pro, 1)).toBe(44900);
-    expect(studioMonthlyPriceCents(pro, 2)).toBe(35920);
+    expect(businessMonthlyPriceCents(pro, 1)).toBe(44900);
+    expect(businessMonthlyPriceCents(pro, 2)).toBe(35920);
     expect(chainMonthlyTotalCents(pro, 3)).toBe(44900 + 35920 * 2);
     expect(chainMonthlyTotalCents({ monthly_price_cents: 24900, chain_discount_percent: 20 }, 2)).toBe(24900 + 19920);
   });

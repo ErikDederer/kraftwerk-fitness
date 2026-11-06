@@ -3,7 +3,7 @@ import { DemoBanner } from "@/components/app-shell/demo-banner";
 import { MobileNav } from "@/components/app-shell/mobile-nav";
 import { SidebarNav } from "@/components/app-shell/sidebar-nav";
 import { DemoMenu } from "@/components/app-shell/demo-menu";
-import { StudioSwitcher } from "@/components/app-shell/studio-switcher";
+import { BusinessSwitcher } from "@/components/app-shell/business-switcher";
 import { UserMenu } from "@/components/app-shell/user-menu";
 import { ConfigError } from "@/components/config-error";
 import { ROLE_LABELS, requireStaffPage } from "@/server/auth/context";
@@ -18,8 +18,8 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   const staff = await requireStaffPage();
   const user = (
     <div className="space-y-3">
-      <StudioSwitcher studios={staff.studios} activeId={staff.studioId} />
-      <UserMenu name={staff.displayName} roleLabel={ROLE_LABELS[staff.role]} studioName={staff.studioName} />
+      <BusinessSwitcher businesses={staff.businesses} activeId={staff.businessId} />
+      <UserMenu name={staff.displayName} roleLabel={ROLE_LABELS[staff.role]} businessName={staff.businessName} />
     </div>
   );
 

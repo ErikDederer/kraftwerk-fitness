@@ -7,22 +7,22 @@ import { addDaysYmd, berlinToUtc, berlinYmd, isoWeekday, type Ymd } from "@/lib/
  * vorgesehenen Bereich +49 30 23125 xxx.
  */
 
-export const DEMO_STUDIO_ID = "6b1d6c2e-1f0a-4c55-9a51-0c9a3e7e1a01";
+export const DEMO_BUSINESS_ID = "6b1d6c2e-1f0a-4c55-9a51-0c9a3e7e1a01";
 /** Zweites Studio derselben (fiktiven) Kette – zeigt Mandantentrennung und Studio-Wechsel. */
-export const DEMO_STUDIO_2_ID = "6b1d6c2e-1f0a-4c55-9a51-0c9a3e7e1a02";
+export const DEMO_BUSINESS_2_ID = "6b1d6c2e-1f0a-4c55-9a51-0c9a3e7e1a02";
 
 export const DEMO_OWNER_EMAIL = "inhaber@studio-nord.test";
 
-export const DEMO_STUDIO = {
-  id: DEMO_STUDIO_ID,
+export const DEMO_BUSINESS = {
+  id: DEMO_BUSINESS_ID,
   name: "Demo-Studio Nord",
   slug: "demo-studio-nord",
   assistantName: DEFAULT_ASSISTANT_NAME,
   addressForm: "du" as const,
 };
 
-export const DEMO_STUDIO_2 = {
-  id: DEMO_STUDIO_2_ID,
+export const DEMO_BUSINESS_2 = {
+  id: DEMO_BUSINESS_2_ID,
   name: "Demo-Studio Süd",
   slug: "demo-studio-sued",
   assistantName: "Nova",
@@ -30,17 +30,17 @@ export const DEMO_STUDIO_2 = {
 };
 
 const HELLO_NORD = disclosure({
-  studioName: DEMO_STUDIO.name,
-  assistantName: DEMO_STUDIO.assistantName,
-  addressForm: DEMO_STUDIO.addressForm,
+  businessName: DEMO_BUSINESS.name,
+  assistantName: DEMO_BUSINESS.assistantName,
+  addressForm: DEMO_BUSINESS.addressForm,
 });
 
-export type DemoStaff = { email: string; displayName: string; role: "owner" | "admin" | "staff"; studios: string[] };
+export type DemoStaff = { email: string; displayName: string; role: "owner" | "admin" | "staff"; businesses: string[] };
 
 export const DEMO_STAFF: DemoStaff[] = [
-  { email: DEMO_OWNER_EMAIL, displayName: "Sam Berger", role: "owner", studios: [DEMO_STUDIO_ID, DEMO_STUDIO_2_ID] },
-  { email: "team@studio-nord.test", displayName: "Tobias Lang", role: "staff", studios: [DEMO_STUDIO_ID] },
-  { email: "team@studio-sued.test", displayName: "Ida Roth", role: "staff", studios: [DEMO_STUDIO_2_ID] },
+  { email: DEMO_OWNER_EMAIL, displayName: "Sam Berger", role: "owner", businesses: [DEMO_BUSINESS_ID, DEMO_BUSINESS_2_ID] },
+  { email: "team@studio-nord.test", displayName: "Tobias Lang", role: "staff", businesses: [DEMO_BUSINESS_ID] },
+  { email: "team@studio-sued.test", displayName: "Ida Roth", role: "staff", businesses: [DEMO_BUSINESS_2_ID] },
 ];
 
 export const TRAINERS = [
@@ -356,8 +356,8 @@ export function seedToday(now: Date): Ymd {
 }
 
 /** Kleiner Datensatz für das zweite Studio (Sie-Form, eigene Assistenz „Nova“). */
-export const STUDIO_2_TRAINERS = [{ name: "Lena Fuchs", color: "amber" }] as const;
-export const STUDIO_2_KNOWLEDGE: { key: string; title: string; content: string }[] = [
+export const BUSINESS_2_TRAINERS = [{ name: "Lena Fuchs", color: "amber" }] as const;
+export const BUSINESS_2_KNOWLEDGE: { key: string; title: string; content: string }[] = [
   { key: "opening_hours", title: "Öffnungszeiten", content: "Montag bis Samstag 7:00–22:00 Uhr, Sonntag 9:00–18:00 Uhr." },
   { key: "address", title: "Adresse & Anfahrt", content: "Demo-Studio Süd, Musterweg 5, 80331 München (fiktive Adresse)." },
   { key: "services", title: "Leistungen", content: "Probetraining (30 Minuten, kostenlos) und Trainingsberatung (30 Minuten)." },
@@ -366,11 +366,11 @@ export const STUDIO_2_KNOWLEDGE: { key: string; title: string; content: string }
   { key: "what_to_bring", title: "Was mitbringen?", content: "Sportkleidung, Hallenschuhe, Handtuch." },
   { key: "handoff_rules", title: "Übergabe an das Team", content: "Bei Vertrag, Zahlung, Beschwerden, Gesundheit oder Wunsch nach einem Menschen." },
 ];
-export const STUDIO_2_CONTACT = {
+export const BUSINESS_2_CONTACT = {
   name: "Mara Vogt",
   phone: "+493023125101",
   question: "Haben Sie am Sonntag geöffnet?",
-  answer: `${disclosure({ studioName: DEMO_STUDIO_2.name, assistantName: DEMO_STUDIO_2.assistantName, addressForm: "sie" })} Ja, sonntags haben wir von 9:00 bis 18:00 Uhr geöffnet.`,
+  answer: `${disclosure({ businessName: DEMO_BUSINESS_2.name, assistantName: DEMO_BUSINESS_2.assistantName, addressForm: "sie" })} Ja, sonntags haben wir von 9:00 bis 18:00 Uhr geöffnet.`,
 };
 
 /** Fiktive, länger inaktive Mitglieder (Import) für die Reaktivierungs-Demo. */

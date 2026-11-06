@@ -28,7 +28,7 @@ describe("OpenAI-Adapter", () => {
             {
               index: 0,
               finish_reason: "tool_calls",
-              message: { role: "assistant", content: null, tool_calls: [{ id: "c1", type: "function", function: { name: "get_studio_information", arguments: '{"topic":"pricing"}' } }] },
+              message: { role: "assistant", content: null, tool_calls: [{ id: "c1", type: "function", function: { name: "get_business_information", arguments: '{"topic":"pricing"}' } }] },
             },
           ],
           usage: { prompt_tokens: 100, completion_tokens: 10, total_tokens: 110 },
@@ -41,19 +41,19 @@ describe("OpenAI-Adapter", () => {
         { role: "system", content: "Regeln" },
         { role: "user", content: "Was kostet das?" },
       ],
-      tools: toolSpecsForModel(["get_studio_information"]),
+      tools: toolSpecsForModel(["get_business_information"]),
       context: ctx,
       signal: new AbortController().signal,
     });
     expect(r).toEqual({
       type: "tool_calls",
-      calls: [{ id: "c1", name: "get_studio_information", arguments: '{"topic":"pricing"}' }],
+      calls: [{ id: "c1", name: "get_business_information", arguments: '{"topic":"pricing"}' }],
       usage: { inputTokens: 100, outputTokens: 10 },
     });
     expect(capture.body?.model).toBe("gpt-4o-mini");
     expect(capture.body?.parallel_tool_calls).toBe(false);
     const sent = JSON.stringify(capture.body);
-    expect(sent).not.toMatch(/\+49|studio_id|contact_id/);
+    expect(sent).not.toMatch(/\+49|business_id|contact_id/);
     const params = (capture.body?.tools as { function: { parameters: { additionalProperties: boolean } } }[])[0].function.parameters;
     expect(params.additionalProperties).toBe(false);
   });

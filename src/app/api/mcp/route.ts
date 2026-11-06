@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
   const ctx = {
     db,
     config: cfg.config,
-    studioId: principal.studioId,
+    businessId: principal.businessId,
     scopes: principal.scopes,
     clientFactory: defaultClientFactory(cfg.config),
     now: new Date(),

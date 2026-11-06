@@ -11,23 +11,23 @@ import { CrmNotConfiguredError, maskPhone, type CrmContact, type CrmProvider } f
  */
 const FAKE_MEMBERS = ["Alex Sommer", "Bea Winter", "Can Herbst", "Dana Frühling", "Eli Morgen", "Fritzi Abend"];
 
-function seeded(studioId: string, salt: string): number {
-  return createHash("sha256").update(`${studioId}:${salt}`).digest().readUInt32BE(0);
+function seeded(businessId: string, salt: string): number {
+  return createHash("sha256").update(`${businessId}:${salt}`).digest().readUInt32BE(0);
 }
 
-function fakeContacts(studioId: string): CrmContact[] {
+function fakeContacts(businessId: string): CrmContact[] {
   return FAKE_MEMBERS.map((name, i) => ({
     id: `ml-${i + 1}`,
     name: `${name} (fiktiv)`,
     lifecycle: (i % 3 === 0 ? "lead" : "member") as CrmContact["lifecycle"],
     source: "magicline",
     phoneMasked: maskPhone(`+49302312520${i}`),
-  })).filter((_, i) => seeded(studioId, `c${i}`) % 7 !== 0);
+  })).filter((_, i) => seeded(businessId, `c${i}`) % 7 !== 0);
 }
 
 const stubScheduling: SchedulingProvider = {
   name: "magicline-stub",
-  async getService(_studioId, code) {
+  async getService(_businessId, code) {
     const names: Record<string, string> = { probetraining: "Probetraining", trainingsberatung: "Trainingsberatung" };
     return names[code] ? { id: "00000000-0000-4000-8000-0000000000a1", name: names[code], durationMinutes: 30 } : null;
   },
@@ -37,7 +37,7 @@ const stubScheduling: SchedulingProvider = {
   async getBookingLeadMinutes() {
     return 120;
   },
-  async getAvailability(_studioId, trainerIds) {
+  async getAvailability(_businessId, trainerIds) {
     return {
       rules: trainerIds.flatMap((trainerId) => [1, 2, 3, 4, 5, 6].map((weekday) => ({ trainerId, weekday, start: "09:00:00", end: "19:00:00" }))),
       busy: [],
@@ -65,19 +65,19 @@ export function createMagiclineCrm(cfg: MagiclineConfig): CrmProvider {
         return stubScheduling.book(r);
       },
     },
-    async findContacts(studioId, query, limit = 10) {
+    async findContacts(businessId, query, limit = 10) {
       guard();
       const q = query.trim().toLowerCase();
-      return fakeContacts(studioId)
+      return fakeContacts(businessId)
         .filter((c) => !q || c.name.toLowerCase().includes(q))
         .slice(0, limit);
     },
-    async getContact(studioId, contactId) {
+    async getContact(businessId, contactId) {
       guard();
-      const c = fakeContacts(studioId).find((x) => x.id === contactId);
+      const c = fakeContacts(businessId).find((x) => x.id === contactId);
       if (!c) return null;
-      const visits = seeded(studioId, contactId) % 25;
-      const daysAgo = seeded(studioId, `${contactId}:last`) % 120;
+      const visits = seeded(businessId, contactId) % 25;
+      const daysAgo = seeded(businessId, `${contactId}:last`) % 120;
       return {
         ...c,
         membershipStatus: "external",
@@ -86,9 +86,9 @@ export function createMagiclineCrm(cfg: MagiclineConfig): CrmProvider {
         upcomingAppointments: [],
       };
     },
-    async listVisits(studioId, contactId, limit = 10) {
+    async listVisits(businessId, contactId, limit = 10) {
       guard();
-      const n = Math.min(seeded(studioId, contactId) % 12, limit);
+      const n = Math.min(seeded(businessId, contactId) % 12, limit);
       const today = berlinYmd(new Date());
       return Array.from({ length: n }, (_, i) => ({
         at: berlinToUtc(addDaysYmd(today, -(i * 6 + 2)), "18:30").toISOString(),

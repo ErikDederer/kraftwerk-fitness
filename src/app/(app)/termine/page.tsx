@@ -50,10 +50,10 @@ export default async function TerminePage({ searchParams }: PageProps<"/termine"
   const trainerById = new Map(data.trainers.map((t) => [t.id, t]));
 
   const canEdit = ctx.role === "owner" || ctx.role === "admin";
-  const [{ data: studio }, { data: allTrainers }, { data: avail }] = await Promise.all([
-    ctx.db.from("studios").select("booking_lead_minutes").eq("id", ctx.studioId).single(),
-    ctx.db.from("trainers").select("id, name, active").eq("studio_id", ctx.studioId).order("name"),
-    ctx.db.from("trainer_availability").select("id, trainer_id, weekday, start_time, end_time").eq("studio_id", ctx.studioId).order("weekday").order("start_time"),
+  const [{ data: business }, { data: allTrainers }, { data: avail }] = await Promise.all([
+    ctx.db.from("businesses").select("booking_lead_minutes").eq("id", ctx.businessId).single(),
+    ctx.db.from("trainers").select("id, name, active").eq("business_id", ctx.businessId).order("name"),
+    ctx.db.from("trainer_availability").select("id, trainer_id, weekday, start_time, end_time").eq("business_id", ctx.businessId).order("weekday").order("start_time"),
   ]);
   const freeSlots = computeSlots({
     rules: data.rules,
@@ -62,7 +62,7 @@ export default async function TerminePage({ searchParams }: PageProps<"/termine"
     dateFrom: weekStart,
     dateTo: addDaysYmd(weekStart, 6),
     now,
-    leadMinutes: studio?.booking_lead_minutes ?? 120,
+    leadMinutes: business?.booking_lead_minutes ?? 120,
     trainerIds: [...shownIds],
   });
   const freeByDay = new Map<string, number>();

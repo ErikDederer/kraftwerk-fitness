@@ -18,12 +18,12 @@ export function createInternalCrm(db: Db): CrmProvider {
     simulated: false,
     scheduling: createSupabaseSchedulingProvider(db),
 
-    async findContacts(studioId, query, limit = 10) {
+    async findContacts(businessId, query, limit = 10) {
       const q = query.trim().replace(/[%_,()]/g, " ").slice(0, 60);
       let req = db
         .from("contacts")
         .select("id, display_name, lifecycle, source, phone")
-        .eq("studio_id", studioId)
+        .eq("business_id", businessId)
         .is("anonymized_at", null)
         .order("updated_at", { ascending: false })
         .limit(Math.min(Math.max(limit, 1), 25));
@@ -32,14 +32,14 @@ export function createInternalCrm(db: Db): CrmProvider {
       return (data ?? []).map(toContact);
     },
 
-    async getContact(studioId, contactId) {
+    async getContact(businessId, contactId) {
       const [{ data: c }, { data: flow }, { data: appts }] = await Promise.all([
-        db.from("contacts").select("id, display_name, lifecycle, source, phone").eq("studio_id", studioId).eq("id", contactId).maybeSingle(),
-        db.from("membership_flows").select("status").eq("studio_id", studioId).eq("contact_id", contactId).maybeSingle(),
+        db.from("contacts").select("id, display_name, lifecycle, source, phone").eq("business_id", businessId).eq("id", contactId).maybeSingle(),
+        db.from("membership_flows").select("status").eq("business_id", businessId).eq("contact_id", contactId).maybeSingle(),
         db
           .from("appointments")
           .select("id, starts_at, ends_at, status, services(name), trainers(name)")
-          .eq("studio_id", studioId)
+          .eq("business_id", businessId)
           .eq("contact_id", contactId)
           .gte("starts_at", new Date().toISOString())
           .order("starts_at")

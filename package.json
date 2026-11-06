@@ -16,6 +16,7 @@
     "db:status": "supabase status",
     "db:reset": "supabase db reset && pnpm db:seed",
     "db:seed": "tsx scripts/seed.ts",
+    "branches:sql": "tsx scripts/branch-packages/generate.ts",
     "db:types": "supabase gen types typescript --local > src/lib/database.types.ts",
     "check": "pnpm lint && pnpm typecheck && pnpm test"
   },

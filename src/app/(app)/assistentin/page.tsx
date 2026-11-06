@@ -16,9 +16,9 @@ export default async function AssistentinPage({ searchParams }: PageProps<"/assi
   const canEdit = ctx.role === "owner" || ctx.role === "admin";
   const sp = await searchParams;
   const testId = typeof sp.test === "string" && UUID_RE.test(sp.test) ? sp.test : null;
-  const [{ data: items }, { data: studio }, test] = await Promise.all([
-    ctx.db.from("knowledge_items").select("key, title, content, updated_at").eq("studio_id", ctx.studioId).order("sort"),
-    ctx.db.from("studios").select("assistant_enabled, followup_enabled, booking_lead_minutes").eq("id", ctx.studioId).single(),
+  const [{ data: items }, { data: business }, test] = await Promise.all([
+    ctx.db.from("knowledge_items").select("key, title, content, updated_at").eq("business_id", ctx.businessId).order("sort"),
+    ctx.db.from("businesses").select("assistant_enabled, followup_enabled, booking_lead_minutes").eq("id", ctx.businessId).single(),
     testId ? getConversationDetail(ctx, testId) : Promise.resolve(null),
   ]);
   const knowledge = sortByQuestionnaire(items ?? []);
@@ -58,15 +58,15 @@ export default async function AssistentinPage({ searchParams }: PageProps<"/assi
             );
           })}
 
-          {studio && (
+          {business && (
             <details className="rounded-xl border bg-card p-4">
               <summary className="cursor-pointer font-semibold">Verhalten</summary>
               <div className="mt-3">
                 <SettingsForm
                   initial={{
-                    assistant_enabled: studio.assistant_enabled,
-                    followup_enabled: studio.followup_enabled,
-                    booking_lead_minutes: studio.booking_lead_minutes,
+                    assistant_enabled: business.assistant_enabled,
+                    followup_enabled: business.followup_enabled,
+                    booking_lead_minutes: business.booking_lead_minutes,
                   }}
                   canEdit={canEdit}
                 />

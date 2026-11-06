@@ -3,15 +3,15 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createChatwootMockClient, type MockCall } from "@/server/chatwoot/client";
 import { processChatwootWebhook, type WebhookDeps } from "@/server/chatwoot/webhook";
 import { encryptSecret, newToken, parseEncryptionKey } from "@/server/crypto/secretbox";
-import { cleanupFixtures, createStudioFixture, serviceDb, userDb, type StudioFixture } from "../support/db";
+import { cleanupFixtures, createBusinessFixture, serviceDb, userDb, type BusinessFixture } from "../support/db";
 import { messagesOf, testConfig } from "../support/engine";
 
 const KEY_B64 = Buffer.alloc(32, 3).toString("base64");
 const config = { ...testConfig(), encryptionKey: KEY_B64 };
 const key = parseEncryptionKey(KEY_B64)!;
 
-let a: StudioFixture;
-let b: StudioFixture;
+let a: BusinessFixture;
+let b: BusinessFixture;
 let tokenA: string;
 let tokenB: string;
 const accountA = 100_000 + randomInt(1, 800_000);
@@ -59,19 +59,19 @@ function incoming(conversationId: number, content: string, opts: { accountId?: n
   };
 }
 
-async function convByChatwoot(studioId: string, chatwootId: number) {
+async function convByChatwoot(businessId: string, chatwootId: number) {
   const { data } = await serviceDb()
     .from("conversations")
     .select("id, status, channel, contact_id")
-    .eq("studio_id", studioId)
+    .eq("business_id", businessId)
     .eq("chatwoot_conversation_id", chatwootId)
     .single();
   return data!;
 }
 
 beforeAll(async () => {
-  a = await createStudioFixture("cw-a");
-  b = await createStudioFixture("cw-b");
+  a = await createBusinessFixture("cw-a");
+  b = await createBusinessFixture("cw-b");
   const db = serviceDb();
   const ta = newToken();
   const tb = newToken();
@@ -80,11 +80,11 @@ beforeAll(async () => {
   await db
     .from("chatwoot_links")
     .insert([
-      { studio_id: a.studioId, account_id: accountA, webhook_token_hash: ta.hash, handoff_team_id: 4, bot_token_ciphertext: encryptSecret("bot-a", key) },
-      { studio_id: b.studioId, account_id: accountB, webhook_token_hash: tb.hash, webhook_secret_ciphertext: encryptSecret(SECRET_B, key) },
+      { business_id: a.businessId, account_id: accountA, webhook_token_hash: ta.hash, handoff_team_id: 4, bot_token_ciphertext: encryptSecret("bot-a", key) },
+      { business_id: b.businessId, account_id: accountB, webhook_token_hash: tb.hash, webhook_secret_ciphertext: encryptSecret(SECRET_B, key) },
     ])
     .throwOnError();
-  await db.from("knowledge_items").insert({ studio_id: a.studioId, key: "opening_hours", title: "Öffnungszeiten", content: "Mo–So 7–22 Uhr (Test)" }).throwOnError();
+  await db.from("knowledge_items").insert({ business_id: a.businessId, key: "opening_hours", title: "Öffnungszeiten", content: "Mo–So 7–22 Uhr (Test)" }).throwOnError();
 });
 afterAll(cleanupFixtures);
 
@@ -100,10 +100,10 @@ describe("Chatwoot-Webhook → Engine → Zustellung", () => {
     const res = await hook(tokenA, incoming(cw, "Wann habt ihr geöffnet?"));
     expect(res).toEqual({ status: 200, body: { accepted: "customer_message" } });
 
-    const conv = await convByChatwoot(a.studioId, cw);
+    const conv = await convByChatwoot(a.businessId, cw);
     expect(conv.channel).toBe("whatsapp");
     // Die erste Nachricht über einen Kanal markiert ihn auf der Kanal-Karte als verbunden
-    const { data: linkRow } = await serviceDb().from("chatwoot_links").select("connected_channels").eq("studio_id", a.studioId).single();
+    const { data: linkRow } = await serviceDb().from("chatwoot_links").select("connected_channels").eq("business_id", a.businessId).single();
     expect(linkRow?.connected_channels).toContain("whatsapp");
     const msgs = await serviceDb()
       .from("messages")
@@ -124,7 +124,7 @@ describe("Chatwoot-Webhook → Engine → Zustellung", () => {
     const body = incoming(cw, "Wann habt ihr geöffnet?");
     await hook(tokenA, body);
     await hook(tokenA, body);
-    const conv = await convByChatwoot(a.studioId, cw);
+    const conv = await convByChatwoot(a.businessId, cw);
     const msgs = await messagesOf(conv.id);
     expect(msgs.filter((m) => m.role === "customer")).toHaveLength(1);
     expect(msgs.filter((m) => m.role === "assistant")).toHaveLength(1);
@@ -135,7 +135,7 @@ describe("Chatwoot-Webhook → Engine → Zustellung", () => {
     calls = [];
     const cw = 5_000 + randomInt(200_001, 300_000);
     await hook(tokenA, incoming(cw, "Ich möchte mit einem Mitarbeiter sprechen."));
-    const conv = await convByChatwoot(a.studioId, cw);
+    const conv = await convByChatwoot(a.businessId, cw);
     expect(conv.status).toBe("team_required");
     const mine = calls.filter((c) => c.conversationId === cw).map((c) => c.method);
     expect(mine).toEqual(["sendMessage", "sendMessage", "addLabels", "assignTeam", "toggleStatus"]);
@@ -148,7 +148,7 @@ describe("Chatwoot-Webhook → Engine → Zustellung", () => {
 
     // Chatwoot meldet „open“ zurück → bleibt „Team erforderlich“ (keine Übernahme durch Echo)
     await hook(tokenA, { event: "conversation_status_changed", id: cw, status: "open" });
-    expect((await convByChatwoot(a.studioId, cw)).status).toBe("team_required");
+    expect((await convByChatwoot(a.businessId, cw)).status).toBe("team_required");
   });
 
   it("Team antwortet in Chatwoot → Team übernimmt, Assistenz schweigt; pending → zurück an die KI; resolved → abgeschlossen", async () => {
@@ -157,9 +157,9 @@ describe("Chatwoot-Webhook → Engine → Zustellung", () => {
     await hook(tokenA, incoming(cw, "Hallo"));
     const staff = { ...incoming(cw, "Hi, hier ist Sam vom Team"), message_type: "outgoing", sender: { id: 9, name: "Sam", type: "user" } };
     expect((await hook(tokenA, staff)).body).toEqual({ accepted: "staff_message" });
-    expect((await convByChatwoot(a.studioId, cw)).status).toBe("team_active");
+    expect((await convByChatwoot(a.businessId, cw)).status).toBe("team_active");
     await hook(tokenA, staff); // doppelt
-    const conv = await convByChatwoot(a.studioId, cw);
+    const conv = await convByChatwoot(a.businessId, cw);
     const staffMsgs = (await messagesOf(conv.id)).filter((m) => m.role === "staff");
     expect(staffMsgs).toHaveLength(1);
 
@@ -168,16 +168,16 @@ describe("Chatwoot-Webhook → Engine → Zustellung", () => {
     expect(calls.length).toBe(before); // keine KI-Antwort
 
     await hook(tokenA, { event: "conversation_status_changed", id: cw, status: "pending" });
-    expect((await convByChatwoot(a.studioId, cw)).status).toBe("ai_active");
+    expect((await convByChatwoot(a.businessId, cw)).status).toBe("ai_active");
     await hook(tokenA, { event: "conversation_status_changed", id: cw, status: "resolved" });
-    expect((await convByChatwoot(a.studioId, cw)).status).toBe("closed");
+    expect((await convByChatwoot(a.businessId, cw)).status).toBe("closed");
   });
 
   it("Abmeldung im Chat wird gespeichert und einmal bestätigt", async () => {
     calls = [];
     const cw = 5_000 + randomInt(400_001, 500_000);
     await hook(tokenA, incoming(cw, "Bitte keine weiteren Nachrichten."));
-    const conv = await convByChatwoot(a.studioId, cw);
+    const conv = await convByChatwoot(a.businessId, cw);
     const { data: perms } = await serviceDb().from("communication_permissions").select("kind, status").eq("contact_id", conv.contact_id);
     expect(perms?.every((p) => p.status === "revoked")).toBe(true);
     expect(calls.filter((c) => c.method === "sendMessage" && c.conversationId === cw)).toHaveLength(1);
@@ -200,8 +200,8 @@ describe("Chatwoot-Webhook → Engine → Zustellung", () => {
     const signature = `sha256=${createHmac("sha256", SECRET_B).update(`${ts}.${raw}`).digest("hex")}`;
     expect((await hook(tokenB, body, { signature, timestamp: ts })).status).toBe(200);
     // Gespräch gehört zu Studio B, nicht zu A
-    const { data } = await serviceDb().from("conversations").select("studio_id").eq("chatwoot_conversation_id", cw);
-    expect(data?.map((r) => r.studio_id)).toEqual([b.studioId]);
+    const { data } = await serviceDb().from("conversations").select("business_id").eq("chatwoot_conversation_id", cw);
+    expect(data?.map((r) => r.business_id)).toEqual([b.businessId]);
   });
 
   it("fehlgeschlagene Zustellung wird markiert und später erneut versucht", async () => {
@@ -211,7 +211,7 @@ describe("Chatwoot-Webhook → Engine → Zustellung", () => {
     failing.schedule = (t) => void tasks.push(t());
     await processChatwootWebhook(failing, { token: tokenA, rawBody: JSON.stringify(incoming(cw, "Wann habt ihr geöffnet?")), signature: null, timestamp: null });
     await Promise.all(tasks);
-    const conv = await convByChatwoot(a.studioId, cw);
+    const conv = await convByChatwoot(a.businessId, cw);
     const { data: m } = await serviceDb().from("messages").select("delivery_status, delivery_attempts, delivery_error").eq("conversation_id", conv.id).eq("role", "assistant").single();
     expect(m).toMatchObject({ delivery_status: "failed", delivery_attempts: 1, delivery_error: "Netzwerk" });
   });
@@ -220,7 +220,7 @@ describe("Chatwoot-Webhook → Engine → Zustellung", () => {
 describe("RLS: chatwoot_links und outbound_actions", () => {
   it("Team-Rolle sieht keine Verknüpfung", async () => {
     const staff = await userDb(a.staffEmail);
-    const { data } = await staff.from("chatwoot_links").select("account_id").eq("studio_id", a.studioId);
+    const { data } = await staff.from("chatwoot_links").select("account_id").eq("business_id", a.businessId);
     expect(data ?? []).toHaveLength(0);
     const { data: acts } = await staff.from("outbound_actions").select("id");
     expect(acts ?? []).toHaveLength(0);
@@ -243,17 +243,17 @@ describe("RLS: chatwoot_links und outbound_actions", () => {
 
   it("Nutzer können Verknüpfungen weder anlegen noch ändern", async () => {
     const owner = await userDb(a.ownerEmail);
-    const ins = await owner.from("chatwoot_links").insert({ studio_id: a.studioId, account_id: 1, webhook_token_hash: "0".repeat(64) });
+    const ins = await owner.from("chatwoot_links").insert({ business_id: a.businessId, account_id: 1, webhook_token_hash: "0".repeat(64) });
     expect(ins.error).not.toBeNull();
-    const upd = await owner.from("chatwoot_links").update({ account_id: 2 }).eq("studio_id", a.studioId).select("studio_id");
+    const upd = await owner.from("chatwoot_links").update({ account_id: 2 }).eq("business_id", a.businessId).select("business_id");
     expect(upd.error !== null || (upd.data ?? []).length === 0).toBe(true);
   });
 
   it("Kanalfunktionen sind für angemeldete Nutzer gesperrt", async () => {
     const owner = await userDb(a.ownerEmail);
-    const { error } = await owner.rpc("outbox_claim_messages", { p_studio_id: a.studioId, p_limit: 5 });
+    const { error } = await owner.rpc("outbox_claim_messages", { p_business_id: a.businessId, p_limit: 5 });
     expect(error).not.toBeNull();
-    const { error: e2 } = await owner.rpc("channel_apply_chatwoot_status", { p_studio_id: a.studioId, p_conversation_id: a.conversationId, p_chatwoot_status: "resolved" });
+    const { error: e2 } = await owner.rpc("channel_apply_chatwoot_status", { p_business_id: a.businessId, p_conversation_id: a.conversationId, p_chatwoot_status: "resolved" });
     expect(e2).not.toBeNull();
   });
 });

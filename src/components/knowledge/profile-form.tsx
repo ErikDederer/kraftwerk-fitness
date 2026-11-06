@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { updateStudioProfile } from "@/server/actions/knowledge";
+import { updateBusinessProfile } from "@/server/actions/knowledge";
 
 type Profile = { name: string; assistant_name: string; address_form: "du" | "sie"; crm_provider: "internal" | "magicline" };
 
@@ -19,7 +19,7 @@ export function ProfileForm({ initial, canEdit }: { initial: Profile; canEdit: b
         e.preventDefault();
         const f = new FormData(e.currentTarget);
         start(async () => {
-          const r = await updateStudioProfile({
+          const r = await updateBusinessProfile({
             name: String(f.get("name") ?? ""),
             assistant_name: String(f.get("assistant_name") ?? ""),
             address_form: f.get("address_form") === "sie" ? "sie" : "du",
@@ -31,8 +31,8 @@ export function ProfileForm({ initial, canEdit }: { initial: Profile; canEdit: b
       }}
     >
       <div className="space-y-1">
-        <Label htmlFor="studio-name">Name des Studios</Label>
-        <Input id="studio-name" name="name" defaultValue={initial.name} maxLength={120} required disabled={!canEdit} />
+        <Label htmlFor="business-name">Name des Studios</Label>
+        <Input id="business-name" name="name" defaultValue={initial.name} maxLength={120} required disabled={!canEdit} />
       </div>
       <div className="space-y-1">
         <Label htmlFor="assistant-name">Name der Assistentin</Label>

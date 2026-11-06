@@ -8,7 +8,7 @@ import { InfoTip } from "@/components/info-tip";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
-import { updateStudioSettings } from "@/server/actions/knowledge";
+import { updateBusinessSettings } from "@/server/actions/knowledge";
 
 type Settings = { assistant_enabled: boolean; followup_enabled: boolean; booking_lead_minutes: number };
 
@@ -35,7 +35,7 @@ export function SettingsForm({ initial, canEdit }: { initial: Settings; canEdit:
   const save = (next: Settings) => {
     setS(next);
     start(async () => {
-      const r = await updateStudioSettings(next);
+      const r = await updateBusinessSettings(next);
       if (r.ok) toast.success("Einstellungen gespeichert.");
       else {
         toast.error(r.error);

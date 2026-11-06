@@ -1,25 +1,25 @@
 "use client";
 
 import { useRef } from "react";
-import { switchStudio } from "@/server/auth/actions";
+import { switchBusiness } from "@/server/auth/actions";
 
 /** Auswahl des aktiven Studios (nur sichtbar bei mehreren Mitgliedschaften). */
-export function StudioSwitcher({ studios, activeId }: { studios: { id: string; name: string }[]; activeId: string }) {
+export function BusinessSwitcher({ businesses, activeId }: { businesses: { id: string; name: string }[]; activeId: string }) {
   const form = useRef<HTMLFormElement>(null);
-  if (studios.length < 2) return null;
+  if (businesses.length < 2) return null;
   return (
-    <form ref={form} action={switchStudio} className="space-y-1">
-      <label htmlFor="studio-switcher" className="px-1 text-xs text-muted-foreground">
+    <form ref={form} action={switchBusiness} className="space-y-1">
+      <label htmlFor="business-switcher" className="px-1 text-xs text-muted-foreground">
         Studio
       </label>
       <select
-        id="studio-switcher"
-        name="studioId"
+        id="business-switcher"
+        name="businessId"
         defaultValue={activeId}
         onChange={() => form.current?.requestSubmit()}
         className="h-9 w-full rounded-md border bg-card px-2 text-sm"
       >
-        {studios.map((s) => (
+        {businesses.map((s) => (
           <option key={s.id} value={s.id}>
             {s.name}
           </option>

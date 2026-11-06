@@ -9,7 +9,7 @@ import { DEFAULT_WHATSAPP_PRICES, maskName, monthProjection, savings, whatsappSa
 import { berlinYmd, formatBerlin, formatSlotLong } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { requireStaffPage } from "@/server/auth/context";
-import { getStudioBilling } from "@/server/billing/budget";
+import { getBusinessBilling } from "@/server/billing/budget";
 import { getChannelState } from "@/server/chatwoot/channels";
 import { getAttention, getOverview, getSetupChecklist } from "@/server/queries/overview";
 import { createServiceClient } from "@/server/supabase/clients";
@@ -55,8 +55,8 @@ export default async function StartPage({ searchParams }: PageProps<"/start">) {
   const [o, attention, billing, channels] = await Promise.all([
     getOverview(ctx),
     getAttention(ctx),
-    canEdit ? getStudioBilling(createServiceClient(), ctx.studioId, new Date()) : Promise.resolve(null),
-    canEdit ? getChannelState(createServiceClient(), ctx.config, ctx.studioId) : Promise.resolve(null),
+    canEdit ? getBusinessBilling(createServiceClient(), ctx.businessId, new Date()) : Promise.resolve(null),
+    canEdit ? getChannelState(createServiceClient(), ctx.config, ctx.businessId) : Promise.resolve(null),
   ]);
   const checklist = canEdit && channels ? await getSetupChecklist(ctx, channels.connected.length) : [];
   const openItems = checklist.filter((c) => !c.done).length;

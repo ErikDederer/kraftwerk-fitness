@@ -31,8 +31,8 @@ export function deps(extra: Partial<EngineDeps> = {}): EngineDeps {
   return { db: serviceDb() as EngineDeps["db"], config: testConfig(), ...extra };
 }
 
-export function send(studioId: string, conversationId: string, text: string, extra: Partial<EngineDeps> = {}, externalId: string = randomUUID()) {
-  return handleCustomerMessage(deps(extra), { studioId, conversationId, text, provider: "simulator", externalId });
+export function send(businessId: string, conversationId: string, text: string, extra: Partial<EngineDeps> = {}, externalId: string = randomUUID()) {
+  return handleCustomerMessage(deps(extra), { businessId, conversationId, text, provider: "simulator", externalId });
 }
 
 export async function messagesOf(conversationId: string, db: TestDb = serviceDb()) {

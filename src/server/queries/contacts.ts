@@ -30,7 +30,7 @@ export async function listContacts(ctx: StaffContext, opts: { q?: string; filter
   let query = ctx.db
     .from("contacts")
     .select("id, display_name, lifecycle, source, created_at, anonymized_at, membership_flows(status, completed_at)")
-    .eq("studio_id", ctx.studioId)
+    .eq("business_id", ctx.businessId)
     .order("created_at", { ascending: false })
     .limit(300);
   if (opts.q) query = query.ilike("display_name", `%${opts.q.replace(/[%_\\]/g, "")}%`);
@@ -70,28 +70,28 @@ export async function listContacts(ctx: StaffContext, opts: { q?: string; filter
 }
 
 export async function getContactDetail(ctx: StaffContext, contactId: string, now = new Date()) {
-  const s = ctx.studioId;
+  const s = ctx.businessId;
   const { data: contact } = await ctx.db
     .from("contacts")
     .select("id, display_name, phone, source, lifecycle, notes, created_at, anonymized_at, last_visit_at")
-    .eq("studio_id", s)
+    .eq("business_id", s)
     .eq("id", contactId)
     .maybeSingle();
   if (!contact) return null;
   const [membership, permissions, followups, appointments, conversation] = await Promise.all([
-    ctx.db.from("membership_flows").select("id, token, status, plan_code, link_sent_at, opened_at, completed_at").eq("studio_id", s).eq("contact_id", contactId).maybeSingle(),
-    ctx.db.from("communication_permissions").select("kind, status, source, updated_at, consent_method, consent_note, consent_at").eq("studio_id", s).eq("contact_id", contactId),
-    ctx.db.from("scheduled_followups").select("status, status_reason, due_at").eq("studio_id", s).eq("contact_id", contactId).order("due_at", { ascending: false }).limit(1),
+    ctx.db.from("membership_flows").select("id, token, status, plan_code, link_sent_at, opened_at, completed_at").eq("business_id", s).eq("contact_id", contactId).maybeSingle(),
+    ctx.db.from("communication_permissions").select("kind, status, source, updated_at, consent_method, consent_note, consent_at").eq("business_id", s).eq("contact_id", contactId),
+    ctx.db.from("scheduled_followups").select("status, status_reason, due_at").eq("business_id", s).eq("contact_id", contactId).order("due_at", { ascending: false }).limit(1),
     ctx.db
       .from("appointments")
       .select("id, starts_at, is_test, trainers(name), services(name)")
-      .eq("studio_id", s)
+      .eq("business_id", s)
       .eq("contact_id", contactId)
       .eq("status", "confirmed")
       .gte("ends_at", now.toISOString())
       .order("starts_at")
       .limit(3),
-    ctx.db.from("conversations").select("id, status").eq("studio_id", s).eq("contact_id", contactId).order("last_message_at", { ascending: false }).limit(1).maybeSingle(),
+    ctx.db.from("conversations").select("id, status").eq("business_id", s).eq("contact_id", contactId).order("last_message_at", { ascending: false }).limit(1).maybeSingle(),
   ]);
   return {
     contact,

@@ -21,7 +21,7 @@ export const KNOWLEDGE_TOPICS = [
 ] as const;
 
 export const toolSchemas = {
-  get_studio_information: z
+  get_business_information: z
     .object({ topic: z.enum(KNOWLEDGE_TOPICS).describe("Thema der Studio-Information") })
     .strict(),
   get_available_slots: z
@@ -45,7 +45,7 @@ export type ToolName = keyof typeof toolSchemas;
 export type ToolArgs<N extends ToolName> = z.infer<(typeof toolSchemas)[N]>;
 
 export const toolDescriptions: Record<ToolName, string> = {
-  get_studio_information:
+  get_business_information:
     "Liefert die aktuell hinterlegte Studio-Information zu einem Thema. Nur diese Inhalte dürfen für Antworten zu Preisen, Zeiten, Adresse, Leistungen und Regeln verwendet werden.",
   get_available_slots:
     "Sucht freie Termine. Liefert höchstens drei Vorschläge mit slot_id (S1–S3). Vorher Tag und Tageszeit erfragen.",

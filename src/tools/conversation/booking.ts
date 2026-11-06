@@ -18,11 +18,11 @@ export const bookingHandlers: HandlerMap = {
     if (from > addDaysYmd(today, 90)) return { result: { error: "Datum zu weit in der Zukunft" } };
     if (to > addDaysYmd(from, MAX_RANGE_DAYS)) to = addDaysYmd(from, MAX_RANGE_DAYS);
 
-    const scheduling = (await getCrmProvider(ctx.db, ctx.config, ctx.studioId)).scheduling;
+    const scheduling = (await getCrmProvider(ctx.db, ctx.config, ctx.businessId)).scheduling;
     const [service, trainers, leadMinutes] = await Promise.all([
-      scheduling.getService(ctx.studioId, args.service),
-      scheduling.getTrainers(ctx.studioId),
-      scheduling.getBookingLeadMinutes(ctx.studioId),
+      scheduling.getService(ctx.businessId, args.service),
+      scheduling.getTrainers(ctx.businessId),
+      scheduling.getBookingLeadMinutes(ctx.businessId),
     ]);
     if (!service || !trainers.length) return { result: { error: "Leistung derzeit nicht buchbar" } };
 
@@ -35,7 +35,7 @@ export const bookingHandlers: HandlerMap = {
     }
 
     const { rules, busy } = await scheduling.getAvailability(
-      ctx.studioId,
+      ctx.businessId,
       trainerIds,
       berlinToUtc(from, "00:00"),
       berlinToUtc(addDaysYmd(to, 1), "00:00"),
@@ -101,8 +101,8 @@ export const bookingHandlers: HandlerMap = {
     const offer = validOffer(ctx.state.offers, ctx.state.offersCreatedAt, ctx.now, slot_id);
     if (!offer) return { result: { status: "invalid", error: "Vorschlag abgelaufen – bitte neue Termine suchen" } };
 
-    const { status } = await (await getCrmProvider(ctx.db, ctx.config, ctx.studioId)).scheduling.book({
-      studioId: ctx.studioId,
+    const { status } = await (await getCrmProvider(ctx.db, ctx.config, ctx.businessId)).scheduling.book({
+      businessId: ctx.businessId,
       contactId: ctx.contactId,
       conversationId: ctx.conversationId,
       trainerId: offer.trainerId,

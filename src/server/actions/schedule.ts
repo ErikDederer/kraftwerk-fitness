@@ -7,7 +7,7 @@ import { rateLimit } from "@/server/rate-limit";
 import { createServiceClient } from "@/server/supabase/clients";
 import type { ActionResult } from "./inbox";
 
-/** Trainer·innen und Wochenzeiten – nur Inhaber·in/Admin (Service-Client nach Rollenprüfung, studio-gebunden). */
+/** Trainer·innen und Wochenzeiten – nur Inhaber·in/Admin (Service-Client nach Rollenprüfung, business-gebunden). */
 async function admin(fn: (ctx: StaffContext) => Promise<ActionResult>): Promise<ActionResult> {
   try {
     const ctx = await requireStaff(["owner", "admin"]);
@@ -31,8 +31,8 @@ export async function addTrainer(name: string): Promise<ActionResult> {
     const n = z.string().trim().min(1).max(80).safeParse(name);
     if (!n.success) return { ok: false, error: "Bitte einen Namen angeben." };
     const db = createServiceClient();
-    const { count } = await db.from("trainers").select("id", { count: "exact", head: true }).eq("studio_id", ctx.studioId);
-    const { error } = await db.from("trainers").insert({ studio_id: ctx.studioId, name: n.data, color: COLORS[(count ?? 0) % COLORS.length] });
+    const { count } = await db.from("trainers").select("id", { count: "exact", head: true }).eq("business_id", ctx.businessId);
+    const { error } = await db.from("trainers").insert({ business_id: ctx.businessId, name: n.data, color: COLORS[(count ?? 0) % COLORS.length] });
     return error ? { ok: false, error: "Speichern nicht möglich." } : { ok: true };
   });
 }
@@ -40,7 +40,7 @@ export async function addTrainer(name: string): Promise<ActionResult> {
 export async function setTrainerActive(trainerId: string, active: boolean): Promise<ActionResult> {
   return admin(async (ctx) => {
     if (!z.uuid().safeParse(trainerId).success) return { ok: false, error: "Ungültig." };
-    const { data } = await createServiceClient().from("trainers").update({ active }).eq("studio_id", ctx.studioId).eq("id", trainerId).select("id");
+    const { data } = await createServiceClient().from("trainers").update({ active }).eq("business_id", ctx.businessId).eq("id", trainerId).select("id");
     return data?.length ? { ok: true } : { ok: false, error: "Nicht gefunden." };
   });
 }
@@ -55,10 +55,10 @@ export async function addAvailability(input: z.input<typeof slotSchema>): Promis
     const p = slotSchema.safeParse(input);
     if (!p.success) return { ok: false, error: p.error.issues[0]?.message ?? "Ungültige Zeit." };
     const db = createServiceClient();
-    const { data: t } = await db.from("trainers").select("id").eq("studio_id", ctx.studioId).eq("id", p.data.trainerId).maybeSingle();
+    const { data: t } = await db.from("trainers").select("id").eq("business_id", ctx.businessId).eq("id", p.data.trainerId).maybeSingle();
     if (!t) return { ok: false, error: "Trainer·in nicht gefunden." };
     const { error } = await db.from("trainer_availability").insert({
-      studio_id: ctx.studioId,
+      business_id: ctx.businessId,
       trainer_id: t.id,
       weekday: p.data.weekday,
       start_time: p.data.start,
@@ -71,7 +71,7 @@ export async function addAvailability(input: z.input<typeof slotSchema>): Promis
 export async function removeAvailability(id: string): Promise<ActionResult> {
   return admin(async (ctx) => {
     if (!z.uuid().safeParse(id).success) return { ok: false, error: "Ungültig." };
-    const { data } = await createServiceClient().from("trainer_availability").delete().eq("studio_id", ctx.studioId).eq("id", id).select("id");
+    const { data } = await createServiceClient().from("trainer_availability").delete().eq("business_id", ctx.businessId).eq("id", id).select("id");
     return data?.length ? { ok: true } : { ok: false, error: "Nicht gefunden." };
   });
 }

@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { ACTIVE_STUDIO_COOKIE, AuthorizationError, getSessionUser, requireStaff } from "@/server/auth/context";
+import { ACTIVE_BUSINESS_COOKIE, AuthorizationError, getSessionUser, requireStaff } from "@/server/auth/context";
 import { getConfig, type AppConfig } from "@/server/config";
 import { rateLimit } from "@/server/rate-limit";
 import { createServiceClient, createUserClient } from "@/server/supabase/clients";
@@ -45,7 +45,7 @@ export async function inviteMember(input: z.input<typeof inviteSchema>): Promise
     if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Bitte Eingaben prüfen." };
     if (!rateLimit(`invite:${ctx.userId}`, 20, 60 * 60_000).ok) return { ok: false, error: "Zu viele Einladungen. Bitte später erneut versuchen." };
     const email = parsed.data.email.toLowerCase();
-    const { data, error } = await ctx.db.rpc("staff_invite_member", { p_studio_id: ctx.studioId, p_email: email, p_role: parsed.data.role });
+    const { data, error } = await ctx.db.rpc("staff_invite_member", { p_business_id: ctx.businessId, p_email: email, p_role: parsed.data.role });
     if (error || !data?.[0]) {
       return { ok: false, error: error?.code === "23505" ? "Diese Person ist schon in deinem Team." : "Einladung nicht möglich." };
     }
@@ -75,7 +75,7 @@ export async function removeMember(userId: string): Promise<ActionResult> {
   try {
     const ctx = await requireStaff(["owner", "admin"]);
     if (!z.uuid().safeParse(userId).success) return { ok: false, error: "Ungültig." };
-    const { error } = await ctx.db.rpc("staff_remove_member", { p_studio_id: ctx.studioId, p_user_id: userId });
+    const { error } = await ctx.db.rpc("staff_remove_member", { p_business_id: ctx.businessId, p_user_id: userId });
     if (error) return { ok: false, error: error.code === "42501" ? (error.message || "Nicht erlaubt.") : "Entfernen nicht möglich." };
     revalidatePath("/einstellungen");
     revalidatePath("/gespraeche");
@@ -95,11 +95,11 @@ const acceptSchema = z.object({
 
 async function joinAndGo(token: string, displayName: string): Promise<AcceptState> {
   const db = await createUserClient();
-  const { data: studioId, error } = await db.rpc("accept_staff_invitation", { p_token: token, p_display_name: displayName });
-  if (error || !studioId) {
+  const { data: businessId, error } = await db.rpc("accept_staff_invitation", { p_token: token, p_display_name: displayName });
+  if (error || !businessId) {
     return { error: error?.code === "42501" ? "Diese Einladung gilt für eine andere E-Mail-Adresse. Bitte melde dich mit der eingeladenen Adresse an." : "Die Einladung ist nicht mehr gültig." };
   }
-  (await cookies()).set(ACTIVE_STUDIO_COOKIE, studioId, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/" });
+  (await cookies()).set(ACTIVE_BUSINESS_COOKIE, businessId, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/" });
   redirect("/start");
 }
 

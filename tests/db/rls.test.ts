@@ -3,11 +3,11 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   anonDb,
   cleanupFixtures,
-  createStudioFixture,
+  createBusinessFixture,
   serviceDb,
   sql,
   userDb,
-  type StudioFixture,
+  type BusinessFixture,
   type TestDb,
 } from "../support/db";
 
@@ -17,19 +17,19 @@ import {
  */
 
 const TABLES = [
-  "studios", "staff_memberships", "contacts", "conversations", "messages", "trainers", "services",
+  "businesses", "staff_memberships", "contacts", "conversations", "messages", "trainers", "services",
   "trainer_availability", "appointments", "membership_flows", "communication_permissions",
   "scheduled_followups", "knowledge_items", "audit_events", "inbound_events", "usage_events",
 ] as const;
 
-let a: StudioFixture;
-let b: StudioFixture;
+let a: BusinessFixture;
+let b: BusinessFixture;
 let staffA: TestDb;
 let ownerA: TestDb;
 
 beforeAll(async () => {
-  a = await createStudioFixture("a");
-  b = await createStudioFixture("b");
+  a = await createBusinessFixture("a");
+  b = await createBusinessFixture("b");
   staffA = await userDb(a.staffEmail);
   ownerA = await userDb(a.ownerEmail);
 });
@@ -80,13 +80,13 @@ describe("Anonymer Zugriff", () => {
     const { data, error } = await db.auth.signUp({ email, password: "irgendwas-langes-123" });
     expect(error).toBeNull();
     try {
-      for (const t of ["studios", "staff_memberships", "contacts", "conversations", "messages", "studio_subscriptions"] as const) {
+      for (const t of ["businesses", "staff_memberships", "contacts", "conversations", "messages", "business_subscriptions"] as const) {
         const { data: rows } = await db.from(t).select("*").limit(5);
         expect(rows ?? [], t).toHaveLength(0);
       }
       // Kein Studio direkt anlegbar und keine Selbst-Zuordnung als Inhaber·in
-      expect((await db.from("studios").insert({ name: "Hack" })).error).not.toBeNull();
-      expect((await db.from("staff_memberships").insert({ studio_id: a.studioId, user_id: data.user!.id, role: "owner", display_name: "x" })).error).not.toBeNull();
+      expect((await db.from("businesses").insert({ name: "Hack" })).error).not.toBeNull();
+      expect((await db.from("staff_memberships").insert({ business_id: a.businessId, user_id: data.user!.id, role: "owner", display_name: "x" })).error).not.toBeNull();
     } finally {
       if (data.user) await serviceDb().auth.admin.deleteUser(data.user.id);
     }
@@ -95,18 +95,18 @@ describe("Anonymer Zugriff", () => {
   it("kann keine Kontakte anlegen", async () => {
     const { error } = await anonDb()
       .from("contacts")
-      .insert({ studio_id: a.studioId, display_name: "X", source: "website" });
+      .insert({ business_id: a.businessId, display_name: "X", source: "website" });
     expect(error).not.toBeNull();
   });
 });
 
 describe("Studio-Isolation", () => {
   it("Team-Konto sieht eigene Kontakte, aber keine fremden", async () => {
-    const { data } = await staffA.from("contacts").select("id, studio_id");
+    const { data } = await staffA.from("contacts").select("id, business_id");
     const ids = (data ?? []).map((r) => r.id);
     expect(ids).toContain(a.contactId);
     expect(ids).not.toContain(b.contactId);
-    expect((data ?? []).every((r) => r.studio_id === a.studioId)).toBe(true);
+    expect((data ?? []).every((r) => r.business_id === a.businessId)).toBe(true);
   });
 
   it("direkter Zugriff auf fremde IDs liefert nichts (kein IDOR)", async () => {
@@ -114,15 +114,15 @@ describe("Studio-Isolation", () => {
     expect(contact.data).toBeNull();
     const msgs = await staffA.from("messages").select("*").eq("conversation_id", b.conversationId);
     expect(msgs.data ?? []).toHaveLength(0);
-    const studio = await staffA.from("studios").select("*").eq("id", b.studioId).maybeSingle();
-    expect(studio.data).toBeNull();
+    const business = await staffA.from("businesses").select("*").eq("id", b.businessId).maybeSingle();
+    expect(business.data).toBeNull();
   });
 
   it.each(TABLES)("liefert in %s nur Zeilen des eigenen Studios", async (table) => {
     const { data } = await ownerA.from(table).select("*").limit(1000);
     for (const row of (data ?? []) as Record<string, unknown>[]) {
-      const studioId = table === "studios" ? row.id : row.studio_id;
-      expect(studioId).toBe(a.studioId);
+      const businessId = table === "businesses" ? row.id : row.business_id;
+      expect(businessId).toBe(a.businessId);
     }
   });
 
@@ -142,9 +142,9 @@ describe("Rollen und Rechteausweitung", () => {
   it("Nutzer kann sich nicht selbst einem Studio hinzufügen", async () => {
     const { error } = await staffA
       .from("staff_memberships")
-      .insert({ studio_id: b.studioId, user_id: a.staffId, role: "owner", display_name: "Eindringling" });
+      .insert({ business_id: b.businessId, user_id: a.staffId, role: "owner", display_name: "Eindringling" });
     expect(error).not.toBeNull();
-    const check = await serviceDb().from("staff_memberships").select("id").eq("studio_id", b.studioId).eq("user_id", a.staffId);
+    const check = await serviceDb().from("staff_memberships").select("id").eq("business_id", b.businessId).eq("user_id", a.staffId);
     expect(check.data ?? []).toHaveLength(0);
   });
 
@@ -160,39 +160,39 @@ describe("Rollen und Rechteausweitung", () => {
     expect(error).not.toBeNull();
   });
 
-  it("studio_id eines Kontakts kann nicht geändert werden", async () => {
-    const { error } = await ownerA.from("contacts").update({ studio_id: b.studioId }).eq("id", a.contactId);
+  it("business_id eines Kontakts kann nicht geändert werden", async () => {
+    const { error } = await ownerA.from("contacts").update({ business_id: b.businessId }).eq("id", a.contactId);
     expect(error).not.toBeNull();
-    const check = await serviceDb().from("contacts").select("studio_id").eq("id", a.contactId).single();
-    expect(check.data?.studio_id).toBe(a.studioId);
+    const check = await serviceDb().from("contacts").select("business_id").eq("id", a.contactId).single();
+    expect(check.data?.business_id).toBe(a.businessId);
   });
 
   it("selbst gesetzte user_metadata verleiht keine Rechte", async () => {
-    const { error } = await staffA.auth.updateUser({ data: { role: "owner", studio_id: b.studioId } });
+    const { error } = await staffA.auth.updateUser({ data: { role: "owner", business_id: b.businessId } });
     expect(error).toBeNull();
     const fresh = await userDb(a.staffEmail);
     const { data } = await fresh.from("contacts").select("id").eq("id", b.contactId);
     expect(data ?? []).toHaveLength(0);
-    const knowledge = await fresh.from("knowledge_items").update({ content: "x" }).eq("studio_id", a.studioId).select("id");
+    const knowledge = await fresh.from("knowledge_items").update({ content: "x" }).eq("business_id", a.businessId).select("id");
     expect(knowledge.data ?? []).toHaveLength(0);
   });
 
   it("Team-Rolle darf Wissen und Einstellungen nicht ändern", async () => {
-    const k = await staffA.from("knowledge_items").update({ content: "geändert" }).eq("studio_id", a.studioId).select("id");
+    const k = await staffA.from("knowledge_items").update({ content: "geändert" }).eq("business_id", a.businessId).select("id");
     expect(k.data ?? []).toHaveLength(0);
-    const s = await staffA.from("studios").update({ assistant_enabled: false }).eq("id", a.studioId).select("id");
+    const s = await staffA.from("businesses").update({ assistant_enabled: false }).eq("id", a.businessId).select("id");
     expect(s.data ?? []).toHaveLength(0);
   });
 
   it("Inhaber·in darf Wissen des eigenen Studios ändern, nicht des fremden", async () => {
-    const own = await ownerA.from("knowledge_items").update({ content: "Neu 12 €" }).eq("studio_id", a.studioId).select("id");
+    const own = await ownerA.from("knowledge_items").update({ content: "Neu 12 €" }).eq("business_id", a.businessId).select("id");
     expect(own.data ?? []).toHaveLength(1);
-    const foreign = await ownerA.from("knowledge_items").update({ content: "Neu" }).eq("studio_id", b.studioId).select("id");
+    const foreign = await ownerA.from("knowledge_items").update({ content: "Neu" }).eq("business_id", b.businessId).select("id");
     expect(foreign.data ?? []).toHaveLength(0);
   });
 
   it("Massenversand lässt sich nicht aktivieren", async () => {
-    const { error } = await serviceDb().from("studios").update({ marketing_broadcasts_enabled: true }).eq("id", a.studioId);
+    const { error } = await serviceDb().from("businesses").update({ marketing_broadcasts_enabled: true }).eq("id", a.businessId);
     expect(error).not.toBeNull();
   });
 
@@ -206,7 +206,7 @@ describe("Rollen und Rechteausweitung", () => {
   it("Nachrichten können nicht direkt eingefügt werden (nur über geprüfte Funktionen)", async () => {
     const { error } = await ownerA
       .from("messages")
-      .insert({ studio_id: a.studioId, conversation_id: a.conversationId, role: "assistant", body: "gefälscht" });
+      .insert({ business_id: a.businessId, conversation_id: a.conversationId, role: "assistant", body: "gefälscht" });
     expect(error).not.toBeNull();
   });
 });

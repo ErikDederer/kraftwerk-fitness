@@ -7,18 +7,18 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { createStudio, openBillingPortal, startCheckout, type StudioState } from "@/server/actions/onboarding";
+import { createBusiness, openBillingPortal, startCheckout, type BusinessState } from "@/server/actions/onboarding";
 
 type Plan = { code: string; name: string; description: string; price: string; budget: string };
 
-export function StudioStep({ plans }: { plans: Plan[] }) {
-  const [state, action, pending] = useActionState<StudioState, FormData>(createStudio, {});
+export function BusinessStep({ plans }: { plans: Plan[] }) {
+  const [state, action, pending] = useActionState<BusinessState, FormData>(createBusiness, {});
   return (
     <form action={action} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor="studioName">Name des Studios</Label>
-          <Input id="studioName" name="studioName" required maxLength={120} />
+          <Label htmlFor="businessName">Name des Studios</Label>
+          <Input id="businessName" name="businessName" required maxLength={120} />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="displayName">Dein Name</Label>

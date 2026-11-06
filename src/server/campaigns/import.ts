@@ -31,12 +31,12 @@ export async function readContactFile(name: string, bytes: Buffer): Promise<{ ro
  * Speichert importierte Kontakte (Abgleich über Telefonnummer). Einwilligung „ja“ → Marketing-Erlaubnis
  * mit Nachweis (Quelle import). Eine bestehende Abmeldung wird NIE durch einen Import überschrieben.
  */
-export async function persistImport(db: Db, studioId: string, rows: ImportRow[], fileLabel: string, actorUserId: string): Promise<ImportSummary> {
+export async function persistImport(db: Db, businessId: string, rows: ImportRow[], fileLabel: string, actorUserId: string): Promise<ImportSummary> {
   const summary: ImportSummary = { created: 0, updated: 0, consentGranted: 0, consentKeptRevoked: 0, issues: [] };
   for (let i = 0; i < rows.length; i += 200) {
     const chunk = rows.slice(i, i + 200);
     const phones = chunk.map((r) => r.phone);
-    const { data: existing } = await db.from("contacts").select("id, phone").eq("studio_id", studioId).in("phone", phones);
+    const { data: existing } = await db.from("contacts").select("id, phone").eq("business_id", businessId).in("phone", phones);
     const byPhone = new Map((existing ?? []).map((c) => [c.phone!, c.id]));
 
     const toCreate = chunk.filter((r) => !byPhone.has(r.phone));
@@ -45,7 +45,7 @@ export async function persistImport(db: Db, studioId: string, rows: ImportRow[],
         .from("contacts")
         .insert(
           toCreate.map((r) => ({
-            studio_id: studioId,
+            business_id: businessId,
             display_name: r.name,
             phone: r.phone,
             source: "import",
@@ -59,7 +59,7 @@ export async function persistImport(db: Db, studioId: string, rows: ImportRow[],
     }
     for (const r of chunk.filter((x) => !toCreate.includes(x))) {
       if (r.lastVisitAt) {
-        await db.from("contacts").update({ last_visit_at: r.lastVisitAt.toISOString() }).eq("studio_id", studioId).eq("id", byPhone.get(r.phone)!);
+        await db.from("contacts").update({ last_visit_at: r.lastVisitAt.toISOString() }).eq("business_id", businessId).eq("id", byPhone.get(r.phone)!);
       }
       summary.updated++;
     }
@@ -70,7 +70,7 @@ export async function persistImport(db: Db, studioId: string, rows: ImportRow[],
       const { data: perms } = await db
         .from("communication_permissions")
         .select("contact_id, status")
-        .eq("studio_id", studioId)
+        .eq("business_id", businessId)
         .eq("kind", "marketing")
         .in("contact_id", ids);
       const revoked = new Set((perms ?? []).filter((p) => p.status === "revoked").map((p) => p.contact_id));
@@ -79,7 +79,7 @@ export async function persistImport(db: Db, studioId: string, rows: ImportRow[],
       if (grant.length) {
         await db.from("communication_permissions").upsert(
           grant.map((r) => ({
-            studio_id: studioId,
+            business_id: businessId,
             contact_id: byPhone.get(r.phone)!,
             kind: "marketing",
             status: "granted",
@@ -88,14 +88,14 @@ export async function persistImport(db: Db, studioId: string, rows: ImportRow[],
             consent_note: `Import „${fileLabel.slice(0, 80)}“, Zeile ${r.line}`,
             updated_by: actorUserId,
           })),
-          { onConflict: "studio_id,contact_id,kind" },
+          { onConflict: "business_id,contact_id,kind" },
         );
         summary.consentGranted += grant.length;
       }
     }
   }
   await db.from("audit_events").insert({
-    studio_id: studioId,
+    business_id: businessId,
     actor_type: "staff",
     actor_user_id: actorUserId,
     action: "contacts.imported",
@@ -105,12 +105,12 @@ export async function persistImport(db: Db, studioId: string, rows: ImportRow[],
 }
 
 /** Empfänger einer Reaktivierung: Einwilligung erteilt, nicht abgemeldet, letzter Besuch älter als X Tage. */
-export async function queueReactivationRecipients(db: Db, studioId: string, campaignId: string, inactiveDays: number, now: Date): Promise<number> {
+export async function queueReactivationRecipients(db: Db, businessId: string, campaignId: string, inactiveDays: number, now: Date): Promise<number> {
   const cutoff = new Date(now.getTime() - inactiveDays * 86_400_000).toISOString();
   const { data: perms } = await db
     .from("communication_permissions")
     .select("contact_id")
-    .eq("studio_id", studioId)
+    .eq("business_id", businessId)
     .eq("kind", "marketing")
     .eq("status", "granted")
     .limit(10_000);
@@ -121,7 +121,7 @@ export async function queueReactivationRecipients(db: Db, studioId: string, camp
     const { data: contacts } = await db
       .from("contacts")
       .select("id")
-      .eq("studio_id", studioId)
+      .eq("business_id", businessId)
       .in("id", ids.slice(i, i + 500))
       .is("anonymized_at", null)
       .not("phone", "is", null)
@@ -130,7 +130,7 @@ export async function queueReactivationRecipients(db: Db, studioId: string, camp
       const { data } = await db
         .from("campaign_recipients")
         .upsert(
-          contacts.map((c) => ({ studio_id: studioId, campaign_id: campaignId, contact_id: c.id })),
+          contacts.map((c) => ({ business_id: businessId, campaign_id: campaignId, contact_id: c.id })),
           { onConflict: "campaign_id,contact_id", ignoreDuplicates: true },
         )
         .select("id");
@@ -149,14 +149,14 @@ export type AudienceKind = "reactivation" | "import";
  */
 export async function countAudience(
   db: Db,
-  studioId: string,
+  businessId: string,
   opts: { kind: AudienceKind; inactiveDays?: number; quarter: string },
   now: Date,
 ): Promise<{ eligible: number; blockedThisQuarter: number; withoutConsent: number }> {
   let perms = db
     .from("communication_permissions")
     .select("contact_id")
-    .eq("studio_id", studioId)
+    .eq("business_id", businessId)
     .eq("kind", "marketing")
     .eq("status", "granted")
     .limit(10_000);
@@ -164,14 +164,14 @@ export async function countAudience(
   const { data: granted } = await perms;
   const consenting = new Set((granted ?? []).map((p) => p.contact_id));
 
-  let contacts = db.from("contacts").select("id").eq("studio_id", studioId).is("anonymized_at", null).not("phone", "is", null).limit(10_000);
+  let contacts = db.from("contacts").select("id").eq("business_id", businessId).is("anonymized_at", null).not("phone", "is", null).limit(10_000);
   if (opts.kind === "reactivation") {
     const cutoff = new Date(now.getTime() - (opts.inactiveDays ?? 60) * 86_400_000).toISOString();
     contacts = contacts.lt("last_visit_at", cutoff);
   }
   const [{ data: candidates }, { data: sends }] = await Promise.all([
     contacts,
-    db.from("marketing_sends").select("contact_id").eq("studio_id", studioId).eq("quarter", opts.quarter).limit(10_000),
+    db.from("marketing_sends").select("contact_id").eq("business_id", businessId).eq("quarter", opts.quarter).limit(10_000),
   ]);
   const contacted = new Set((sends ?? []).map((s) => s.contact_id));
   let eligible = 0;

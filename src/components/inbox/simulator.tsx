@@ -50,10 +50,10 @@ export function Simulator({
   channel,
   messages,
   allowedOrigin,
-  studioName,
+  businessName,
   assistantName,
 }: {
-  studioName: string;
+  businessName: string;
   assistantName: string;
   conversationId: string;
   contactName: string;
@@ -108,7 +108,7 @@ export function Simulator({
                   <div className={cn("max-w-[85%] rounded-lg px-3 py-1.5 text-sm shadow-xs", mine ? theme.mine : "bg-white")}>
                     {!mine && (
                       <span className={cn("block text-[11px] font-semibold", theme.name)}>
-                        {m.role === "assistant" ? `${studioName} · ${assistantName} (KI)` : `${studioName} · Team`}
+                        {m.role === "assistant" ? `${businessName} · ${assistantName} (KI)` : `${businessName} · Team`}
                       </span>
                     )}
                     <MessageText text={m.body} allowedOrigin={allowedOrigin} />

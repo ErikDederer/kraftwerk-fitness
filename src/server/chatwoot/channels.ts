@@ -61,11 +61,11 @@ function serializeAccounts(a: ChannelAccounts) {
 
 const SYNC_INTERVAL_MS = 60_000;
 
-async function loadLink(db: Db, studioId: string) {
+async function loadLink(db: Db, businessId: string) {
   const { data } = await db
     .from("chatwoot_links")
     .select("account_id, agent_bot_id, api_token_ciphertext, connected_channels, channel_accounts, web_inbox_id, web_widget_token, web_live_at, channels_synced_at")
-    .eq("studio_id", studioId)
+    .eq("business_id", businessId)
     .maybeSingle();
   return data;
 }
@@ -87,16 +87,16 @@ function api(config: AppConfig, token: string, deps: Deps) {
 }
 
 /** Merkt einen Kanal als verbunden (z. B. bei der ersten Nachricht über diesen Kanal). */
-export async function markChannelConnected(db: Db, studioId: string, channel: string) {
+export async function markChannelConnected(db: Db, businessId: string, channel: string) {
   if (!isChannelKey(channel)) return;
   const key = channel;
-  const { data } = await db.from("chatwoot_links").select("connected_channels, web_live_at").eq("studio_id", studioId).maybeSingle();
+  const { data } = await db.from("chatwoot_links").select("connected_channels, web_live_at").eq("business_id", businessId).maybeSingle();
   if (!data) return;
   const update: { connected_channels?: string[]; web_live_at?: string } = {};
   if (!data.connected_channels.includes(key)) update.connected_channels = [...data.connected_channels, key];
   // Erste Nachricht über den Website-Chat: Der Code ist eingebaut
   if (key === "web" && !data.web_live_at) update.web_live_at = new Date().toISOString();
-  if (Object.keys(update).length) await db.from("chatwoot_links").update(update).eq("studio_id", studioId);
+  if (Object.keys(update).length) await db.from("chatwoot_links").update(update).eq("business_id", businessId);
 }
 
 /**
@@ -104,8 +104,8 @@ export async function markChannelConnected(db: Db, studioId: string, channel: st
  * die Assistenz zu – der frühere Handgriff „unter Bot die Tresen Assistenz auswählen“ entfällt.
  * Fehler beim Abgleich ändern nichts am gespeicherten Stand.
  */
-export async function getChannelState(db: Db, config: AppConfig, studioId: string, deps: Deps = {}): Promise<ChannelState> {
-  const link = await loadLink(db, studioId);
+export async function getChannelState(db: Db, config: AppConfig, businessId: string, deps: Deps = {}): Promise<ChannelState> {
+  const link = await loadLink(db, businessId);
   if (!link) return { linked: false, accountId: null, connected: [], accounts: {}, webWidgetToken: null, webLive: false, canAutomate: false };
   const token = config.isDemo ? null : decryptLinkSecret(config, link.api_token_ciphertext);
   const state: ChannelState = {
@@ -143,7 +143,7 @@ export async function getChannelState(db: Db, config: AppConfig, studioId: strin
       channels_synced_at: now.toISOString(),
       ...(web && !link.web_widget_token ? { web_inbox_id: web.id, web_widget_token: web.token } : {}),
     };
-    await db.from("chatwoot_links").update(update).eq("studio_id", studioId);
+    await db.from("chatwoot_links").update(update).eq("business_id", businessId);
     return { ...state, connected: [...connected], accounts, webWidgetToken: link.web_widget_token ?? web?.token ?? null };
   } catch {
     return state;
@@ -154,10 +154,10 @@ export async function getChannelState(db: Db, config: AppConfig, studioId: strin
 export async function connectWebChat(
   db: Db,
   config: AppConfig,
-  studio: { id: string; name: string },
+  business: { id: string; name: string },
   deps: Deps = {},
 ): Promise<{ ok: true; token: string } | { ok: false; error: string }> {
-  const link = await loadLink(db, studio.id);
+  const link = await loadLink(db, business.id);
   if (!link) return { ok: false, error: "Deine Team-Inbox ist noch nicht eingerichtet." };
   if (link.web_widget_token) return { ok: true, token: link.web_widget_token };
 
@@ -170,7 +170,7 @@ export async function connectWebChat(
         connected_channels: [...new Set([...link.connected_channels, "web"])],
         channel_accounts: serializeAccounts({ ...parseAccounts(link.channel_accounts), web: { label: "Deine Website", inboxId: null } }),
       })
-      .eq("studio_id", studio.id);
+      .eq("business_id", business.id);
     return { ok: true, token };
   }
   const token = decryptLinkSecret(config, link.api_token_ciphertext);
@@ -179,7 +179,7 @@ export async function connectWebChat(
     const call = api(config, token, deps);
     const inbox = await call<{ id: number; website_token: string }>("POST", `/api/v1/accounts/${link.account_id}/inboxes`, {
       name: "Website-Chat",
-      channel: { type: "web_widget", website_url: config.baseUrl, welcome_title: `Hallo! Hier ist ${studio.name}.`, widget_color: "#047857" },
+      channel: { type: "web_widget", website_url: config.baseUrl, welcome_title: `Hallo! Hier ist ${business.name}.`, widget_color: "#047857" },
     });
     if (link.agent_bot_id) {
       await call("POST", `/api/v1/accounts/${link.account_id}/inboxes/${inbox.id}/set_agent_bot`, { agent_bot: link.agent_bot_id });
@@ -192,7 +192,7 @@ export async function connectWebChat(
         connected_channels: [...new Set([...link.connected_channels, "web"])],
         channel_accounts: serializeAccounts({ ...parseAccounts(link.channel_accounts), web: { label: accountLabel({ ...inbox, channel_type: "Channel::WebWidget", website_url: config.baseUrl }), inboxId: inbox.id } }),
       })
-      .eq("studio_id", studio.id);
+      .eq("business_id", business.id);
     return { ok: true, token: inbox.website_token };
   } catch {
     return { ok: false, error: "Die Team-Inbox ist gerade nicht erreichbar. Bitte versuch es gleich noch einmal." };
@@ -200,8 +200,8 @@ export async function connectWebChat(
 }
 
 /** Demo: Verbindung eines Kanals simulieren (es entsteht keine echte Inbox). */
-export async function simulateChannel(db: Db, studioId: string, channel: ChannelKey) {
-  const link = await loadLink(db, studioId);
+export async function simulateChannel(db: Db, businessId: string, channel: ChannelKey) {
+  const link = await loadLink(db, businessId);
   if (!link) return false;
   await db
     .from("chatwoot_links")
@@ -209,7 +209,7 @@ export async function simulateChannel(db: Db, studioId: string, channel: Channel
       connected_channels: [...new Set([...link.connected_channels, channel])],
       channel_accounts: serializeAccounts({ ...parseAccounts(link.channel_accounts), [channel]: { label: DEMO_ACCOUNTS[channel], inboxId: null } }),
     })
-    .eq("studio_id", studioId);
+    .eq("business_id", businessId);
   return true;
 }
 
@@ -220,11 +220,11 @@ export async function simulateChannel(db: Db, studioId: string, channel: Channel
 export async function disconnectChannel(
   db: Db,
   config: AppConfig,
-  studioId: string,
+  businessId: string,
   channel: ChannelKey,
   deps: Deps = {},
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  const link = await loadLink(db, studioId);
+  const link = await loadLink(db, businessId);
   if (!link || !link.connected_channels.includes(channel)) return { ok: false, error: "Dieser Kanal ist nicht verbunden." };
   const accounts = parseAccounts(link.channel_accounts);
   if (!config.isDemo) {
@@ -247,6 +247,6 @@ export async function disconnectChannel(
       channel_accounts: serializeAccounts(accounts),
       ...(channel === "web" ? { web_inbox_id: null, web_widget_token: null, web_live_at: null } : {}),
     })
-    .eq("studio_id", studioId);
+    .eq("business_id", businessId);
   return { ok: true };
 }

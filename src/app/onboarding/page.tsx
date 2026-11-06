@@ -8,7 +8,7 @@ import { DemoBanner } from "@/components/app-shell/demo-banner";
 import { ChannelCards } from "@/components/channels/channel-cards";
 import { ConfigError } from "@/components/config-error";
 import { KnowledgeEditor } from "@/components/knowledge/knowledge-editor";
-import { StudioStep } from "@/components/onboarding/steps";
+import { BusinessStep } from "@/components/onboarding/steps";
 import { Button } from "@/components/ui/button";
 import { questionFor, sortByQuestionnaire } from "@/domain/knowledge";
 import { cn } from "@/lib/utils";
@@ -24,7 +24,7 @@ export const dynamic = "force-dynamic";
 
 /** Höchstens vier Schritte. Das Abo schließt du später unter Einstellungen ab (Checkliste auf „Start“). */
 const STEPS = [
-  { id: "studio", label: "Dein Studio" },
+  { id: "business", label: "Dein Studio" },
   { id: "kanaele", label: "Kanäle verbinden" },
   { id: "wissen", label: "Über dein Studio" },
   { id: "testchat", label: "Ausprobieren" },
@@ -48,16 +48,16 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
 
   const { data: plans } = await user.db.from("plans").select("code, name, description, monthly_price_cents, included_budget_cents").order("sort");
 
-  const done: Record<StepId, boolean> = { studio: Boolean(staff), kanaele: false, wissen: false, testchat: false };
+  const done: Record<StepId, boolean> = { business: Boolean(staff), kanaele: false, wissen: false, testchat: false };
   let channels: Awaited<ReturnType<typeof getChannelState>> | null = null;
   let knowledge: { key: string; title: string; content: string; updated_at: string }[] = [];
   let test: Awaited<ReturnType<typeof getConversationDetail>> = null;
   if (staff) {
     const svc = createServiceClient();
     const [c, k, msgs, t] = await Promise.all([
-      getChannelState(svc, config, staff.studioId),
-      staff.db.from("knowledge_items").select("key, title, content, updated_at").eq("studio_id", staff.studioId).order("sort"),
-      staff.db.from("messages").select("id", { count: "exact", head: true }).eq("studio_id", staff.studioId).eq("role", "assistant"),
+      getChannelState(svc, config, staff.businessId),
+      staff.db.from("knowledge_items").select("key, title, content, updated_at").eq("business_id", staff.businessId).order("sort"),
+      staff.db.from("messages").select("id", { count: "exact", head: true }).eq("business_id", staff.businessId).eq("role", "assistant"),
       testId ? getConversationDetail(staff, testId) : Promise.resolve(null),
     ]);
     channels = c;
@@ -68,7 +68,7 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
     done.testchat = (msgs.count ?? 0) > 0;
   }
   const requested = STEPS.find((s) => s.id === sp.schritt)?.id;
-  const step: StepId = !staff ? "studio" : (requested ?? STEPS.find((s) => !done[s.id])?.id ?? "testchat");
+  const step: StepId = !staff ? "business" : (requested ?? STEPS.find((s) => !done[s.id])?.id ?? "testchat");
   const index = STEPS.findIndex((s) => s.id === step);
   const next = STEPS[index + 1]?.id;
   const canEdit = staff ? staff.role !== "staff" : true;
@@ -86,7 +86,7 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
       </header>
       <main id="inhalt" className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-4 py-8">
         <div>
-          <h1 className="text-2xl font-semibold">Einrichtung{staff ? ` – ${staff.studioName}` : ""}</h1>
+          <h1 className="text-2xl font-semibold">Einrichtung{staff ? ` – ${staff.businessName}` : ""}</h1>
           <p className="text-sm text-muted-foreground">Vier kurze Schritte. Du kannst jederzeit unterbrechen.</p>
         </div>
 
@@ -133,16 +133,16 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
             {STEPS[index].label}
           </h2>
 
-          {step === "studio" &&
+          {step === "business" &&
             (staff ? (
               <p className="text-sm">
-                „{staff.studioName}“ ist angelegt. Weiter mit den Kanälen – oder lege ein weiteres Studio deiner Kette an (−20 %):
+                „{staff.businessName}“ ist angelegt. Weiter mit den Kanälen – oder lege ein weiteres Studio deiner Kette an (−20 %):
               </p>
             ) : (
               <p className="text-sm text-muted-foreground">Wie heißt dein Studio, und welcher Tarif passt? Du kannst 14 Tage kostenlos testen.</p>
             ))}
-          {step === "studio" && (
-            <StudioStep
+          {step === "business" && (
+            <BusinessStep
               plans={(plans ?? []).map((p) => ({
                 code: p.code,
                 name: p.name,

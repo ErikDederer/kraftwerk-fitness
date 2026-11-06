@@ -11,7 +11,7 @@ import { RetentionForm } from "@/components/privacy/retention-form";
 import { TeamManager } from "@/components/team/team-manager";
 import { formatBerlin } from "@/lib/time";
 import { ROLE_LABELS, requireStaffPage, type StaffRole } from "@/server/auth/context";
-import { getStudioBilling } from "@/server/billing/budget";
+import { getBusinessBilling } from "@/server/billing/budget";
 import { getChannelState } from "@/server/chatwoot/channels";
 import { createServiceClient } from "@/server/supabase/clients";
 
@@ -43,23 +43,23 @@ export default async function EinstellungenPage({ searchParams }: PageProps<"/ei
     );
   }
   const svc = createServiceClient();
-  const [billing, { data: link }, { data: team }, { data: studio }, { data: sub }, { data: tokens }, { count: failed }, channels, { data: invitations }] = await Promise.all([
-    getStudioBilling(svc, ctx.studioId, new Date()),
+  const [billing, { data: link }, { data: team }, { data: business }, { data: sub }, { data: tokens }, { count: failed }, channels, { data: invitations }] = await Promise.all([
+    getBusinessBilling(svc, ctx.businessId, new Date()),
     ctx.db
       .from("chatwoot_links")
       .select("account_id, handoff_team_id, handoff_label, whatsapp_inbox_id, status, last_event_at")
-      .eq("studio_id", ctx.studioId)
+      .eq("business_id", ctx.businessId)
       .maybeSingle(),
-    ctx.db.from("staff_memberships").select("user_id, display_name, role").eq("studio_id", ctx.studioId).order("role").order("display_name"),
-    ctx.db.from("studios").select("name, assistant_name, address_form, crm_provider, retention_days_closed_conversations").eq("id", ctx.studioId).single(),
-    svc.from("studio_subscriptions").select("status, billing_accounts(stripe_customer_id)").eq("studio_id", ctx.studioId).maybeSingle(),
-    ctx.db.from("mcp_tokens").select("id, name, scopes, created_at, last_used_at, revoked_at").eq("studio_id", ctx.studioId).order("created_at", { ascending: false }).limit(20),
-    ctx.db.from("messages").select("id", { count: "exact", head: true }).eq("studio_id", ctx.studioId).eq("delivery_status", "failed"),
-    getChannelState(svc, ctx.config, ctx.studioId),
+    ctx.db.from("staff_memberships").select("user_id, display_name, role").eq("business_id", ctx.businessId).order("role").order("display_name"),
+    ctx.db.from("businesses").select("name, assistant_name, address_form, crm_provider, retention_days_closed_conversations").eq("id", ctx.businessId).single(),
+    svc.from("business_subscriptions").select("status, billing_accounts(stripe_customer_id)").eq("business_id", ctx.businessId).maybeSingle(),
+    ctx.db.from("mcp_tokens").select("id, name, scopes, created_at, last_used_at, revoked_at").eq("business_id", ctx.businessId).order("created_at", { ascending: false }).limit(20),
+    ctx.db.from("messages").select("id", { count: "exact", head: true }).eq("business_id", ctx.businessId).eq("delivery_status", "failed"),
+    getChannelState(svc, ctx.config, ctx.businessId),
     ctx.db
       .from("staff_invitations")
       .select("id, email, role, created_at, expires_at")
-      .eq("studio_id", ctx.studioId)
+      .eq("business_id", ctx.businessId)
       .is("accepted_at", null)
       .is("revoked_at", null)
       .gt("expires_at", new Date().toISOString())
@@ -149,7 +149,7 @@ export default async function EinstellungenPage({ searchParams }: PageProps<"/ei
 
       <Card id="aufbewahrung" title="Datenaufbewahrung">
         <p className="mb-3 text-sm text-muted-foreground">Wie lange abgeschlossene Gespräche gespeichert bleiben. Ohne Angabe wird nichts automatisch gelöscht.</p>
-        <RetentionForm days={studio?.retention_days_closed_conversations ?? null} canEdit={canEdit} />
+        <RetentionForm days={business?.retention_days_closed_conversations ?? null} canEdit={canEdit} />
       </Card>
 
       <details className="group rounded-xl border bg-card p-5">
@@ -160,15 +160,15 @@ export default async function EinstellungenPage({ searchParams }: PageProps<"/ei
         <div className="mt-4 space-y-8">
           <p className="text-sm text-muted-foreground">Technische Einstellungen. Normalerweise musst du hier nichts ändern.</p>
 
-          {studio && (
+          {business && (
             <section className="space-y-2">
               <h3 className="text-sm font-semibold">Studio & Studiosoftware</h3>
               <ProfileForm
                 initial={{
-                  name: studio.name,
-                  assistant_name: studio.assistant_name,
-                  address_form: studio.address_form === "sie" ? "sie" : "du",
-                  crm_provider: studio.crm_provider === "magicline" ? "magicline" : "internal",
+                  name: business.name,
+                  assistant_name: business.assistant_name,
+                  address_form: business.address_form === "sie" ? "sie" : "du",
+                  crm_provider: business.crm_provider === "magicline" ? "magicline" : "internal",
                 }}
                 canEdit={canEdit}
               />

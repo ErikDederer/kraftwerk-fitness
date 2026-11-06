@@ -29,9 +29,9 @@ export interface CrmProvider {
   readonly name: "internal" | "magicline";
   /** Daten stammen aus einer Simulation (nur Demo) */
   readonly simulated: boolean;
-  findContacts(studioId: string, query: string, limit?: number): Promise<CrmContact[]>;
-  getContact(studioId: string, contactId: string): Promise<CrmContactDetails | null>;
-  listVisits(studioId: string, contactId: string, limit?: number): Promise<CrmVisit[] | null>;
+  findContacts(businessId: string, query: string, limit?: number): Promise<CrmContact[]>;
+  getContact(businessId: string, contactId: string): Promise<CrmContactDetails | null>;
+  listVisits(businessId: string, contactId: string, limit?: number): Promise<CrmVisit[] | null>;
   scheduling: SchedulingProvider;
 }
 

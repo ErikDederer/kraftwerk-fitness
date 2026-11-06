@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { defaultClientFactory, findLinkByStudio } from "@/server/chatwoot/links";
+import { defaultClientFactory, findLinkByBusiness } from "@/server/chatwoot/links";
 import { deliverOutbox } from "@/server/chatwoot/outbox";
 import { AuthorizationError, requireStaff, type StaffContext } from "@/server/auth/context";
 import { encryptSecret, newToken, parseEncryptionKey, sha256Hex } from "@/server/crypto/secretbox";
@@ -55,7 +55,7 @@ export async function saveChatwootLink(input: LinkInput): Promise<ActionResult<{
     }
 
     const db = createServiceClient();
-    const existing = await findLinkByStudio(db, ctx.studioId);
+    const existing = await findLinkByBusiness(db, ctx.businessId);
     const secrets: Record<string, string> = {};
     if (v.botToken && key) secrets.bot_token_ciphertext = encryptSecret(v.botToken, key);
     if (v.webhookSecret && key) secrets.webhook_secret_ciphertext = encryptSecret(v.webhookSecret, key);
@@ -70,16 +70,16 @@ export async function saveChatwootLink(input: LinkInput): Promise<ActionResult<{
 
     let webhookToken: string | undefined;
     if (existing) {
-      const { error } = await db.from("chatwoot_links").update(base).eq("studio_id", ctx.studioId);
+      const { error } = await db.from("chatwoot_links").update(base).eq("business_id", ctx.businessId);
       if (error) return { ok: false, error: error.code === "23505" ? "Dieser Chatwoot-Account ist bereits einem anderen Studio zugeordnet." : "Speichern nicht möglich." };
     } else {
       const t = newToken();
       webhookToken = t.token;
-      const { error } = await db.from("chatwoot_links").insert({ studio_id: ctx.studioId, webhook_token_hash: t.hash, ...base });
+      const { error } = await db.from("chatwoot_links").insert({ business_id: ctx.businessId, webhook_token_hash: t.hash, ...base });
       if (error) return { ok: false, error: error.code === "23505" ? "Dieser Chatwoot-Account ist bereits einem anderen Studio zugeordnet." : "Speichern nicht möglich." };
     }
     await db.from("audit_events").insert({
-      studio_id: ctx.studioId,
+      business_id: ctx.businessId,
       actor_type: "staff",
       actor_user_id: ctx.userId,
       action: existing ? "channels.chatwoot_updated" : "channels.chatwoot_linked",
@@ -98,10 +98,10 @@ export async function rotateWebhookToken(): Promise<ActionResult<{ webhookToken:
     const { data, error } = await db
       .from("chatwoot_links")
       .update({ webhook_token_hash: t.hash })
-      .eq("studio_id", ctx.studioId)
-      .select("studio_id");
+      .eq("business_id", ctx.businessId)
+      .select("business_id");
     if (error || !data?.length) return { ok: false, error: "Keine Verknüpfung vorhanden." };
-    await db.from("audit_events").insert({ studio_id: ctx.studioId, actor_type: "staff", actor_user_id: ctx.userId, action: "channels.webhook_rotated" });
+    await db.from("audit_events").insert({ business_id: ctx.businessId, actor_type: "staff", actor_user_id: ctx.userId, action: "channels.webhook_rotated" });
     revalidatePath("/einstellungen");
     return { ok: true, data: { webhookToken: t.token } };
   });
@@ -111,9 +111,9 @@ export async function setChatwootLinkStatus(status: "active" | "disabled"): Prom
   return admin(async (ctx) => {
     if (status !== "active" && status !== "disabled") return { ok: false, error: "Ungültiger Status." };
     const db = createServiceClient();
-    const { data, error } = await db.from("chatwoot_links").update({ status }).eq("studio_id", ctx.studioId).select("studio_id");
+    const { data, error } = await db.from("chatwoot_links").update({ status }).eq("business_id", ctx.businessId).select("business_id");
     if (error || !data?.length) return { ok: false, error: "Keine Verknüpfung vorhanden." };
-    await db.from("audit_events").insert({ studio_id: ctx.studioId, actor_type: "staff", actor_user_id: ctx.userId, action: `channels.chatwoot_${status}` });
+    await db.from("audit_events").insert({ business_id: ctx.businessId, actor_type: "staff", actor_user_id: ctx.userId, action: `channels.chatwoot_${status}` });
     revalidatePath("/einstellungen");
     return { ok: true };
   });
@@ -123,7 +123,7 @@ export async function setChatwootLinkStatus(status: "active" | "disabled"): Prom
 export async function deliverPendingNow(): Promise<ActionResult<{ sent: number; failed: number }>> {
   return admin(async (ctx) => {
     const db = createServiceClient();
-    const link = await findLinkByStudio(db, ctx.studioId);
+    const link = await findLinkByBusiness(db, ctx.businessId);
     if (!link) return { ok: false, error: "Keine Verknüpfung vorhanden." };
     const client = defaultClientFactory(ctx.config)(link);
     if (!client) return { ok: false, error: "Chatwoot-API nicht konfiguriert (CHATWOOT_BASE_URL, Bot-Token, APP_ENCRYPTION_KEY)." };
@@ -142,19 +142,19 @@ export async function createMcpToken(input: { name: string; write: boolean }): P
     const parsed = mcpTokenSchema.safeParse(input);
     if (!parsed.success) return { ok: false, error: "Bitte einen Namen (max. 60 Zeichen) angeben." };
     const db = createServiceClient();
-    const { count } = await db.from("mcp_tokens").select("id", { count: "exact", head: true }).eq("studio_id", ctx.studioId).is("revoked_at", null);
+    const { count } = await db.from("mcp_tokens").select("id", { count: "exact", head: true }).eq("business_id", ctx.businessId).is("revoked_at", null);
     if ((count ?? 0) >= 10) return { ok: false, error: "Höchstens 10 aktive Zugänge je Studio." };
     const t = newToken();
     const token = `${MCP_TOKEN_PREFIX}${t.token}`;
     const { error } = await db.from("mcp_tokens").insert({
-      studio_id: ctx.studioId,
+      business_id: ctx.businessId,
       name: parsed.data.name,
       token_hash: sha256Hex(token),
       scopes: parsed.data.write ? ["read", "write"] : ["read"],
       created_by: ctx.userId,
     });
     if (error) return { ok: false, error: "Zugang konnte nicht angelegt werden." };
-    await db.from("audit_events").insert({ studio_id: ctx.studioId, actor_type: "staff", actor_user_id: ctx.userId, action: "mcp.token_created", details: { write: parsed.data.write } });
+    await db.from("audit_events").insert({ business_id: ctx.businessId, actor_type: "staff", actor_user_id: ctx.userId, action: "mcp.token_created", details: { write: parsed.data.write } });
     revalidatePath("/einstellungen");
     return { ok: true, data: { token } };
   });
@@ -167,12 +167,12 @@ export async function revokeMcpToken(tokenId: string): Promise<ActionResult> {
     const { data } = await db
       .from("mcp_tokens")
       .update({ revoked_at: new Date().toISOString() })
-      .eq("studio_id", ctx.studioId)
+      .eq("business_id", ctx.businessId)
       .eq("id", tokenId)
       .is("revoked_at", null)
       .select("id");
     if (!data?.length) return { ok: false, error: "Zugang nicht gefunden." };
-    await db.from("audit_events").insert({ studio_id: ctx.studioId, actor_type: "staff", actor_user_id: ctx.userId, action: "mcp.token_revoked", entity_type: "mcp_token", entity_id: tokenId });
+    await db.from("audit_events").insert({ business_id: ctx.businessId, actor_type: "staff", actor_user_id: ctx.userId, action: "mcp.token_revoked", entity_type: "mcp_token", entity_id: tokenId });
     revalidatePath("/einstellungen");
     return { ok: true };
   });

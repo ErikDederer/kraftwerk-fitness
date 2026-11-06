@@ -1,5 +1,5 @@
 /** Fragebogen „Über dein Studio“: eine verständliche Frage und ein Beispiel je Wissensthema. */
-export const STUDIO_QUESTIONS: { key: string; question: string; example: string }[] = [
+export const BUSINESS_QUESTIONS: { key: string; question: string; example: string }[] = [
   { key: "opening_hours", question: "Wann hast du geöffnet?", example: "Mo–Fr 6–23 Uhr, Sa und So 8–20 Uhr. An Feiertagen 9–18 Uhr." },
   { key: "pricing", question: "Was kostet eine Mitgliedschaft?", example: "Flex 39,90 € im Monat, monatlich kündbar. Basic 29,90 € bei 12 Monaten. Startgebühr 19 €." },
   { key: "address", question: "Wo finden dich Kund·innen?", example: "Hauptstraße 12, 12345 Musterstadt. Parkplätze im Hof, Bus 7 bis „Markt“." },
@@ -10,14 +10,14 @@ export const STUDIO_QUESTIONS: { key: string; question: string; example: string 
 ];
 
 export function questionFor(key: string) {
-  return STUDIO_QUESTIONS.find((q) => q.key === key);
+  return BUSINESS_QUESTIONS.find((q) => q.key === key);
 }
 
 /** Sortiert Wissensthemen in der Reihenfolge des Fragebogens (unbekannte ans Ende). */
 export function sortByQuestionnaire<T extends { key: string }>(items: T[]): T[] {
   const order = (k: string) => {
-    const i = STUDIO_QUESTIONS.findIndex((q) => q.key === k);
-    return i === -1 ? STUDIO_QUESTIONS.length : i;
+    const i = BUSINESS_QUESTIONS.findIndex((q) => q.key === k);
+    return i === -1 ? BUSINESS_QUESTIONS.length : i;
   };
   return [...items].sort((a, b) => order(a.key) - order(b.key));
 }

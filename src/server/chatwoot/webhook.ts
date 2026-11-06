@@ -61,7 +61,7 @@ export async function processChatwootWebhook(
     return { status: 403, body: { error: "Account passt nicht zum Studio" } };
   }
 
-  await db.from("chatwoot_links").update({ last_event_at: new Date().toISOString() }).eq("studio_id", link.studioId);
+  await db.from("chatwoot_links").update({ last_event_at: new Date().toISOString() }).eq("business_id", link.businessId);
 
   const deliver = async () => {
     await deliverOutbox(db, link, deps.clientFactory(link));
@@ -73,7 +73,7 @@ export async function processChatwootWebhook(
 
     case "customer_message": {
       const { data, error } = await db.rpc("channel_upsert_chatwoot_conversation", {
-        p_studio_id: link.studioId,
+        p_business_id: link.businessId,
         p_chatwoot_contact_id: event.contactId,
         p_display_name: event.contactName,
         p_phone: event.phone ?? "",
@@ -82,12 +82,12 @@ export async function processChatwootWebhook(
       });
       const row = data?.[0];
       if (error || !row) return { status: 500, body: { error: "Zuordnung fehlgeschlagen" } };
-      await markChannelConnected(db, link.studioId, event.channel);
+      await markChannelConnected(db, link.businessId, event.channel);
       deps.schedule(async () => {
         await handleCustomerMessage(
           { db, config, adapter: deps.adapter, now: deps.now },
           {
-            studioId: link.studioId,
+            businessId: link.businessId,
             conversationId: row.conversation_id,
             text: event.text || ATTACHMENT_ONLY_TEXT,
             provider: "chatwoot",
@@ -100,10 +100,10 @@ export async function processChatwootWebhook(
     }
 
     case "staff_message": {
-      const conv = await findConversation(db, link.studioId, event.conversationId);
+      const conv = await findConversation(db, link.businessId, event.conversationId);
       if (!conv) return { status: 200, body: { ignored: "unknown_conversation" } };
       await db.rpc("channel_record_staff_message", {
-        p_studio_id: link.studioId,
+        p_business_id: link.businessId,
         p_conversation_id: conv,
         p_body: event.text,
         p_external_id: String(event.messageId),
@@ -113,11 +113,11 @@ export async function processChatwootWebhook(
     }
 
     case "status_changed": {
-      const conv = await findConversation(db, link.studioId, event.conversationId);
+      const conv = await findConversation(db, link.businessId, event.conversationId);
       if (!conv) return { status: 200, body: { ignored: "unknown_conversation" } };
       if (event.status === "snoozed") return { status: 200, body: { ignored: "snoozed" } };
       await db.rpc("channel_apply_chatwoot_status", {
-        p_studio_id: link.studioId,
+        p_business_id: link.businessId,
         p_conversation_id: conv,
         p_chatwoot_status: event.status,
       });
@@ -127,11 +127,11 @@ export async function processChatwootWebhook(
   }
 }
 
-async function findConversation(db: Db, studioId: string, chatwootConversationId: number): Promise<string | null> {
+async function findConversation(db: Db, businessId: string, chatwootConversationId: number): Promise<string | null> {
   const { data } = await db
     .from("conversations")
     .select("id")
-    .eq("studio_id", studioId)
+    .eq("business_id", businessId)
     .eq("chatwoot_conversation_id", chatwootConversationId)
     .maybeSingle();
   return data?.id ?? null;

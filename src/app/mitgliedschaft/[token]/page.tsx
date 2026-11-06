@@ -25,7 +25,7 @@ export default async function MembershipPage({ params }: PageProps<"/mitgliedsch
   const db = createServiceClient();
   const { data: flow } = await db
     .from("membership_flows")
-    .select("studio_id, status, studios(name)")
+    .select("business_id, status, businesses(name)")
     .eq("token", token)
     .maybeSingle();
   if (!flow) notFound();
@@ -34,7 +34,7 @@ export default async function MembershipPage({ params }: PageProps<"/mitgliedsch
   const { data: pricing } = await db
     .from("knowledge_items")
     .select("content")
-    .eq("studio_id", flow.studio_id)
+    .eq("business_id", flow.business_id)
     .eq("key", "pricing")
     .maybeSingle();
 
@@ -51,7 +51,7 @@ export default async function MembershipPage({ params }: PageProps<"/mitgliedsch
               <Dumbbell className="size-5" aria-hidden />
             </span>
             <div>
-              <p className="font-semibold">{flow.studios?.name}</p>
+              <p className="font-semibold">{flow.businesses?.name}</p>
               <p className="text-xs text-muted-foreground">Online-Anmeldung</p>
             </div>
           </div>

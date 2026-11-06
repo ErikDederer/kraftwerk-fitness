@@ -5,7 +5,7 @@ import type { Db } from "@/server/supabase/clients";
 import { createChatwootHttpClient, createChatwootMockClient, type ChatwootClient } from "./client";
 
 export type ChatwootLink = {
-  studioId: string;
+  businessId: string;
   accountId: number;
   handoffTeamId: number | null;
   handoffLabel: string;
@@ -15,10 +15,10 @@ export type ChatwootLink = {
 };
 
 const COLUMNS =
-  "studio_id, account_id, handoff_team_id, handoff_label, status, bot_token_ciphertext, webhook_secret_ciphertext";
+  "business_id, account_id, handoff_team_id, handoff_label, status, bot_token_ciphertext, webhook_secret_ciphertext";
 
 type Row = {
-  studio_id: string;
+  business_id: string;
   account_id: number;
   handoff_team_id: number | null;
   handoff_label: string;
@@ -29,7 +29,7 @@ type Row = {
 
 function toLink(r: Row): ChatwootLink {
   return {
-    studioId: r.studio_id,
+    businessId: r.business_id,
     accountId: Number(r.account_id),
     handoffTeamId: r.handoff_team_id === null ? null : Number(r.handoff_team_id),
     handoffLabel: r.handoff_label,
@@ -46,8 +46,8 @@ export async function findLinkByWebhookToken(db: Db, token: string): Promise<Cha
   return data ? toLink(data as Row) : null;
 }
 
-export async function findLinkByStudio(db: Db, studioId: string): Promise<ChatwootLink | null> {
-  const { data } = await db.from("chatwoot_links").select(COLUMNS).eq("studio_id", studioId).maybeSingle();
+export async function findLinkByBusiness(db: Db, businessId: string): Promise<ChatwootLink | null> {
+  const { data } = await db.from("chatwoot_links").select(COLUMNS).eq("business_id", businessId).maybeSingle();
   return data ? toLink(data as Row) : null;
 }
 

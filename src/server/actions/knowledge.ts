@@ -19,7 +19,7 @@ export async function updateKnowledge(input: { key: string; content: string }): 
     const { data, error } = await ctx.db
       .from("knowledge_items")
       .update({ content: parsed.data.content.trim(), updated_by: ctx.userId })
-      .eq("studio_id", ctx.studioId)
+      .eq("business_id", ctx.businessId)
       .eq("key", parsed.data.key)
       .select("id");
     if (error || !data?.length) return { ok: false, error: "Speichern nicht möglich." };
@@ -37,12 +37,12 @@ const settingsSchema = z.object({
   booking_lead_minutes: z.number().int().min(0).max(10080),
 });
 
-export async function updateStudioSettings(input: z.infer<typeof settingsSchema>): Promise<ActionResult> {
+export async function updateBusinessSettings(input: z.infer<typeof settingsSchema>): Promise<ActionResult> {
   try {
     const ctx = await requireStaff(["owner", "admin"]);
     const parsed = settingsSchema.safeParse(input);
     if (!parsed.success) return { ok: false, error: "Ungültige Einstellungen." };
-    const { data, error } = await ctx.db.from("studios").update(parsed.data).eq("id", ctx.studioId).select("id");
+    const { data, error } = await ctx.db.from("businesses").update(parsed.data).eq("id", ctx.businessId).select("id");
     if (error || !data?.length) return { ok: false, error: "Speichern nicht möglich." };
     revalidatePath("/assistentin");
     revalidatePath("/");
@@ -64,13 +64,13 @@ const profileSchema = z.object({
 });
 
 /** Studio-Profil (Name, Assistenz, Anrede) – nur Inhaber·in/Admin, zusätzlich RLS + Spaltenrechte. */
-export async function updateStudioProfile(input: z.infer<typeof profileSchema>): Promise<ActionResult> {
+export async function updateBusinessProfile(input: z.infer<typeof profileSchema>): Promise<ActionResult> {
   try {
     const ctx = await requireStaff(["owner", "admin"]);
     const parsed = profileSchema.safeParse(input);
     if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Ungültige Angaben." };
     if (!rateLimit(`profile:${ctx.userId}`, 20, 60_000).ok) return { ok: false, error: "Zu viele Änderungen." };
-    const { data, error } = await ctx.db.from("studios").update(parsed.data).eq("id", ctx.studioId).select("id");
+    const { data, error } = await ctx.db.from("businesses").update(parsed.data).eq("id", ctx.businessId).select("id");
     if (error || !data?.length) return { ok: false, error: "Speichern nicht möglich." };
     revalidatePath("/", "layout");
     return { ok: true };
@@ -91,7 +91,7 @@ export async function updateSavingsAssumptions(input: { minutes: number; rate: n
     const ctx = await requireStaff(["owner", "admin"]);
     const parsed = savingsSchema.safeParse({ savings_minutes_per_reply: input.minutes, savings_hourly_rate_eur: input.rate });
     if (!parsed.success) return { ok: false, error: "Bitte Minuten (0–60) und Stundensatz (0–200 €) angeben." };
-    const { data, error } = await ctx.db.from("studios").update(parsed.data).eq("id", ctx.studioId).select("id");
+    const { data, error } = await ctx.db.from("businesses").update(parsed.data).eq("id", ctx.businessId).select("id");
     if (error || !data?.length) return { ok: false, error: "Speichern nicht möglich." };
     revalidatePath("/start");
     return { ok: true };

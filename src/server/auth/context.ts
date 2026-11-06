@@ -9,13 +9,13 @@ export type StaffRole = "owner" | "admin" | "staff";
 
 export type StaffContext = {
   userId: string;
-  studioId: string;
-  studioName: string;
+  businessId: string;
+  businessName: string;
   /** Name der digitalen Assistenz dieses Studios */
   assistantName: string;
   role: StaffRole;
   /** Alle Studios, in denen die Person Mitglied ist (für den Studio-Wechsel) */
-  studios: { id: string; name: string; role: StaffRole }[];
+  businesses: { id: string; name: string; role: StaffRole }[];
   displayName: string;
   /** Client mit Nutzersitzung – RLS aktiv */
   db: Db;
@@ -30,7 +30,7 @@ export class AuthorizationError extends Error {
 }
 
 /** Cookie mit dem gewählten Studio. Nur ein Hinweis – geprüft wird immer gegen staff_memberships. */
-export const ACTIVE_STUDIO_COOKIE = "tresen_studio";
+export const ACTIVE_BUSINESS_COOKIE = "tresen_business";
 
 /**
  * Ermittelt Nutzer und Studio-Mitgliedschaft aus der verifizierten Sitzung.
@@ -46,23 +46,23 @@ export const getStaffContext = cache(async (): Promise<StaffContext | null> => {
 
   const { data: memberships } = await db
     .from("staff_memberships")
-    .select("studio_id, role, display_name, created_at, studios(name, assistant_name)")
+    .select("business_id, role, display_name, created_at, businesses(name, assistant_name)")
     .eq("user_id", userData.user.id)
     .order("created_at", { ascending: true })
     .limit(50);
   if (!memberships?.length) return null;
 
-  const wanted = (await cookies()).get(ACTIVE_STUDIO_COOKIE)?.value;
-  const membership = memberships.find((m) => m.studio_id === wanted) ?? memberships[0];
+  const wanted = (await cookies()).get(ACTIVE_BUSINESS_COOKIE)?.value;
+  const membership = memberships.find((m) => m.business_id === wanted) ?? memberships[0];
 
   return {
     userId: userData.user.id,
-    studioId: membership.studio_id,
-    studioName: membership.studios?.name ?? "",
-    assistantName: membership.studios?.assistant_name ?? "",
+    businessId: membership.business_id,
+    businessName: membership.businesses?.name ?? "",
+    assistantName: membership.businesses?.assistant_name ?? "",
     role: membership.role as StaffRole,
     displayName: membership.display_name,
-    studios: memberships.map((m) => ({ id: m.studio_id, name: m.studios?.name ?? "", role: m.role as StaffRole })),
+    businesses: memberships.map((m) => ({ id: m.business_id, name: m.businesses?.name ?? "", role: m.role as StaffRole })),
     db,
     config,
   };

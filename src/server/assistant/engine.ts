@@ -13,10 +13,10 @@ import { createAnthropicModel } from "./anthropic-model";
 import { createOpenAiModel } from "./openai-model";
 import { availableTools, createToolExecutor, type ToolContext } from "@/tools/conversation";
 import { modelCallCostEur } from "@/domain/pricing";
-import { customerTexts, disclosure, voiceFromStudio } from "@/domain/voice";
+import { customerTexts, disclosure, voiceFromBusiness } from "@/domain/voice";
 
 export type EngineDeps = {
-  /** Service-Client – alle Zugriffe werden auf studioId begrenzt */
+  /** Service-Client – alle Zugriffe werden auf businessId begrenzt */
   db: Db;
   config: AppConfig;
   adapter?: ModelAdapter;
@@ -24,7 +24,7 @@ export type EngineDeps = {
 };
 
 export type InboundMessage = {
-  studioId: string;
+  businessId: string;
   conversationId: string;
   text: string;
   provider: "simulator" | "whatsapp" | "chatwoot";
@@ -59,28 +59,28 @@ export function getModelAdapter(config: AppConfig): ModelAdapter {
   return createMockModel();
 }
 
-async function loadContext(db: Db, studioId: string, conversationId: string) {
+async function loadContext(db: Db, businessId: string, conversationId: string) {
   const { data: conv, error } = await db
     .from("conversations")
-    .select("id, studio_id, contact_id, status, ai_epoch, assistant_state, studios(name, assistant_name, address_form, assistant_enabled)")
+    .select("id, business_id, contact_id, status, ai_epoch, assistant_state, businesses(name, assistant_name, address_form, assistant_enabled)")
     .eq("id", conversationId)
-    .eq("studio_id", studioId)
+    .eq("business_id", businessId)
     .single();
   if (error || !conv) throw new Error("Gespräch nicht gefunden");
   const { count } = await db
     .from("messages")
     .select("id", { count: "exact", head: true })
-    .eq("studio_id", studioId)
+    .eq("business_id", businessId)
     .eq("conversation_id", conversationId)
     .eq("role", "assistant");
   return { conv, hasAssistantMessage: (count ?? 0) > 0 };
 }
 
-async function buildHistory(db: Db, studioId: string, conversationId: string, limit: number): Promise<ModelMessage[]> {
+async function buildHistory(db: Db, businessId: string, conversationId: string, limit: number): Promise<ModelMessage[]> {
   const { data } = await db
     .from("messages")
     .select("role, body")
-    .eq("studio_id", studioId)
+    .eq("business_id", businessId)
     .eq("conversation_id", conversationId)
     .in("role", ["customer", "assistant", "staff"])
     .order("created_at", { ascending: false })
@@ -104,7 +104,7 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
   if (!text) return "silent";
 
   const { data: recorded, error: recErr } = await db.rpc("channel_record_customer_message", {
-    p_studio_id: input.studioId,
+    p_business_id: input.businessId,
     p_conversation_id: input.conversationId,
     p_body: text,
     p_provider: input.provider,
@@ -115,8 +115,8 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
   if (rec.duplicate) return "duplicate";
   const messageId = rec.message_id!;
 
-  const { conv, hasAssistantMessage } = await loadContext(db, input.studioId, input.conversationId);
-  const voice = voiceFromStudio(conv.studios);
+  const { conv, hasAssistantMessage } = await loadContext(db, input.businessId, input.conversationId);
+  const voice = voiceFromBusiness(conv.businesses);
   const texts = customerTexts(voice);
   let disclosed = hasAssistantMessage;
   const withDisclosure = (body: string) => {
@@ -126,7 +126,7 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
   };
   const appendAssistant = async (body: string, meta: Record<string, unknown> = {}) => {
     const { data } = await db.rpc("assistant_append_message", {
-      p_studio_id: input.studioId,
+      p_business_id: input.businessId,
       p_conversation_id: input.conversationId,
       p_expected_epoch: conv.ai_epoch,
       p_body: withDisclosure(body),
@@ -138,7 +138,7 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
   // 1. Abmeldung – unabhängig vom Modell und vom Gesprächsstatus
   if (isOptOut(text)) {
     const { data: isNew } = await db.rpc("channel_record_opt_out", {
-      p_studio_id: input.studioId,
+      p_business_id: input.businessId,
       p_contact_id: conv.contact_id,
       p_conversation_id: input.conversationId,
       p_message_id: messageId,
@@ -153,9 +153,9 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
   // 2. Nur antworten, wenn die KI zuständig ist
   if (conv.status !== "ai_active") return "silent";
 
-  if (!conv.studios?.assistant_enabled) {
+  if (!conv.businesses?.assistant_enabled) {
     await db.rpc("assistant_handoff", {
-      p_studio_id: input.studioId,
+      p_business_id: input.businessId,
       p_conversation_id: input.conversationId,
       p_expected_epoch: conv.ai_epoch,
       p_reason: "Assistenz ist deaktiviert",
@@ -167,7 +167,7 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
   const ctx: ToolContext = {
     db,
     config,
-    studioId: input.studioId,
+    businessId: input.businessId,
     conversationId: input.conversationId,
     contactId: conv.contact_id,
     epoch: conv.ai_epoch,
@@ -181,7 +181,7 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
   };
   const saveState = (state: AssistantState) =>
     db.rpc("assistant_set_state", {
-      p_studio_id: input.studioId,
+      p_business_id: input.businessId,
       p_conversation_id: input.conversationId,
       p_expected_epoch: conv.ai_epoch,
       p_state: state as never,
@@ -192,7 +192,7 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
     if (isAffirmative(text)) {
       const due = new Date(now.getTime() + FOLLOWUP_DELAY_MS).toISOString();
       const { data: created } = await db.rpc("followup_grant_consent", {
-        p_studio_id: input.studioId,
+        p_business_id: input.businessId,
         p_contact_id: conv.contact_id,
         p_conversation_id: input.conversationId,
         p_message_id: messageId,
@@ -216,7 +216,7 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
       .from("messages")
       .update({ meta: { possible_health_data: true } })
       .eq("id", messageId)
-      .eq("studio_id", input.studioId);
+      .eq("business_id", input.businessId);
     if (await appendAssistant(texts.healthReply, { kind: "health_notice" })) {
       await saveState({ awaiting: "handoff_offer" });
     }
@@ -230,12 +230,12 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
     const { count } = await db
       .from("usage_events")
       .select("id", { count: "exact", head: true })
-      .eq("studio_id", input.studioId)
+      .eq("business_id", input.businessId)
       .eq("kind", "model_call")
       .gte("created_at", since);
     if ((count ?? 0) >= config.assistant.dailyModelCallLimit) {
       await db.rpc("assistant_handoff", {
-        p_studio_id: input.studioId,
+        p_business_id: input.businessId,
         p_conversation_id: input.conversationId,
         p_expected_epoch: conv.ai_epoch,
         p_reason: "Tageslimit der Assistenz erreicht",
@@ -245,7 +245,7 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
     }
   }
 
-  const { data: trainers } = await db.from("trainers").select("name").eq("studio_id", input.studioId).eq("active", true);
+  const { data: trainers } = await db.from("trainers").select("name").eq("business_id", input.businessId).eq("active", true);
   const tools = availableTools();
   const modelContext: ModelContext = {
     today: berlinYmd(now),
@@ -254,7 +254,7 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
     availableTools: tools,
     trainerNames: (trainers ?? []).map((t) => t.name),
   };
-  const history = await buildHistory(db, input.studioId, input.conversationId, config.assistant.maxHistoryMessages);
+  const history = await buildHistory(db, input.businessId, input.conversationId, config.assistant.maxHistoryMessages);
   const messages: ModelMessage[] = [
     { role: "system", content: buildSystemPrompt(voice) },
     { role: "system", content: buildContextMessage(modelContext) },
@@ -266,7 +266,7 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
       .from("conversations")
       .select("status, ai_epoch")
       .eq("id", input.conversationId)
-      .eq("studio_id", input.studioId)
+      .eq("business_id", input.businessId)
       .single();
     return data?.status === "ai_active" && data.ai_epoch === conv.ai_epoch;
   };
@@ -284,7 +284,7 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
   if (adapter.isExternal) {
     const tokens = result.usage.inputTokens + result.usage.outputTokens;
     await db.from("usage_events").insert({
-      studio_id: input.studioId,
+      business_id: input.businessId,
       kind: "model_call",
       units: tokens,
       cost_eur: modelCallCostEur(tokens, config.costs.modelEurPer1kTokens),
@@ -293,7 +293,7 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
 
   const audit = (action: string, details: Record<string, unknown> = {}) =>
     db.from("audit_events").insert({
-      studio_id: input.studioId,
+      business_id: input.businessId,
       actor_type: "assistant",
       action,
       entity_type: "conversation",
@@ -310,7 +310,7 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
     case "failed": {
       await audit("assistant.failed", { reason: result.reason });
       const handed = await db.rpc("assistant_handoff", {
-        p_studio_id: input.studioId,
+        p_business_id: input.businessId,
         p_conversation_id: input.conversationId,
         p_expected_epoch: conv.ai_epoch,
         p_reason: `Technischer Fehler der Assistenz (${result.reason})`,
@@ -323,7 +323,7 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
       if (!text) {
         await audit("assistant.failed", { reason: "empty_reply" });
         const handed = await db.rpc("assistant_handoff", {
-          p_studio_id: input.studioId,
+          p_business_id: input.businessId,
           p_conversation_id: input.conversationId,
           p_expected_epoch: conv.ai_epoch,
           p_reason: "Leere Antwort der Assistenz",

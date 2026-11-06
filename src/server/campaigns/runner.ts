@@ -1,7 +1,7 @@
 import "server-only";
 import { firstName, hasFeature, quarterOf, renderTemplate } from "@/domain/pricing";
 import { berlinToUtc, berlinYmd } from "@/lib/time";
-import { getStudioBilling, recordBudgetAlerts } from "@/server/billing/budget";
+import { getBusinessBilling, recordBudgetAlerts } from "@/server/billing/budget";
 import type { AppConfig } from "@/server/config";
 import type { Db } from "@/server/supabase/clients";
 import { getCampaignSender, type CampaignSender } from "./sender";
@@ -16,7 +16,7 @@ export type BatchResult = { sent: number; failed: number; skipped: number; statu
 export async function runCampaignBatch(
   db: Db,
   config: AppConfig,
-  studioId: string,
+  businessId: string,
   campaignId: string,
   now: Date,
   senderOverride?: CampaignSender | null,
@@ -25,18 +25,18 @@ export async function runCampaignBatch(
   const { data: c } = await db
     .from("campaigns")
     .select("id, status, batch_size, daily_limit, message_templates(name, language, category, body, status)")
-    .eq("studio_id", studioId)
+    .eq("business_id", businessId)
     .eq("id", campaignId)
     .single();
   if (!c || c.status !== "running") return { ...result, status: c?.status ?? "missing" };
   const template = c.message_templates;
   const setStatus = async (status: string) => {
-    await db.from("campaigns").update({ status, ...(status === "completed" ? { completed_at: now.toISOString() } : {}) }).eq("id", c.id).eq("studio_id", studioId);
+    await db.from("campaigns").update({ status, ...(status === "completed" ? { completed_at: now.toISOString() } : {}) }).eq("id", c.id).eq("business_id", businessId);
     result.status = status;
   };
 
-  const billing = await getStudioBilling(db, studioId, now);
-  await recordBudgetAlerts(db, studioId, billing);
+  const billing = await getBusinessBilling(db, businessId, now);
+  await recordBudgetAlerts(db, businessId, billing);
   if (!hasFeature(billing.plan, "campaigns")) {
     await setStatus("paused");
     return result;
@@ -49,7 +49,7 @@ export async function runCampaignBatch(
     await setStatus("paused");
     return result;
   }
-  const sender = senderOverride === undefined ? await getCampaignSender(db, config, studioId) : senderOverride;
+  const sender = senderOverride === undefined ? await getCampaignSender(db, config, businessId) : senderOverride;
   if (!sender) {
     await setStatus("paused");
     return result;
@@ -62,7 +62,7 @@ export async function runCampaignBatch(
     const { count: sentToday } = await db
       .from("campaign_recipients")
       .select("id", { count: "exact", head: true })
-      .eq("studio_id", studioId)
+      .eq("business_id", businessId)
       .eq("campaign_id", c.id)
       .in("status", ["sent", "sending"])
       .gte("sent_at", dayStart);
@@ -72,7 +72,7 @@ export async function runCampaignBatch(
 
   const quarter = quarterOf(now);
   const { data: batch, error } = await db.rpc("campaign_claim_batch", {
-    p_studio_id: studioId,
+    p_business_id: businessId,
     p_campaign_id: c.id,
     p_quarter: quarter,
     p_limit: limit,
@@ -83,7 +83,7 @@ export async function runCampaignBatch(
     const params = [firstName(r.display_name) || "du"];
     try {
       await sender.send({
-        studioId,
+        businessId,
         contactId: r.contact_id,
         displayName: r.display_name,
         phone: r.phone,
@@ -92,16 +92,16 @@ export async function runCampaignBatch(
         params,
         rendered: renderTemplate(template.body, params),
       });
-      await db.rpc("campaign_complete_recipient", { p_studio_id: studioId, p_recipient_id: r.recipient_id, p_ok: true, p_quarter: quarter, p_error: "" });
+      await db.rpc("campaign_complete_recipient", { p_business_id: businessId, p_recipient_id: r.recipient_id, p_ok: true, p_quarter: quarter, p_error: "" });
       await db.from("usage_events").insert({
-        studio_id: studioId,
+        business_id: businessId,
         kind: "whatsapp_template",
         cost_eur: config.costs.whatsappTemplateEur ?? 0,
       });
       result.sent++;
     } catch (e) {
       await db.rpc("campaign_complete_recipient", {
-        p_studio_id: studioId,
+        p_business_id: businessId,
         p_recipient_id: r.recipient_id,
         p_ok: false,
         p_quarter: quarter,

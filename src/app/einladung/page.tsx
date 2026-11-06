@@ -43,7 +43,7 @@ export default async function EinladungPage({ searchParams }: PageProps<"/einlad
             </>
           ) : (
             <>
-              <h1 className="mt-6 text-xl font-semibold">Einladung zu {invite.studio_name}</h1>
+              <h1 className="mt-6 text-xl font-semibold">Einladung zu {invite.business_name}</h1>
               <p className="mt-1 text-sm text-muted-foreground">
                 Für {invite.email} · Rolle: {ROLE_LABELS[invite.role as StaffRole] ?? invite.role}
               </p>

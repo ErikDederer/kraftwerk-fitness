@@ -1,22 +1,22 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { runSchedulerTick } from "@/server/scheduler/tick";
 import { testConfig } from "../support/engine";
-import { cleanupFixtures, createStudioFixture, serviceDb, type StudioFixture } from "../support/db";
+import { cleanupFixtures, createBusinessFixture, serviceDb, type BusinessFixture } from "../support/db";
 
-let a: StudioFixture;
+let a: BusinessFixture;
 
 beforeAll(async () => {
-  a = await createStudioFixture("scheduler");
+  a = await createBusinessFixture("scheduler");
 });
 afterAll(cleanupFixtures);
 
 describe("Scheduler-Takt (Erinnerungen)", () => {
-  it("verarbeitet fällige Erinnerungen studioübergreifend genau einmal", async () => {
+  it("verarbeitet fällige Erinnerungen businessübergreifend genau einmal", async () => {
     const db = serviceDb();
     await db
       .from("scheduled_followups")
       .insert({
-        studio_id: a.studioId,
+        business_id: a.businessId,
         contact_id: a.contactId,
         conversation_id: a.conversationId,
         kind: "membership_reminder",
@@ -28,17 +28,17 @@ describe("Scheduler-Takt (Erinnerungen)", () => {
     expect(first.job).toBe("followups");
     expect(first.ok).toBe(true);
     const d = first.detail!;
-    expect(d.studios).toBeGreaterThanOrEqual(1);
+    expect(d.businesses).toBeGreaterThanOrEqual(1);
     expect(d.sent + d.cancelled + d.skipped + d.paused).toBeGreaterThanOrEqual(1);
 
-    const { data } = await db.from("scheduled_followups").select("status").eq("studio_id", a.studioId).single();
+    const { data } = await db.from("scheduled_followups").select("status").eq("business_id", a.businessId).single();
     expect(data?.status).not.toBe("scheduled");
 
     // Zweiter Takt: nichts mehr fällig für dieses Studio
     const { data: again } = await db
       .from("scheduled_followups")
       .select("id")
-      .eq("studio_id", a.studioId)
+      .eq("business_id", a.businessId)
       .eq("status", "scheduled");
     expect(again ?? []).toHaveLength(0);
   });

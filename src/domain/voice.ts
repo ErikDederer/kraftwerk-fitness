@@ -4,16 +4,16 @@
  */
 export type AddressForm = "du" | "sie";
 
-export type StudioVoice = {
-  studioName: string;
+export type BusinessVoice = {
+  businessName: string;
   assistantName: string;
   addressForm: AddressForm;
 };
 
 export const DEFAULT_ASSISTANT_NAME = "Tresa";
 
-export function disclosure(v: StudioVoice): string {
-  return `Hallo, ich bin ${v.assistantName}, die digitale Assistenz (KI) von ${v.studioName}.`;
+export function disclosure(v: BusinessVoice): string {
+  return `Hallo, ich bin ${v.assistantName}, die digitale Assistenz (KI) von ${v.businessName}.`;
 }
 
 export type CustomerTexts = {
@@ -31,7 +31,7 @@ export type CustomerTexts = {
   reminder: string;
 };
 
-const DU = (v: StudioVoice): CustomerTexts => ({
+const DU = (v: BusinessVoice): CustomerTexts => ({
   optOutConfirmation:
     "Alles klar – wir senden dir keine weiteren Nachrichten von uns aus. Wenn du uns schreibst, antworten wir natürlich gern.",
   healthReply:
@@ -54,10 +54,10 @@ const DU = (v: StudioVoice): CustomerTexts => ({
     unknown: "Den aktuellen Stand deiner Anmeldung kann ich gerade nicht verlässlich sehen. Unser Team prüft das gern für dich.",
     not_sent: "Du hast von uns noch keinen Anmeldelink erhalten. Soll ich ihn dir schicken?",
   },
-  reminder: `Hallo, hier ist noch einmal ${v.assistantName}, die digitale Assistenz (KI) von ${v.studioName}. Du hattest dir gestern den Link zur Online-Anmeldung schicken lassen. Falls du dazu Fragen hast, antworte einfach hier. Dies ist die einzige Erinnerung – mit „Stopp“ erhältst du keine weiteren Nachrichten.`,
+  reminder: `Hallo, hier ist noch einmal ${v.assistantName}, die digitale Assistenz (KI) von ${v.businessName}. Du hattest dir gestern den Link zur Online-Anmeldung schicken lassen. Falls du dazu Fragen hast, antworte einfach hier. Dies ist die einzige Erinnerung – mit „Stopp“ erhältst du keine weiteren Nachrichten.`,
 });
 
-const SIE = (v: StudioVoice): CustomerTexts => ({
+const SIE = (v: BusinessVoice): CustomerTexts => ({
   optOutConfirmation:
     "Alles klar – wir senden Ihnen keine weiteren Nachrichten von uns aus. Wenn Sie uns schreiben, antworten wir natürlich gern.",
   healthReply:
@@ -80,21 +80,21 @@ const SIE = (v: StudioVoice): CustomerTexts => ({
     unknown: "Den aktuellen Stand Ihrer Anmeldung kann ich gerade nicht verlässlich sehen. Unser Team prüft das gern für Sie.",
     not_sent: "Sie haben von uns noch keinen Anmeldelink erhalten. Soll ich ihn Ihnen schicken?",
   },
-  reminder: `Guten Tag, hier ist noch einmal ${v.assistantName}, die digitale Assistenz (KI) von ${v.studioName}. Sie hatten sich gestern den Link zur Online-Anmeldung schicken lassen. Falls Sie dazu Fragen haben, antworten Sie einfach hier. Dies ist die einzige Erinnerung – mit „Stopp“ erhalten Sie keine weiteren Nachrichten.`,
+  reminder: `Guten Tag, hier ist noch einmal ${v.assistantName}, die digitale Assistenz (KI) von ${v.businessName}. Sie hatten sich gestern den Link zur Online-Anmeldung schicken lassen. Falls Sie dazu Fragen haben, antworten Sie einfach hier. Dies ist die einzige Erinnerung – mit „Stopp“ erhalten Sie keine weiteren Nachrichten.`,
 });
 
-export function customerTexts(v: StudioVoice): CustomerTexts {
+export function customerTexts(v: BusinessVoice): CustomerTexts {
   return v.addressForm === "sie" ? SIE(v) : DU(v);
 }
 
 /** Liest die Stimme defensiv aus einer Studio-Zeile. */
-export function voiceFromStudio(row: {
+export function voiceFromBusiness(row: {
   name?: string | null;
   assistant_name?: string | null;
   address_form?: string | null;
-} | null | undefined): StudioVoice {
+} | null | undefined): BusinessVoice {
   return {
-    studioName: row?.name?.trim() || "unserem Studio",
+    businessName: row?.name?.trim() || "unserem Studio",
     assistantName: row?.assistant_name?.trim() || DEFAULT_ASSISTANT_NAME,
     addressForm: row?.address_form === "sie" ? "sie" : "du",
   };

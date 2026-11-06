@@ -1,8 +1,8 @@
 import "server-only";
-import { defaultClientFactory, findLinkByStudio } from "@/server/chatwoot/links";
+import { defaultClientFactory, findLinkByBusiness } from "@/server/chatwoot/links";
 import { deliverOutbox } from "@/server/chatwoot/outbox";
 import type { AppConfig } from "@/server/config";
-import { getStudioBilling, recordBudgetAlerts } from "@/server/billing/budget";
+import { getBusinessBilling, recordBudgetAlerts } from "@/server/billing/budget";
 import { runCampaignBatch } from "@/server/campaigns/runner";
 import { processDueFollowups } from "@/server/followups";
 import type { Db } from "@/server/supabase/clients";
@@ -20,14 +20,14 @@ const followupsJob: SchedulerJob = {
   async run(db, now) {
     const { data } = await db
       .from("scheduled_followups")
-      .select("studio_id")
+      .select("business_id")
       .eq("status", "scheduled")
       .lte("due_at", now.toISOString())
       .limit(500);
-    const studios = [...new Set((data ?? []).map((r) => r.studio_id))];
-    const total = { studios: studios.length, sent: 0, cancelled: 0, skipped: 0, paused: 0 };
-    for (const studioId of studios) {
-      const r = await processDueFollowups(db, studioId, now);
+    const businesses = [...new Set((data ?? []).map((r) => r.business_id))];
+    const total = { businesses: businesses.length, sent: 0, cancelled: 0, skipped: 0, paused: 0 };
+    for (const businessId of businesses) {
+      const r = await processDueFollowups(db, businessId, now);
       total.sent += r.sent;
       total.cancelled += r.cancelled;
       total.skipped += r.skipped;
@@ -42,14 +42,14 @@ const outboxJob: SchedulerJob = {
   name: "outbox",
   async run(db, _now, config) {
     const [{ data: msgs }, { data: acts }] = await Promise.all([
-      db.from("messages").select("studio_id").in("delivery_status", ["pending", "sending", "failed"]).lt("delivery_attempts", 5).limit(500),
-      db.from("outbound_actions").select("studio_id").in("status", ["pending", "sending", "failed"]).lt("attempts", 5).limit(500),
+      db.from("messages").select("business_id").in("delivery_status", ["pending", "sending", "failed"]).lt("delivery_attempts", 5).limit(500),
+      db.from("outbound_actions").select("business_id").in("status", ["pending", "sending", "failed"]).lt("attempts", 5).limit(500),
     ]);
-    const studios = [...new Set([...(msgs ?? []), ...(acts ?? [])].map((r) => r.studio_id))];
+    const businesses = [...new Set([...(msgs ?? []), ...(acts ?? [])].map((r) => r.business_id))];
     const factory = defaultClientFactory(config);
-    const total = { studios: studios.length, sent: 0, failed: 0, actions: 0, actionsFailed: 0 };
-    for (const studioId of studios) {
-      const link = await findLinkByStudio(db, studioId);
+    const total = { businesses: businesses.length, sent: 0, failed: 0, actions: 0, actionsFailed: 0 };
+    for (const businessId of businesses) {
+      const link = await findLinkByBusiness(db, businessId);
       if (!link) continue;
       const r = await deliverOutbox(db, link, factory(link));
       total.sent += r.sent;
@@ -65,10 +65,10 @@ const outboxJob: SchedulerJob = {
 const campaignsJob: SchedulerJob = {
   name: "campaigns",
   async run(db, now, config) {
-    const { data } = await db.from("campaigns").select("id, studio_id").eq("status", "running").order("started_at").limit(100);
+    const { data } = await db.from("campaigns").select("id, business_id").eq("status", "running").order("started_at").limit(100);
     const total = { campaigns: data?.length ?? 0, sent: 0, failed: 0 };
     for (const c of data ?? []) {
-      const r = await runCampaignBatch(db, config, c.studio_id, c.id, now);
+      const r = await runCampaignBatch(db, config, c.business_id, c.id, now);
       total.sent += r.sent;
       total.failed += r.failed;
     }
@@ -80,10 +80,10 @@ const campaignsJob: SchedulerJob = {
 const budgetJob: SchedulerJob = {
   name: "budget",
   async run(db, now) {
-    const { data } = await db.from("studio_subscriptions").select("studio_id").neq("status", "canceled").limit(1000);
+    const { data } = await db.from("business_subscriptions").select("business_id").neq("status", "canceled").limit(1000);
     let alerts = 0;
-    for (const s of data ?? []) alerts += await recordBudgetAlerts(db, s.studio_id, await getStudioBilling(db, s.studio_id, now));
-    return { studios: data?.length ?? 0, alerts };
+    for (const s of data ?? []) alerts += await recordBudgetAlerts(db, s.business_id, await getBusinessBilling(db, s.business_id, now));
+    return { businesses: data?.length ?? 0, alerts };
   },
 };
 

@@ -120,7 +120,7 @@ function call(name: string, args: Record<string, unknown> = {}): ModelResponse {
 }
 /** Mehrere Wissensthemen in einem Schritt abfragen (z. B. Öffnungszeiten und Preise). */
 function callTopics(topics: Topic[]): ModelResponse {
-  return { type: "tool_calls", calls: topics.slice(0, 3).map((topic) => toolCall("get_studio_information", { topic })) };
+  return { type: "tool_calls", calls: topics.slice(0, 3).map((topic) => toolCall("get_business_information", { topic })) };
 }
 
 const HELP =
@@ -159,7 +159,7 @@ const TOPIC_TITLES: Record<Topic, string> = {
 };
 
 function afterTools(results: { name: string; data: Record<string, unknown> }[], ctx: ModelContext, userText: string): ModelResponse {
-  const info = results.filter((r) => r.name === "get_studio_information");
+  const info = results.filter((r) => r.name === "get_business_information");
   const wantsBooking = BOOKING_RE.test(normalize(userText));
   if (info.length > 1 || (info.length === 1 && results.length === 1 && wantsBooking)) {
     return combinedInformation(info, ctx, wantsBooking);
@@ -170,7 +170,7 @@ function afterTools(results: { name: string; data: Record<string, unknown> }[], 
     return { type: "text", text: UNKNOWN, awaiting: "handoff_offer" };
   }
   switch (last.name) {
-    case "get_studio_information": {
+    case "get_business_information": {
       const content = String(d.content ?? "").trim();
       if (!content) return { type: "text", text: UNKNOWN, awaiting: "handoff_offer" };
       if (d.topic === "pricing" && ctx.availableTools.includes("get_membership_link")) {

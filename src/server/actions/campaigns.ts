@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { hasFeature, nextQuarterStartLabel, quarterOf } from "@/domain/pricing";
 import { AuthorizationError, requireStaff, type StaffContext } from "@/server/auth/context";
-import { getStudioBilling } from "@/server/billing/budget";
+import { getBusinessBilling } from "@/server/billing/budget";
 import { countAudience, persistImport, queueReactivationRecipients, readContactFile, type ImportSummary } from "@/server/campaigns/import";
 import { runCampaignBatch } from "@/server/campaigns/runner";
 import { rateLimit } from "@/server/rate-limit";
@@ -13,7 +13,7 @@ import type { ActionResult } from "./inbox";
 
 /**
  * Kampagnen, Vorlagen, Import, Budgetregel – nur Inhaber·in/Admin.
- * Schreibzugriffe nach Rollen- (und ggf. Tarif-)Prüfung über den Service-Client, jede Abfrage studio-gebunden.
+ * Schreibzugriffe nach Rollen- (und ggf. Tarif-)Prüfung über den Service-Client, jede Abfrage business-gebunden.
  */
 async function admin<T>(key: string, fn: (ctx: StaffContext) => Promise<ActionResult<T>>, limit = 30): Promise<ActionResult<T>> {
   try {
@@ -32,7 +32,7 @@ const done = <T>(data?: T): ActionResult<T> => {
 };
 
 async function requireCampaignFeature(ctx: StaffContext): Promise<string | null> {
-  const billing = await getStudioBilling(createServiceClient(), ctx.studioId, new Date());
+  const billing = await getBusinessBilling(createServiceClient(), ctx.businessId, new Date());
   return hasFeature(billing.plan, "campaigns") ? null : "„Kunden zurückholen“ ist im Tarif Pro enthalten.";
 }
 
@@ -42,7 +42,7 @@ export async function setOveragePolicy(policy: string): Promise<ActionResult> {
     const p = z.enum(["stop_marketing", "pay_as_you_go"]).safeParse(policy);
     if (!p.success) return { ok: false, error: "Ungültige Einstellung." };
     // RLS + Spaltenrecht: nur overage_policy, nur Inhaber·in/Admin
-    const { data, error } = await ctx.db.from("studio_subscriptions").update({ overage_policy: p.data }).eq("studio_id", ctx.studioId).select("studio_id");
+    const { data, error } = await ctx.db.from("business_subscriptions").update({ overage_policy: p.data }).eq("business_id", ctx.businessId).select("business_id");
     if (error || !data?.length) return { ok: false, error: "Kein Abo für dieses Studio." };
     return done();
   });
@@ -51,7 +51,7 @@ export async function setOveragePolicy(policy: string): Promise<ActionResult> {
 export async function acknowledgeBudgetAlert(alertId: string): Promise<ActionResult> {
   return admin("billing", async (ctx) => {
     if (!z.uuid().safeParse(alertId).success) return { ok: false, error: "Ungültig." };
-    await ctx.db.from("budget_alerts").update({ acknowledged_at: new Date().toISOString() }).eq("studio_id", ctx.studioId).eq("id", alertId);
+    await ctx.db.from("budget_alerts").update({ acknowledged_at: new Date().toISOString() }).eq("business_id", ctx.businessId).eq("id", alertId);
     revalidatePath("/", "layout");
     return done();
   });
@@ -77,7 +77,7 @@ export async function createTemplate(input: z.input<typeof templateSchema>): Pro
       return { ok: false, error: "Bitte einen Abmeldehinweis ergänzen, z. B. „Keine Nachrichten mehr? Antworte mit STOPP.“" };
     }
     const name = parsed.data.name ?? `kunden_zurueck_${Date.now().toString(36)}`;
-    const { error } = await createServiceClient().from("message_templates").insert({ studio_id: ctx.studioId, ...parsed.data, name, language: "de" });
+    const { error } = await createServiceClient().from("message_templates").insert({ business_id: ctx.businessId, ...parsed.data, name, language: "de" });
     if (error) return { ok: false, error: error.code === "23505" ? "Eine Vorlage mit diesem Namen gibt es bereits." : "Speichern nicht möglich." };
     return done();
   });
@@ -92,9 +92,9 @@ export async function setTemplateStatus(templateId: string, status: string): Pro
     const p = z.object({ id: z.uuid(), status: z.enum(["draft", "submitted", "approved", "rejected"]) }).safeParse({ id: templateId, status });
     if (!p.success) return { ok: false, error: "Ungültig." };
     const db = createServiceClient();
-    const { data } = await db.from("message_templates").update({ status: p.data.status }).eq("studio_id", ctx.studioId).eq("id", p.data.id).select("id");
+    const { data } = await db.from("message_templates").update({ status: p.data.status }).eq("business_id", ctx.businessId).eq("id", p.data.id).select("id");
     if (!data?.length) return { ok: false, error: "Vorlage nicht gefunden." };
-    await db.from("audit_events").insert({ studio_id: ctx.studioId, actor_type: "staff", actor_user_id: ctx.userId, action: "template.status", entity_type: "template", entity_id: p.data.id, details: { status: p.data.status } });
+    await db.from("audit_events").insert({ business_id: ctx.businessId, actor_type: "staff", actor_user_id: ctx.userId, action: "template.status", entity_type: "template", entity_id: p.data.id, details: { status: p.data.status } });
     return done();
   });
 }
@@ -111,7 +111,7 @@ export async function importContacts(formData: FormData): Promise<ActionResult<I
       }
       const read = await readContactFile(file.name, Buffer.from(await file.arrayBuffer()));
       if (read.error || !read.rows) return { ok: false, error: read.error ?? "Datei nicht lesbar." };
-      const summary = await persistImport(createServiceClient(), ctx.studioId, read.rows, file.name, ctx.userId);
+      const summary = await persistImport(createServiceClient(), ctx.businessId, read.rows, file.name, ctx.userId);
       summary.issues = (read.issues ?? []).slice(0, 50);
       revalidatePath("/gespraeche");
       return done(summary);
@@ -140,12 +140,12 @@ export async function createCampaign(input: z.input<typeof campaignSchema>): Pro
     const v = parsed.data;
     if (v.kind === "reactivation" && !v.inactiveDays) return { ok: false, error: "Bitte die Inaktivität in Tagen angeben." };
     const db = createServiceClient();
-    const { data: template } = await db.from("message_templates").select("id, category").eq("studio_id", ctx.studioId).eq("id", v.templateId).maybeSingle();
+    const { data: template } = await db.from("message_templates").select("id, category").eq("business_id", ctx.businessId).eq("id", v.templateId).maybeSingle();
     if (!template) return { ok: false, error: "Vorlage nicht gefunden." };
     const { data: campaign, error } = await db
       .from("campaigns")
       .insert({
-        studio_id: ctx.studioId,
+        business_id: ctx.businessId,
         name: v.name,
         kind: v.kind,
         template_id: v.templateId,
@@ -160,19 +160,19 @@ export async function createCampaign(input: z.input<typeof campaignSchema>): Pro
 
     let queued = 0;
     if (v.kind === "reactivation") {
-      queued = await queueReactivationRecipients(db, ctx.studioId, campaign.id, v.inactiveDays!, new Date());
+      queued = await queueReactivationRecipients(db, ctx.businessId, campaign.id, v.inactiveDays!, new Date());
     } else {
-      const { data: perms } = await db.from("communication_permissions").select("contact_id").eq("studio_id", ctx.studioId).eq("kind", "marketing").eq("status", "granted").eq("source", "import").limit(10_000);
+      const { data: perms } = await db.from("communication_permissions").select("contact_id").eq("business_id", ctx.businessId).eq("kind", "marketing").eq("status", "granted").eq("source", "import").limit(10_000);
       const ids = (perms ?? []).map((p) => p.contact_id);
       for (let i = 0; i < ids.length; i += 500) {
         const { data } = await db
           .from("campaign_recipients")
-          .upsert(ids.slice(i, i + 500).map((contact_id) => ({ studio_id: ctx.studioId, campaign_id: campaign.id, contact_id })), { onConflict: "campaign_id,contact_id", ignoreDuplicates: true })
+          .upsert(ids.slice(i, i + 500).map((contact_id) => ({ business_id: ctx.businessId, campaign_id: campaign.id, contact_id })), { onConflict: "campaign_id,contact_id", ignoreDuplicates: true })
           .select("id");
         queued += data?.length ?? 0;
       }
     }
-    await db.from("audit_events").insert({ studio_id: ctx.studioId, actor_type: "staff", actor_user_id: ctx.userId, action: "campaign.created", entity_type: "campaign", entity_id: campaign.id, details: { kind: v.kind, queued } });
+    await db.from("audit_events").insert({ business_id: ctx.businessId, actor_type: "staff", actor_user_id: ctx.userId, action: "campaign.created", entity_type: "campaign", entity_id: campaign.id, details: { kind: v.kind, queued } });
     return done({ queued, id: campaign.id });
   });
 }
@@ -204,8 +204,8 @@ export async function previewAudience(input: z.input<typeof previewSchema>): Pro
     const db = createServiceClient();
     const now = new Date();
     const [counts, billing] = await Promise.all([
-      countAudience(db, ctx.studioId, { kind: v.kind, inactiveDays: v.inactiveDays, quarter: quarterOf(now) }, now),
-      getStudioBilling(db, ctx.studioId, now),
+      countAudience(db, ctx.businessId, { kind: v.kind, inactiveDays: v.inactiveDays, quarter: quarterOf(now) }, now),
+      getBusinessBilling(db, ctx.businessId, now),
     ]);
     const price = ctx.config.costs.whatsappTemplateEur ?? 0;
     return done({
@@ -233,17 +233,17 @@ export async function changeCampaign(campaignId: string, action: "start" | "paus
       if (feature) return { ok: false, error: feature };
     }
     const db = createServiceClient();
-    const { data: c } = await db.from("campaigns").select("id, status, message_templates(status)").eq("studio_id", ctx.studioId).eq("id", campaignId).maybeSingle();
+    const { data: c } = await db.from("campaigns").select("id, status, message_templates(status)").eq("business_id", ctx.businessId).eq("id", campaignId).maybeSingle();
     if (!c || !STATUS_TRANSITIONS[action].includes(c.status)) return { ok: false, error: "In diesem Zustand nicht möglich." };
     if (action === "start" && c.message_templates?.status !== "approved") {
       return { ok: false, error: "Die Vorlage ist noch nicht von Meta freigegeben." };
     }
     const next = action === "start" ? "running" : action === "pause" ? "paused" : "cancelled";
-    await db.from("campaigns").update({ status: next, ...(action === "start" ? { started_at: new Date().toISOString() } : {}) }).eq("id", c.id).eq("studio_id", ctx.studioId);
-    await db.from("audit_events").insert({ studio_id: ctx.studioId, actor_type: "staff", actor_user_id: ctx.userId, action: `campaign.${action}`, entity_type: "campaign", entity_id: c.id });
+    await db.from("campaigns").update({ status: next, ...(action === "start" ? { started_at: new Date().toISOString() } : {}) }).eq("id", c.id).eq("business_id", ctx.businessId);
+    await db.from("audit_events").insert({ business_id: ctx.businessId, actor_type: "staff", actor_user_id: ctx.userId, action: `campaign.${action}`, entity_type: "campaign", entity_id: c.id });
     let sent: number | undefined;
     // Erstes Paket sofort, weitere über den Scheduler (kleine Pakete)
-    if (action === "start") sent = (await runCampaignBatch(db, ctx.config, ctx.studioId, c.id, new Date())).sent;
+    if (action === "start") sent = (await runCampaignBatch(db, ctx.config, ctx.businessId, c.id, new Date())).sent;
     return done({ sent });
   });
 }

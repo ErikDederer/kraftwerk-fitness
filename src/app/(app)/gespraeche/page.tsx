@@ -36,10 +36,10 @@ export default async function GespraechePage({ searchParams }: PageProps<"/gespr
   ]);
   const allowedOrigin = new URL(ctx.config.baseUrl).origin;
   const simulatorEnabled = ctx.config.isDemo || process.env.NODE_ENV !== "production" || ctx.role === "owner" || ctx.role === "admin";
-  // Link in die Team-Inbox (Account-ID ist nicht geheim; Lesen studio-gebunden über den Server)
+  // Link in die Team-Inbox (Account-ID ist nicht geheim; Lesen business-gebunden über den Server)
   const inboxBase = ctx.config.chatwoot.publicUrl;
   const { data: cwLink } = inboxBase
-    ? await createServiceClient().from("chatwoot_links").select("account_id").eq("studio_id", ctx.studioId).maybeSingle()
+    ? await createServiceClient().from("chatwoot_links").select("account_id").eq("business_id", ctx.businessId).maybeSingle()
     : { data: null };
   const backHref = `/gespraeche${q || status ? `?${new URLSearchParams({ ...(q ? { q } : {}), ...(status ? { status } : {}) })}` : ""}`;
 
@@ -91,7 +91,7 @@ export default async function GespraechePage({ searchParams }: PageProps<"/gespr
                     channel={detail.conversation.channel}
                     messages={detail.messages}
                     allowedOrigin={allowedOrigin}
-                    studioName={ctx.studioName}
+                    businessName={ctx.businessName}
                     assistantName={ctx.assistantName}
                   />
                 )}
