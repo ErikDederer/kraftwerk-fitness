@@ -13,7 +13,7 @@ import { inviteMember, removeMember, revokeInvitation } from "@/server/actions/t
 type Member = { userId: string; name: string; role: "owner" | "admin" | "staff"; roleLabel: string };
 type Invitation = { id: string; email: string; roleLabel: string; expiresAt: string };
 
-/** Team: Mitglieder, offene Einladungen und „Teammitglied einladen“ (nur Inhaber·in/Admin sehen diese Seite). */
+/** Team: Personen, offene Einladungen und „Teammitglied einladen“ (nur Inhaber·in/Admin sehen diese Seite). */
 export function TeamManager({ members, invitations, currentUserId, isDemo }: { members: Member[]; invitations: Invitation[]; currentUserId: string; isDemo: boolean }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -83,7 +83,7 @@ function RemoveMember({ name, onConfirm, pending }: { name: string; onConfirm: (
         <DialogHeader>
           <DialogTitle>{name} entfernen?</DialogTitle>
           <DialogDescription>
-            {name} kann sich danach nicht mehr für dein Studio anmelden. Gespräche, die {name} gerade betreut, gehen zurück an das Team.
+            {name} kann sich danach nicht mehr für deinen Betrieb anmelden. Gespräche, die {name} gerade betreut, gehen zurück an das Team.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>

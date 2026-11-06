@@ -4,13 +4,13 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { ACTIVE_STUDIO_COOKIE, AuthorizationError, getSessionUser, requireStaff } from "@/server/auth/context";
+import { ACTIVE_BUSINESS_COOKIE, AuthorizationError, getSessionUser, requireStaff } from "@/server/auth/context";
 import { BillingError, createCheckoutSession, createPortalSession } from "@/server/billing/stripe";
 import { isChannelKey } from "@/domain/channels";
 import { connectWebChat, disconnectChannel, simulateChannel } from "@/server/chatwoot/channels";
 import { provisionChatwoot, type ProvisionResult } from "@/server/chatwoot/platform";
 import { getConfig } from "@/server/config";
-import { createStudioForUser } from "@/server/onboarding/studio";
+import { createBusinessForUser } from "@/server/onboarding/business";
 import { rateLimit } from "@/server/rate-limit";
 import { createServiceClient, createUserClient } from "@/server/supabase/clients";
 import type { ActionResult } from "./inbox";
@@ -23,6 +23,8 @@ const registerSchema = z.object({
   terms: z.literal("on", { error: "Bitte AGB und Datenschutzhinweise akzeptieren." }),
   // Honeypot gegen einfache Bots (muss leer bleiben)
   website: z.string().max(0).optional(),
+  // Gewählte Branche (nur Vorbelegung für die Einrichtung, keine Berechtigung)
+  branch: z.string().regex(/^[a-z][a-z0-9_]{1,39}$/).optional(),
 });
 
 /** Registrierung (E-Mail + Passwort). Mit E-Mail-Bestätigung geht es nach dem Klick auf den Link weiter. */
@@ -34,6 +36,7 @@ export async function registerAccount(_prev: RegisterState, formData: FormData):
     password: formData.get("password"),
     terms: formData.get("terms"),
     website: formData.get("website") ?? "",
+    branch: formData.get("branch") || undefined,
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Bitte Eingaben prüfen." };
   const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
@@ -43,36 +46,41 @@ export async function registerAccount(_prev: RegisterState, formData: FormData):
   const { data, error } = await db.auth.signUp({
     email: parsed.data.email.toLowerCase(),
     password: parsed.data.password,
-    options: { emailRedirectTo: `${config.baseUrl}/onboarding` },
+    options: {
+      emailRedirectTo: `${config.baseUrl}/onboarding${parsed.data.branch ? `?branche=${parsed.data.branch}` : ""}`,
+      data: parsed.data.branch ? { branch_code: parsed.data.branch } : undefined,
+    },
   });
   // Neutrale Meldung – verrät nicht, ob die E-Mail schon registriert ist
   if (error) return { error: "Registrierung nicht möglich. Bitte Angaben prüfen oder anmelden." };
   if (!data.session) return { confirmEmail: true };
-  redirect("/onboarding");
+  redirect(parsed.data.branch ? `/onboarding?branche=${parsed.data.branch}` : "/onboarding");
 }
 
-const studioSchema = z.object({
-  studioName: z.string().trim().min(2, { error: "Bitte den Namen des Studios angeben." }).max(120),
+const businessSchema = z.object({
+  businessName: z.string().trim().min(2, { error: "Bitte den Namen des Betriebs angeben." }).max(120),
   displayName: z.string().trim().min(2, { error: "Bitte gib deinen Namen an." }).max(80),
   planCode: z.string().regex(/^[a-z0-9_]{2,30}$/),
+  branchCode: z.string({ error: "Bitte wähle aus, was für ein Betrieb du bist." }).regex(/^[a-z][a-z0-9_]{1,39}$/, { error: "Bitte wähle aus, was für ein Betrieb du bist." }),
 });
 
-export type StudioState = { error?: string };
+export type BusinessState = { error?: string };
 
-/** Schritt 1: Studio anlegen (Inhaber·in = angemeldete Person). */
-export async function createStudio(_prev: StudioState, formData: FormData): Promise<StudioState> {
+/** Schritt 1: Betrieb anlegen (Inhaber·in = angemeldete Person). */
+export async function createBusiness(_prev: BusinessState, formData: FormData): Promise<BusinessState> {
   const user = await getSessionUser();
   if (!user) redirect("/login");
-  const parsed = studioSchema.safeParse({
-    studioName: formData.get("studioName"),
+  const parsed = businessSchema.safeParse({
+    businessName: formData.get("businessName"),
     displayName: formData.get("displayName"),
     planCode: formData.get("planCode"),
+    branchCode: formData.get("branchCode"),
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Bitte Eingaben prüfen." };
-  if (!rateLimit(`create-studio:${user.id}`, 5, 60 * 60_000).ok) return { error: "Zu viele Versuche. Bitte später erneut." };
-  const r = await createStudioForUser(createServiceClient(), { userId: user.id, ...parsed.data });
+  if (!rateLimit(`create-business:${user.id}`, 5, 60 * 60_000).ok) return { error: "Zu viele Versuche. Bitte später erneut." };
+  const r = await createBusinessForUser(createServiceClient(), { userId: user.id, ...parsed.data });
   if (!r.ok) return { error: r.error };
-  (await cookies()).set(ACTIVE_STUDIO_COOKIE, r.studioId, {
+  (await cookies()).set(ACTIVE_BUSINESS_COOKIE, r.businessId, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
@@ -81,7 +89,7 @@ export async function createStudio(_prev: StudioState, formData: FormData): Prom
   });
   // Team-Inbox gleich mit anlegen (Account, Bot, Team, Einrichtungs-Nutzer) – die Inhaberin sieht davon nichts.
   // Schlägt das fehl (z. B. Inbox gerade nicht erreichbar), bietet „Kanäle“ einen Knopf zum erneuten Versuch.
-  await provisionChatwoot(createServiceClient(), user.config, { id: r.studioId, name: parsed.data.studioName }, { email: user.email ?? "", name: parsed.data.displayName }).catch(
+  await provisionChatwoot(createServiceClient(), user.config, { id: r.businessId, name: parsed.data.businessName }, { email: user.email ?? "", name: parsed.data.displayName }).catch(
     () => null,
   );
   redirect("/onboarding?schritt=kanaele");
@@ -93,7 +101,7 @@ export async function setupInbox(): Promise<ActionResult<ProvisionResult>> {
     const ctx = await requireStaff(["owner"]);
     if (!rateLimit(`provision:${ctx.userId}`, 3, 60 * 60_000).ok) return { ok: false, error: "Bitte später erneut versuchen." };
     const user = await getSessionUser();
-    const r = await provisionChatwoot(createServiceClient(), ctx.config, { id: ctx.studioId, name: ctx.studioName }, { email: user?.email ?? "", name: ctx.displayName });
+    const r = await provisionChatwoot(createServiceClient(), ctx.config, { id: ctx.businessId, name: ctx.businessName }, { email: user?.email ?? "", name: ctx.displayName });
     if (!r.ok) return { ok: false, error: r.error };
     revalidatePath("/onboarding");
     revalidatePath("/einstellungen");
@@ -108,7 +116,7 @@ export async function connectWebsiteChat(): Promise<ActionResult<{ token: string
   try {
     const ctx = await requireStaff(["owner", "admin"]);
     if (!rateLimit(`webchat:${ctx.userId}`, 5, 60 * 60_000).ok) return { ok: false, error: "Bitte später erneut versuchen." };
-    const r = await connectWebChat(createServiceClient(), ctx.config, { id: ctx.studioId, name: ctx.studioName });
+    const r = await connectWebChat(createServiceClient(), ctx.config, { id: ctx.businessId, name: ctx.businessName });
     if (!r.ok) return { ok: false, error: r.error };
     revalidatePath("/einstellungen");
     revalidatePath("/onboarding");
@@ -124,7 +132,7 @@ export async function simulateChannelConnection(channel: string): Promise<Action
     const ctx = await requireStaff(["owner", "admin"]);
     if (!ctx.config.isDemo) return { ok: false, error: "Nur im Demo-Modus." };
     if (!isChannelKey(channel)) return { ok: false, error: "Unbekannter Kanal." };
-    if (!(await simulateChannel(createServiceClient(), ctx.studioId, channel))) return { ok: false, error: "Deine Team-Inbox ist noch nicht eingerichtet." };
+    if (!(await simulateChannel(createServiceClient(), ctx.businessId, channel))) return { ok: false, error: "Deine Team-Inbox ist noch nicht eingerichtet." };
     revalidatePath("/einstellungen");
     revalidatePath("/onboarding");
     return { ok: true };
@@ -140,15 +148,15 @@ export async function disconnectChannelAction(channel: string): Promise<ActionRe
     if (!isChannelKey(channel)) return { ok: false, error: "Unbekannter Kanal." };
     if (!rateLimit(`channel-disconnect:${ctx.userId}`, 10, 60 * 60_000).ok) return { ok: false, error: "Bitte später erneut versuchen." };
     const db = createServiceClient();
-    const r = await disconnectChannel(db, ctx.config, ctx.studioId, channel);
+    const r = await disconnectChannel(db, ctx.config, ctx.businessId, channel);
     if (!r.ok) return r;
     await db.from("audit_events").insert({
-      studio_id: ctx.studioId,
+      business_id: ctx.businessId,
       actor_type: "staff",
       actor_user_id: ctx.userId,
       action: "channel.disconnected",
-      entity_type: "studio",
-      entity_id: ctx.studioId,
+      entity_type: "business",
+      entity_id: ctx.businessId,
       details: { channel },
     });
     revalidatePath("/einstellungen");
@@ -164,7 +172,7 @@ export async function startCheckout(): Promise<ActionResult<{ url: string }>> {
   try {
     const ctx = await requireStaff(["owner"]);
     const user = await getSessionUser();
-    const url = await createCheckoutSession(createServiceClient(), ctx.config, ctx.studioId, user?.email ?? null);
+    const url = await createCheckoutSession(createServiceClient(), ctx.config, ctx.businessId, user?.email ?? null);
     return { ok: true, data: { url } };
   } catch (e) {
     if (e instanceof AuthorizationError || e instanceof BillingError) return { ok: false, error: e.message };
@@ -175,7 +183,7 @@ export async function startCheckout(): Promise<ActionResult<{ url: string }>> {
 export async function openBillingPortal(): Promise<ActionResult<{ url: string }>> {
   try {
     const ctx = await requireStaff(["owner"]);
-    return { ok: true, data: { url: await createPortalSession(createServiceClient(), ctx.config, ctx.studioId) } };
+    return { ok: true, data: { url: await createPortalSession(createServiceClient(), ctx.config, ctx.businessId) } };
   } catch (e) {
     if (e instanceof AuthorizationError || e instanceof BillingError) return { ok: false, error: e.message };
     return { ok: false, error: "Kundenportal nicht verfügbar." };
@@ -185,6 +193,6 @@ export async function openBillingPortal(): Promise<ActionResult<{ url: string }>
 /** Einrichtung als abgeschlossen markieren. */
 export async function completeOnboarding(): Promise<void> {
   const ctx = await requireStaff(["owner", "admin"]);
-  await ctx.db.from("studios").update({ onboarding_completed_at: new Date().toISOString() }).eq("id", ctx.studioId);
+  await ctx.db.from("businesses").update({ onboarding_completed_at: new Date().toISOString() }).eq("id", ctx.businessId);
   redirect("/start");
 }

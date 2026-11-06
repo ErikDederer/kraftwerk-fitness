@@ -1,5 +1,6 @@
 "use client";
 
+import { useBranch } from "@/components/branch/branch-provider";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { LoaderCircle, Send, Smartphone } from "lucide-react";
@@ -14,13 +15,11 @@ import type { ThreadMessage } from "@/server/queries/inbox";
 import { MessageText } from "./message-text";
 import { ScrollAnchor } from "./scroll-anchor";
 
-export const QUICK_REPLIES = [
-  "Hallo, ich möchte ein Probetraining buchen.",
+/** Allgemeine Schnellantworten; davor stehen die Beispielnachrichten des Branchenpakets. */
+const QUICK_REPLIES = [
   "Morgen Nachmittag",
   "1",
   "Ja",
-  "Was kostet eine Mitgliedschaft?",
-  "Ja, schick mir den Link.",
   "Wann habt ihr geöffnet?",
   "Ich möchte mit einem Mitarbeiter sprechen.",
   "Bitte keine weiteren Nachrichten.",
@@ -50,10 +49,10 @@ export function Simulator({
   channel,
   messages,
   allowedOrigin,
-  studioName,
+  businessName,
   assistantName,
 }: {
-  studioName: string;
+  businessName: string;
   assistantName: string;
   conversationId: string;
   contactName: string;
@@ -62,6 +61,7 @@ export function Simulator({
   allowedOrigin: string;
 }) {
   const router = useRouter();
+  const branch = useBranch();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const [pending, start] = useTransition();
@@ -108,7 +108,7 @@ export function Simulator({
                   <div className={cn("max-w-[85%] rounded-lg px-3 py-1.5 text-sm shadow-xs", mine ? theme.mine : "bg-white")}>
                     {!mine && (
                       <span className={cn("block text-[11px] font-semibold", theme.name)}>
-                        {m.role === "assistant" ? `${studioName} · ${assistantName} (KI)` : `${studioName} · Team`}
+                        {m.role === "assistant" ? `${businessName} · ${assistantName} (KI)` : `${businessName} · Team`}
                       </span>
                     )}
                     <MessageText text={m.body} allowedOrigin={allowedOrigin} />
@@ -131,7 +131,7 @@ export function Simulator({
             Schnellantworten
           </p>
           <div className="mb-3 flex max-h-24 flex-wrap gap-1.5 overflow-y-auto" role="group" aria-labelledby="quick-replies-label">
-            {QUICK_REPLIES.map((q) => (
+            {[...new Set([...branch.suggestions, ...QUICK_REPLIES, ...(branch.membershipFlow ? ["Ja, schick mir den Link."] : [])])].map((q) => (
               <button
                 key={q}
                 type="button"

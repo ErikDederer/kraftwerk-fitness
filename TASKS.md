@@ -7,7 +7,25 @@ Was menschliches Handeln braucht, steht in [HANDOFF.md](HANDOFF.md); die Zielarc
 
 Status: ⏳ offen · 🚧 in Arbeit · ✅ in `dev` gemergt · ⛔ blockiert (siehe HANDOFF.md)
 
-**Stand:** Produktplan 9–16 und Review-Runden 17–30 in `dev`. Menschliche Schritte: HANDOFF.md → „Go-Live-Reihenfolge“.
+**Stand:** Produktplan 9–16 und Review-Runden 17–30 in `dev`; Runde „Branchen & Performance“ (31–39) in Arbeit. Menschliche Schritte: HANDOFF.md → „Go-Live-Reihenfolge“.
+
+## Branchen & Performance
+
+Ziel: Tresen AI wird von „nur Fitnessstudios“ zur branchenübergreifenden KI-Rezeption für Dienstleister.
+Branchenunterschiede sind Daten (`branch_packages`), der Code kennt nur drei Buchungsmodelle (Slot, Stay, Lead).
+Medizin/Physiotherapie bewusst nicht (Gesundheitsdaten).
+
+| # | Branch | Inhalt | Status | PR |
+|---|---|---|---|---|
+| 31 | `feat/business-branches` | `studios` → `businesses` (Migration, Daten bleiben), `branch_packages` + Seed (30 Branchen), Wörterbuch in UI/Assistentin, Registrierung mit Branchenwahl, Demo-Betriebe je Modell | 🚧 | |
+| 32 | `perf/pagination-virtualization` | Keyset-Pagination, Virtualisierung, Indizes, serverseitige Suche (pg_trgm), Large-Seed, Lasttests | ⏳ | |
+| 33 | `feat/slot-model` | Ressourcen-Typen, Kapazität; Pakete Beauty, Tattoo, Restaurant, Werkstatt funktionsfähig | ⏳ | |
+| 34 | `feat/lead-and-external-link` | Lead-Modus (Anfragen statt Kalender), externer Buchungslink | ⏳ | |
+| 35 | `feat/stay-model` | Stay für Hotel/Ferienwohnung/Autovermietung/Verleih, Belegungsplan | ⏳ | |
+| 36 | `perf/model-context-summary` | Kontextbegrenzung + fortlaufende Zusammenfassung | ⏳ | |
+| 37 | `feat/branch-landing-pages` | Neutrale Startseite, 14 Branchen-Unterseiten | ⏳ | |
+| 38 | `fix/small-review` | Tageszeiten, „Widerspruch erfassen“ nur mit Einwilligung, Kostenvergleich | ⏳ | |
+| 39 | `docs/branches` | ARCHITECTURE.md, README, DEMO.md (Demo je Modell), HANDOFF.md | ⏳ | |
 
 ## Review-Runde 2: Echte Daten schützen & verständlicher
 
@@ -73,6 +91,14 @@ Leitprinzip: so einfach wie möglich, eine klare Aktion pro Bildschirm, Details 
 - TASKS.md und ggf. HANDOFF.md aktualisiert
 
 ## Akzeptanzkriterien
+
+### 31. Branchen & Umbenennung
+- Migration benennt `studios` → `businesses`, `studio_id` → `business_id` (alle Tabellen), Constraints/Indizes/Richtlinien/Trigger und Funktionsrümpfe um; Daten, Fremdschlüssel und RLS bleiben erhalten, Ausführungsrechte von RPCs exakt wiederhergestellt (Test)
+- `branch_packages` (Code, Name, Icon, Gruppe, Buchungsmodell, Wörterbuch, Fragebogen, Leistungen, Startressourcen, Vorlagen, Kennzahlen, Lead-Felder, Testchat-Beispiele, Landingpage-Inhalt); öffentlich nur lesbar (RLS-Test); Seed aller Branchen aus `scripts/branch-packages/catalog.ts` (`pnpm branches:sql`)
+- `businesses.branch_code` (FK, nur Service-Rolle änderbar); Wissensthemen und Leistungscodes frei je Paket
+- UI-Begriffe aus dem Wörterbuch (Navigation, Start, Kontakte, Termine, Assistentin, Zurückholen, Kontaktkarte, Testchat); Systemprompt, Werkzeuge und Demo-Modell aus dem Paket
+- Registrierung: „Was für ein Betrieb bist du?“ (Kacheln nach Gruppen, Suche), `?branche=hotel` übernimmt die Branche bis in die Einrichtung; Anlage nutzt Fragebogen, Leistungen, Ressourcen und Vorlage des Pakets
+- Demo-Betriebe Friseur, Restaurant, Hotel, Handwerk zusätzlich zum Fitness-Demo, Wechsel in der Sidebar
 
 ### 0. Produktplan
 - docs/ARCHITECTURE.md (Zielbild, Datenfluss einer Nachricht, Abgrenzung Chatwoot ↔ App ↔ Supabase)

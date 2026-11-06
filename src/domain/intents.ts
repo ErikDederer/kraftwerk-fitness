@@ -36,7 +36,7 @@ const OPT_OUT_PATTERNS = [
 export function isOptOut(text: string): boolean {
   const t = normalize(text);
   if (t.length > 300) return false;
-  // „Mitgliedschaft abmelden“/„kündigen“ ist kein Nachrichten-Widerspruch
+  // „Vertrag abmelden“/„kündigen“ ist kein Nachrichten-Widerspruch
   if (u(/\b(mitgliedschaft|vertrag|kurs|termin)\b.*\b(abmelden|kündigen)\b/).test(t)) return false;
   return OPT_OUT_PATTERNS.some((p) => p.test(t));
 }

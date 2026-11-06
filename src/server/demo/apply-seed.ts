@@ -5,6 +5,7 @@ import { channelForSource } from "@/domain/labels";
 import { modelCallCostEur } from "@/domain/pricing";
 import { berlinToUtc } from "@/lib/time";
 import { DEMO_ACCOUNTS } from "@/domain/channels";
+import { BRANCH_DEMO_IDS, seedBranchDemos } from "./branch-demos";
 
 /** Beispielwerte für die Demo (Größenordnung Claude Haiku). */
 const DEMO_TOKENS_PER_REPLY = 1800;
@@ -14,12 +15,12 @@ import {
   AVAILABILITY,
   CONTACTS,
   DEMO_STAFF,
-  DEMO_STUDIO,
-  DEMO_STUDIO_2,
-  DEMO_STUDIO_ID,
-  STUDIO_2_CONTACT,
-  STUDIO_2_KNOWLEDGE,
-  STUDIO_2_TRAINERS,
+  DEMO_BUSINESS,
+  DEMO_BUSINESS_2,
+  DEMO_BUSINESS_ID,
+  BUSINESS_2_CONTACT,
+  BUSINESS_2_KNOWLEDGE,
+  BUSINESS_2_TRAINERS,
   INACTIVE_MEMBERS,
   KNOWLEDGE,
   SERVICES,
@@ -65,17 +66,17 @@ export async function applyDemoSeed(db: ServiceDb, opts: { now: Date; staffPassw
   const { now, staffPassword } = opts;
   const today = seedToday(now);
 
-  must(await db.from("studios").delete().in("id", [DEMO_STUDIO.id, DEMO_STUDIO_2.id]), "reset studios");
-  for (const st of [DEMO_STUDIO, DEMO_STUDIO_2]) {
+  must(await db.from("businesses").delete().in("id", [DEMO_BUSINESS.id, DEMO_BUSINESS_2.id, ...BRANCH_DEMO_IDS]), "reset businesses");
+  for (const st of [DEMO_BUSINESS, DEMO_BUSINESS_2]) {
     must(
-      await db.from("studios").insert({
+      await db.from("businesses").insert({
         id: st.id,
         name: st.name,
         slug: st.slug,
         assistant_name: st.assistantName,
         address_form: st.addressForm,
       }),
-      "studio",
+      "business",
     );
   }
 
@@ -83,10 +84,10 @@ export async function applyDemoSeed(db: ServiceDb, opts: { now: Date; staffPassw
   for (const s of DEMO_STAFF) {
     const userId = await ensureStaffUser(db, s.email, staffPassword);
     staffIds.set(s.email, userId);
-    for (const studioId of s.studios) {
+    for (const businessId of s.businesses) {
       must(
         await db.from("staff_memberships").insert({
-          studio_id: studioId,
+          business_id: businessId,
           user_id: userId,
           role: s.role,
           display_name: s.displayName,
@@ -96,13 +97,14 @@ export async function applyDemoSeed(db: ServiceDb, opts: { now: Date; staffPassw
     }
   }
 
-  await seedSecondStudio(db, now);
-  await seedBilling(db, now, staffIds.get(DEMO_STAFF[0].email) ?? null);
+  await seedSecondBusiness(db, now);
+  const billingAccountId = await seedBilling(db, now, staffIds.get(DEMO_STAFF[0].email) ?? null);
+  await seedBranchDemos(db, { now, ownerId: staffIds.get(DEMO_STAFF[0].email) ?? null, billingAccountId });
 
   const trainers = must(
     await db
       .from("trainers")
-      .insert(TRAINERS.map((t) => ({ studio_id: DEMO_STUDIO_ID, name: t.name, color: t.color })))
+      .insert(TRAINERS.map((t) => ({ business_id: DEMO_BUSINESS_ID, name: t.name, color: t.color })))
       .select("id, name"),
     "trainers",
   );
@@ -111,7 +113,7 @@ export async function applyDemoSeed(db: ServiceDb, opts: { now: Date; staffPassw
   const services = must(
     await db
       .from("services")
-      .insert(SERVICES.map((s) => ({ studio_id: DEMO_STUDIO_ID, code: s.code, name: s.name, duration_minutes: s.duration })))
+      .insert(SERVICES.map((s) => ({ business_id: DEMO_BUSINESS_ID, code: s.code, name: s.name, duration_minutes: s.duration })))
       .select("id, code"),
     "services",
   );
@@ -121,7 +123,7 @@ export async function applyDemoSeed(db: ServiceDb, opts: { now: Date; staffPassw
     await db.from("trainer_availability").insert(
       AVAILABILITY.flatMap((a) =>
         a.weekdays.map((weekday) => ({
-          studio_id: DEMO_STUDIO_ID,
+          business_id: DEMO_BUSINESS_ID,
           trainer_id: trainerId(a.trainer),
           weekday,
           start_time: a.start,
@@ -135,14 +137,14 @@ export async function applyDemoSeed(db: ServiceDb, opts: { now: Date; staffPassw
   must(
     await db
       .from("knowledge_items")
-      .insert(KNOWLEDGE.map((k, i) => ({ studio_id: DEMO_STUDIO_ID, key: k.key, title: k.title, content: k.content, sort: i }))),
+      .insert(KNOWLEDGE.map((k, i) => ({ business_id: DEMO_BUSINESS_ID, key: k.key, title: k.title, content: k.content, sort: i }))),
     "knowledge",
   );
 
   // Kanäle passend zu den Seed-Gesprächen (WhatsApp, Instagram, Website-Chat) – fiktive Konten, keine echte Inbox
   must(
     await db.from("chatwoot_links").insert({
-      studio_id: DEMO_STUDIO_ID,
+      business_id: DEMO_BUSINESS_ID,
       account_id: DEMO_CHATWOOT_ACCOUNT_ID,
       webhook_token_hash: createHash("sha256").update(`demo-webhook:${randomUUID()}`).digest("hex"),
       connected_channels: ["whatsapp", "instagram", "web"],
@@ -163,7 +165,7 @@ export async function applyDemoSeed(db: ServiceDb, opts: { now: Date; staffPassw
       await db
         .from("contacts")
         .insert({
-          studio_id: DEMO_STUDIO_ID,
+          business_id: DEMO_BUSINESS_ID,
           display_name: c.name,
           phone: c.phone,
           source: c.source,
@@ -187,7 +189,7 @@ export async function applyDemoSeed(db: ServiceDb, opts: { now: Date; staffPassw
         await db
           .from("conversations")
           .insert({
-            studio_id: DEMO_STUDIO_ID,
+            business_id: DEMO_BUSINESS_ID,
             contact_id: contact.id,
             channel: channelForSource(c.source),
             status: conv.status,
@@ -205,7 +207,7 @@ export async function applyDemoSeed(db: ServiceDb, opts: { now: Date; staffPassw
       must(
         await db.from("messages").insert(
           conv.messages.map((m, i) => ({
-            studio_id: DEMO_STUDIO_ID,
+            business_id: DEMO_BUSINESS_ID,
             conversation_id: row.id,
             role: m.role,
             body: m.body,
@@ -221,7 +223,7 @@ export async function applyDemoSeed(db: ServiceDb, opts: { now: Date; staffPassw
       const sentAt = new Date(now.getTime() - c.membership.sentDaysAgo * 86_400_000 - 30 * 60_000);
       must(
         await db.from("membership_flows").insert({
-          studio_id: DEMO_STUDIO_ID,
+          business_id: DEMO_BUSINESS_ID,
           contact_id: contact.id,
           conversation_id: conversationId ?? null,
           status: c.membership.status,
@@ -236,7 +238,7 @@ export async function applyDemoSeed(db: ServiceDb, opts: { now: Date; staffPassw
     for (const p of c.permissions ?? []) {
       must(
         await db.from("communication_permissions").insert({
-          studio_id: DEMO_STUDIO_ID,
+          business_id: DEMO_BUSINESS_ID,
           contact_id: contact.id,
           kind: p.kind,
           status: p.status,
@@ -249,7 +251,7 @@ export async function applyDemoSeed(db: ServiceDb, opts: { now: Date; staffPassw
     if (c.followup && conversationId) {
       must(
         await db.from("scheduled_followups").insert({
-          studio_id: DEMO_STUDIO_ID,
+          business_id: DEMO_BUSINESS_ID,
           contact_id: contact.id,
           conversation_id: conversationId,
           kind: "membership_reminder",
@@ -266,7 +268,7 @@ export async function applyDemoSeed(db: ServiceDb, opts: { now: Date; staffPassw
     const duration = SERVICES.find((s) => s.code === a.service)!.duration;
     must(
       await db.from("appointments").insert({
-        studio_id: DEMO_STUDIO_ID,
+        business_id: DEMO_BUSINESS_ID,
         trainer_id: trainerId(a.trainer),
         contact_id: contactIds.get(a.contact)!,
         service_id: serviceId(a.service),
@@ -283,7 +285,7 @@ export async function applyDemoSeed(db: ServiceDb, opts: { now: Date; staffPassw
 
   must(
     await db.from("audit_events").insert({
-      studio_id: DEMO_STUDIO_ID,
+      business_id: DEMO_BUSINESS_ID,
       actor_type: "system",
       action: "demo.seeded",
       details: { contacts: CONTACTS.length },
@@ -291,23 +293,23 @@ export async function applyDemoSeed(db: ServiceDb, opts: { now: Date; staffPassw
     "audit",
   );
 
-  return { studioId: DEMO_STUDIO_ID, contacts: CONTACTS.length };
+  return { businessId: DEMO_BUSINESS_ID, contacts: CONTACTS.length };
 }
 
 /** Zweites Demo-Studio: wenige Daten, eigene Stimme (Sie-Form) – nur zur Sichtbarkeit der Mandantentrennung. */
-async function seedSecondStudio(db: ServiceDb, now: Date) {
-  const studioId = DEMO_STUDIO_2.id;
+async function seedSecondBusiness(db: ServiceDb, now: Date) {
+  const businessId = DEMO_BUSINESS_2.id;
   const trainers = must(
     await db
       .from("trainers")
-      .insert(STUDIO_2_TRAINERS.map((t) => ({ studio_id: studioId, name: t.name, color: t.color })))
+      .insert(BUSINESS_2_TRAINERS.map((t) => ({ business_id: businessId, name: t.name, color: t.color })))
       .select("id"),
     "trainers (2)",
   );
   must(
     await db.from("services").insert(
       SERVICES.filter((s) => s.code !== "personal_training").map((s) => ({
-        studio_id: studioId,
+        business_id: businessId,
         code: s.code,
         name: s.name,
         duration_minutes: s.duration,
@@ -318,7 +320,7 @@ async function seedSecondStudio(db: ServiceDb, now: Date) {
   must(
     await db.from("trainer_availability").insert(
       [1, 2, 3, 4, 5, 6].map((weekday) => ({
-        studio_id: studioId,
+        business_id: businessId,
         trainer_id: trainers[0].id,
         weekday,
         start_time: "09:00",
@@ -330,13 +332,13 @@ async function seedSecondStudio(db: ServiceDb, now: Date) {
   must(
     await db
       .from("knowledge_items")
-      .insert(STUDIO_2_KNOWLEDGE.map((k, i) => ({ studio_id: studioId, key: k.key, title: k.title, content: k.content, sort: i }))),
+      .insert(BUSINESS_2_KNOWLEDGE.map((k, i) => ({ business_id: businessId, key: k.key, title: k.title, content: k.content, sort: i }))),
     "knowledge (2)",
   );
   const contact = must(
     await db
       .from("contacts")
-      .insert({ studio_id: studioId, display_name: STUDIO_2_CONTACT.name, phone: STUDIO_2_CONTACT.phone, source: "website" })
+      .insert({ business_id: businessId, display_name: BUSINESS_2_CONTACT.name, phone: BUSINESS_2_CONTACT.phone, source: "website" })
       .select("id")
       .single(),
     "contact (2)",
@@ -346,7 +348,7 @@ async function seedSecondStudio(db: ServiceDb, now: Date) {
     await db
       .from("conversations")
       .insert({
-        studio_id: studioId,
+        business_id: businessId,
         contact_id: contact.id,
         channel: "web",
         status: "ai_active",
@@ -359,30 +361,31 @@ async function seedSecondStudio(db: ServiceDb, now: Date) {
   );
   must(
     await db.from("messages").insert([
-      { studio_id: studioId, conversation_id: conv.id, role: "customer", body: STUDIO_2_CONTACT.question, created_at: new Date(started + 60_000).toISOString() },
-      { studio_id: studioId, conversation_id: conv.id, role: "assistant", body: STUDIO_2_CONTACT.answer, created_at: new Date(started + 120_000).toISOString() },
+      { business_id: businessId, conversation_id: conv.id, role: "customer", body: BUSINESS_2_CONTACT.question, created_at: new Date(started + 60_000).toISOString() },
+      { business_id: businessId, conversation_id: conv.id, role: "assistant", body: BUSINESS_2_CONTACT.answer, created_at: new Date(started + 120_000).toISOString() },
     ]),
     "messages (2)",
   );
 }
 
 /** Abos (Kette: Nord = Pro, Süd = Start), Vorlage, inaktive Mitglieder mit Einwilligung, Nutzungskosten. */
-async function seedBilling(db: ServiceDb, now: Date, ownerId: string | null) {
+async function seedBilling(db: ServiceDb, now: Date, ownerId: string | null): Promise<string> {
+  // Rückgabe: Abrechnungskonto der Demo-Kette (auch für die Branchen-Demos)
   must(await db.from("billing_accounts").delete().eq("name", "Demo-Kette (fiktiv)"), "reset billing");
   const account = must(
     await db.from("billing_accounts").insert({ name: "Demo-Kette (fiktiv)", owner_user_id: ownerId }).select("id").single(),
     "billing account",
   );
   must(
-    await db.from("studio_subscriptions").insert([
-      { studio_id: DEMO_STUDIO.id, billing_account_id: account.id, plan_code: "pro", status: "active" },
-      { studio_id: DEMO_STUDIO_2.id, billing_account_id: account.id, plan_code: "start", status: "active" },
+    await db.from("business_subscriptions").insert([
+      { business_id: DEMO_BUSINESS.id, billing_account_id: account.id, plan_code: "pro", status: "active" },
+      { business_id: DEMO_BUSINESS_2.id, billing_account_id: account.id, plan_code: "start", status: "active" },
     ]),
     "subscriptions",
   );
   must(
     await db.from("message_templates").insert({
-      studio_id: DEMO_STUDIO.id,
+      business_id: DEMO_BUSINESS.id,
       name: "reaktivierung_herbst",
       category: "marketing",
       status: "approved",
@@ -391,7 +394,7 @@ async function seedBilling(db: ServiceDb, now: Date, ownerId: string | null) {
     "template",
   );
   const inactive = INACTIVE_MEMBERS.map((m, i) => ({
-    studio_id: DEMO_STUDIO.id,
+    business_id: DEMO_BUSINESS.id,
     display_name: m.name,
     phone: `+4930231250${50 + i}`,
     source: "import" as const,
@@ -404,7 +407,7 @@ async function seedBilling(db: ServiceDb, now: Date, ownerId: string | null) {
       created
         .filter((c) => INACTIVE_MEMBERS.find((m) => m.name === c.display_name)?.consent)
         .map((c) => ({
-          studio_id: DEMO_STUDIO.id,
+          business_id: DEMO_BUSINESS.id,
           contact_id: c.id,
           kind: "marketing",
           status: "granted",
@@ -415,7 +418,7 @@ async function seedBilling(db: ServiceDb, now: Date, ownerId: string | null) {
     ),
     "marketing consent",
   );
-
+  return account.id;
 }
 
 /** Nutzung erst nach den Gesprächen anlegen (abgeleitet aus den Assistenz-Antworten). */
@@ -425,10 +428,10 @@ async function seedUsage(db: ServiceDb) {
   const { data: replies } = await db
     .from("messages")
     .select("created_at")
-    .eq("studio_id", DEMO_STUDIO.id)
+    .eq("business_id", DEMO_BUSINESS.id)
     .eq("role", "assistant");
   const usage = (replies ?? []).map((m) => ({
-    studio_id: DEMO_STUDIO.id,
+    business_id: DEMO_BUSINESS.id,
     kind: "model_call" as const,
     units: DEMO_TOKENS_PER_REPLY,
     cost_eur: modelCallCostEur(DEMO_TOKENS_PER_REPLY, DEMO_EUR_PER_1K_TOKENS),

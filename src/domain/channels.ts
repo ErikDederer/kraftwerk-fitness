@@ -1,4 +1,4 @@
-/** Kanäle, die eine Studio-Inhaberin selbst verbindet (eine Karte je Kanal). */
+/** Kanäle, die eine Inhaberin selbst verbindet (eine Karte je Kanal). */
 export const CHANNEL_KEYS = ["whatsapp", "instagram", "facebook", "web"] as const;
 export type ChannelKey = (typeof CHANNEL_KEYS)[number];
 
@@ -61,6 +61,6 @@ export const WEBSITE_GUIDES: { name: string; steps: string }[] = [
 export const DEMO_ACCOUNTS: Record<ChannelKey, string> = {
   whatsapp: "+49 30 23125 000",
   instagram: "@demostudio.nord",
-  facebook: "Demo-Studio Nord",
+  facebook: "Demo-Seite",
   web: "demo-studio-nord.example",
 };

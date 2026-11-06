@@ -1,5 +1,5 @@
 import "server-only";
-import { callStudioTool, STUDIO_TOOLS, studioToolJsonSchema, type StudioToolContext } from "@/tools/studio";
+import { callBusinessTool, BUSINESS_TOOLS, businessToolJsonSchema, type BusinessToolContext } from "@/tools/business";
 
 /**
  * Minimaler, zustandsloser MCP-Server (Model Context Protocol) über Streamable HTTP:
@@ -24,7 +24,7 @@ function isRequest(v: unknown): v is JsonRpcRequest {
 }
 
 /** Verarbeitet eine Nachricht. `null` = Benachrichtigung ohne Antwort (HTTP 202). */
-export async function handleMcpMessage(ctx: StudioToolContext, message: unknown): Promise<JsonRpcResponse | null> {
+export async function handleMcpMessage(ctx: BusinessToolContext, message: unknown): Promise<JsonRpcResponse | null> {
   if (!isRequest(message)) return err(null, -32600, "Invalid Request");
   const id = message.id ?? null;
   const isNotification = message.id === undefined;
@@ -55,11 +55,11 @@ export async function handleMcpMessage(ctx: StudioToolContext, message: unknown)
         jsonrpc: "2.0",
         id,
         result: {
-          tools: STUDIO_TOOLS.filter((t) => t.scope === "read" || ctx.scopes.includes("write")).map((t) => ({
+          tools: BUSINESS_TOOLS.filter((t) => t.scope === "read" || ctx.scopes.includes("write")).map((t) => ({
             name: t.name,
             title: t.title,
             description: t.description,
-            inputSchema: studioToolJsonSchema(t),
+            inputSchema: businessToolJsonSchema(t),
             annotations: { readOnlyHint: t.scope === "read", destructiveHint: false, openWorldHint: t.name.startsWith("chatwoot_") },
           })),
         },
@@ -67,7 +67,7 @@ export async function handleMcpMessage(ctx: StudioToolContext, message: unknown)
     case "tools/call": {
       const name = message.params?.name;
       if (typeof name !== "string") return err(id, -32602, "Werkzeugname fehlt");
-      const r = await callStudioTool(ctx, name, message.params?.arguments ?? {});
+      const r = await callBusinessTool(ctx, name, message.params?.arguments ?? {});
       if (!r.ok && r.error === "Unbekanntes Werkzeug") return err(id, -32602, `Unbekanntes Werkzeug: ${name.slice(0, 60)}`);
       const payload = r.ok ? r.data : { error: r.error };
       return {

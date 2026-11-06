@@ -2,7 +2,7 @@ import "server-only";
 import type { ConversationStatus } from "@/domain/labels";
 import type { StaffContext } from "@/server/auth/context";
 
-/** Alle Abfragen laufen mit dem Nutzer-Client (RLS) und zusätzlich mit studio_id-Filter. */
+/** Alle Abfragen laufen mit dem Nutzer-Client (RLS) und zusätzlich mit business_id-Filter. */
 
 export type ConversationListItem = {
   id: string;
@@ -23,7 +23,7 @@ export async function listConversations(
   let query = ctx.db
     .from("conversations")
     .select("id, status, last_message_at, handoff_reason, contacts!inner(display_name, source, lifecycle)")
-    .eq("studio_id", ctx.studioId)
+    .eq("business_id", ctx.businessId)
     .order("last_message_at", { ascending: false })
     .limit(100);
   if (filter.status) query = query.eq("status", filter.status);
@@ -37,7 +37,7 @@ export async function listConversations(
     const { data: msgs } = await ctx.db
       .from("messages")
       .select("conversation_id, body, role, created_at, meta")
-      .eq("studio_id", ctx.studioId)
+      .eq("business_id", ctx.businessId)
       .in("conversation_id", ids)
       .neq("role", "system")
       .order("created_at", { ascending: false })
@@ -78,7 +78,7 @@ export async function getConversationDetail(ctx: StaffContext, conversationId: s
   const { data: conv } = await ctx.db
     .from("conversations")
     .select("id, status, handoff_reason, assigned_user_id, contact_id, created_at, chatwoot_conversation_id, channel")
-    .eq("studio_id", ctx.studioId)
+    .eq("business_id", ctx.businessId)
     .eq("id", conversationId)
     .maybeSingle();
   if (!conv) return null;
@@ -87,27 +87,27 @@ export async function getConversationDetail(ctx: StaffContext, conversationId: s
     ctx.db
       .from("messages")
       .select("id, role, body, created_at, author_user_id, meta")
-      .eq("studio_id", ctx.studioId)
+      .eq("business_id", ctx.businessId)
       .eq("conversation_id", conversationId)
       .order("created_at", { ascending: true })
       .limit(500),
     ctx.db
       .from("contacts")
       .select("id, display_name, phone, source, lifecycle, notes, created_at, anonymized_at")
-      .eq("studio_id", ctx.studioId)
+      .eq("business_id", ctx.businessId)
       .eq("id", conv.contact_id)
       .single(),
-    ctx.db.from("staff_memberships").select("user_id, display_name").eq("studio_id", ctx.studioId),
+    ctx.db.from("staff_memberships").select("user_id, display_name").eq("business_id", ctx.businessId),
     ctx.db
       .from("membership_flows")
       .select("status, plan_code, link_sent_at, completed_at")
-      .eq("studio_id", ctx.studioId)
+      .eq("business_id", ctx.businessId)
       .eq("contact_id", conv.contact_id)
       .maybeSingle(),
     ctx.db
       .from("appointments")
       .select("id, starts_at, ends_at, is_test, trainers(name), services(name)")
-      .eq("studio_id", ctx.studioId)
+      .eq("business_id", ctx.businessId)
       .eq("contact_id", conv.contact_id)
       .eq("status", "confirmed")
       .gte("ends_at", new Date().toISOString())
@@ -116,12 +116,12 @@ export async function getConversationDetail(ctx: StaffContext, conversationId: s
     ctx.db
       .from("communication_permissions")
       .select("kind, status, source, updated_at, consent_method, consent_note, consent_at")
-      .eq("studio_id", ctx.studioId)
+      .eq("business_id", ctx.businessId)
       .eq("contact_id", conv.contact_id),
     ctx.db
       .from("scheduled_followups")
       .select("id, status, status_reason, due_at, sent_at")
-      .eq("studio_id", ctx.studioId)
+      .eq("business_id", ctx.businessId)
       .eq("contact_id", conv.contact_id),
   ]);
 

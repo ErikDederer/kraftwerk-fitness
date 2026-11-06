@@ -13,7 +13,7 @@ import { loadEnvConfig } from "@next/env";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "../src/lib/database.types";
 import { encryptSecret, newToken, parseEncryptionKey } from "../src/server/crypto/secretbox";
-import { DEMO_STUDIO_ID } from "../src/server/demo/seed-data";
+import { DEMO_BUSINESS_ID } from "../src/server/demo/seed-data";
 
 loadEnvConfig(process.cwd());
 const CHATWOOT = process.env.CHATWOOT_BASE_URL ?? "http://localhost:3100";
@@ -57,10 +57,10 @@ async function main() {
   };
   console.log(`✔ Chatwoot: Account ${setup.account_id}, Team ${setup.team_id}, Bot-Secret ${setup.bot_secret ? "vorhanden" : "keins"}`);
 
-  await db.from("chatwoot_links").delete().eq("studio_id", DEMO_STUDIO_ID);
+  await db.from("chatwoot_links").delete().eq("business_id", DEMO_BUSINESS_ID);
   await db.from("chatwoot_links").delete().eq("account_id", setup.account_id);
   const { error } = await db.from("chatwoot_links").insert({
-    studio_id: DEMO_STUDIO_ID,
+    business_id: DEMO_BUSINESS_ID,
     account_id: setup.account_id,
     handoff_team_id: setup.team_id,
     webhook_token_hash: webhook.hash,
@@ -104,14 +104,14 @@ async function main() {
   const { data: mirrored } = await db
     .from("conversations")
     .select("status")
-    .eq("studio_id", DEMO_STUDIO_ID)
+    .eq("business_id", DEMO_BUSINESS_ID)
     .eq("chatwoot_conversation_id", conv.id)
     .single();
   console.log(`✔ Gespräch in der App: ${mirrored?.status}`);
   if (mirrored?.status !== "team_required") fail("Übergabe nicht übernommen");
 
   for (let i = 0; i < 20; i++) {
-    const { data: action } = await db.from("outbound_actions").select("status, last_error").eq("studio_id", DEMO_STUDIO_ID).order("created_at", { ascending: false }).limit(1).single();
+    const { data: action } = await db.from("outbound_actions").select("status, last_error").eq("business_id", DEMO_BUSINESS_ID).order("created_at", { ascending: false }).limit(1).single();
     if (action?.status === "done") {
       console.log("✔ Übergabe in Chatwoot ausgeführt (Notiz, Label, Team, Status open)");
       return;

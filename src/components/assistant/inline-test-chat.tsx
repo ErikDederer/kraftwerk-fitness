@@ -1,5 +1,6 @@
 "use client";
 
+import { useBranch } from "@/components/branch/branch-provider";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { LoaderCircle, RotateCcw, Send } from "lucide-react";
@@ -12,7 +13,6 @@ import { cn } from "@/lib/utils";
 import { createSimulatedConversation, simulateCustomerMessage } from "@/server/actions/inbox";
 import type { ThreadMessage } from "@/server/queries/inbox";
 
-const SUGGESTIONS = ["Wann habt ihr geöffnet?", "Was kostet ein Abo?", "Ich möchte ein Probetraining buchen.", "Was muss ich mitbringen?"];
 
 /**
  * Testchat neben dem Fragebogen: du schreibst wie eine Kundin, die Assistentin antwortet mit deinen Angaben.
@@ -31,6 +31,7 @@ export function InlineTestChat({
   assistantName: string;
   basePath: string;
 }) {
+  const suggestions = useBranch().suggestions.slice(0, 4);
   const router = useRouter();
   const [text, setText] = useState("");
   const [pending, start] = useTransition();
@@ -81,7 +82,7 @@ export function InlineTestChat({
           <div className="space-y-2">
             <p className="text-sm text-muted-foreground">Probier zum Beispiel:</p>
             <div className="flex flex-wrap gap-1.5">
-              {SUGGESTIONS.map((q) => (
+              {suggestions.map((q) => (
                 <button key={q} type="button" onClick={() => send(q)} className="rounded-full border bg-card px-2.5 py-1 text-xs hover:bg-muted">
                   {q}
                 </button>

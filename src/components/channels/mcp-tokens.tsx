@@ -16,7 +16,7 @@ export function McpTokens({ tokens, endpoint }: { tokens: TokenRow[]; endpoint: 
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">
-        Externe KI-Agenten (z. B. Claude) können über das Model Context Protocol auf die Werkzeuge dieses Studios zugreifen:
+        Externe KI-Agenten (z. B. Claude) können über das Model Context Protocol auf die Werkzeuge dieses Betriebs zugreifen:
         <code className="ml-1 break-all rounded bg-muted px-1 text-xs">{endpoint}</code>
       </p>
       <form

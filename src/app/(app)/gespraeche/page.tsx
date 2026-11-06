@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { branchView } from "@/server/branches";
 import Link from "next/link";
 import { ArrowLeft, IdCard, MessagesSquare } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
@@ -36,10 +37,10 @@ export default async function GespraechePage({ searchParams }: PageProps<"/gespr
   ]);
   const allowedOrigin = new URL(ctx.config.baseUrl).origin;
   const simulatorEnabled = ctx.config.isDemo || process.env.NODE_ENV !== "production" || ctx.role === "owner" || ctx.role === "admin";
-  // Link in die Team-Inbox (Account-ID ist nicht geheim; Lesen studio-gebunden über den Server)
+  // Link in die Team-Inbox (Account-ID ist nicht geheim; Lesen business-gebunden über den Server)
   const inboxBase = ctx.config.chatwoot.publicUrl;
   const { data: cwLink } = inboxBase
-    ? await createServiceClient().from("chatwoot_links").select("account_id").eq("studio_id", ctx.studioId).maybeSingle()
+    ? await createServiceClient().from("chatwoot_links").select("account_id").eq("business_id", ctx.businessId).maybeSingle()
     : { data: null };
   const backHref = `/gespraeche${q || status ? `?${new URLSearchParams({ ...(q ? { q } : {}), ...(status ? { status } : {}) })}` : ""}`;
 
@@ -91,7 +92,7 @@ export default async function GespraechePage({ searchParams }: PageProps<"/gespr
                     channel={detail.conversation.channel}
                     messages={detail.messages}
                     allowedOrigin={allowedOrigin}
-                    studioName={ctx.studioName}
+                    businessName={ctx.businessName}
                     assistantName={ctx.assistantName}
                   />
                 )}
@@ -115,7 +116,7 @@ export default async function GespraechePage({ searchParams }: PageProps<"/gespr
                     <SheetHeader className="sr-only">
                       <SheetTitle>Kundenkarte</SheetTitle>
                     </SheetHeader>
-                    <ContactCard detail={detail} />
+                    <ContactCard detail={detail} branch={branchView(ctx.branch)} />
                   </SheetContent>
                 </Sheet>
               </div>
@@ -136,7 +137,7 @@ export default async function GespraechePage({ searchParams }: PageProps<"/gespr
       {/* Kundenkarte */}
       {detail && (
         <aside aria-label="Kundenkarte" className="hidden w-80 shrink-0 overflow-y-auto border-l bg-card min-[1400px]:block">
-          <ContactCard detail={detail} />
+          <ContactCard detail={detail} branch={branchView(ctx.branch)} />
         </aside>
       )}
     </div>

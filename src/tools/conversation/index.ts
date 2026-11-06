@@ -1,22 +1,23 @@
 import "server-only";
+import type { PromptBranch } from "@/assistant/prompt";
 import type { ToolExecutor, ToolOutcome } from "@/assistant/runner";
 import type { ToolArgs, ToolName } from "@/tools/schemas";
 import type { AssistantState, Awaiting } from "@/assistant/types";
-import type { CustomerTexts, StudioVoice } from "@/domain/voice";
+import type { CustomerTexts, BusinessVoice } from "@/domain/voice";
 import type { AppConfig } from "@/server/config";
 import type { Db } from "@/server/supabase/clients";
 import { bookingHandlers } from "./booking";
 import { membershipHandlers } from "./membership";
 
 /**
- * Vertrauenswürdiger Kontext eines Assistenzlaufs. studioId, conversationId und contactId
+ * Vertrauenswürdiger Kontext eines Assistenzlaufs. businessId, conversationId und contactId
  * stammen aus der Datenbank (über den Kanal ermittelt) – nie aus Modellargumenten.
- * `db` ist der Service-Client: Jede Abfrage MUSS auf studioId begrenzt sein.
+ * `db` ist der Service-Client: Jede Abfrage MUSS auf businessId begrenzt sein.
  */
 export type ToolContext = {
   db: Db;
   config: AppConfig;
-  studioId: string;
+  businessId: string;
   conversationId: string;
   contactId: string;
   epoch: number;
@@ -29,8 +30,8 @@ export type ToolContext = {
   withDisclosure: (text: string) => string;
   /** Sendet eine zusätzliche Assistenz-Nachricht (gesichert über ai_epoch) */
   appendAssistant: (body: string, meta?: Record<string, unknown>) => Promise<boolean>;
-  /** Stimme des Studios (Name, Assistenz, Anrede) und daraus abgeleitete feste Texte */
-  voice: StudioVoice;
+  /** Stimme des Betriebs (Name, Assistenz, Anrede) und daraus abgeleitete feste Texte */
+  voice: BusinessVoice;
   texts: CustomerTexts;
   /** Vom Server festgelegte Folgefrage nach der Antwort (z. B. Einwilligung in eine Erinnerung) */
   postReply?: { text: string; awaiting: Awaiting };
@@ -40,11 +41,11 @@ export type Handler<N extends ToolName> = (ctx: ToolContext, args: ToolArgs<N>) 
 export type HandlerMap = { [N in ToolName]?: Handler<N> };
 
 const baseHandlers: HandlerMap = {
-  async get_studio_information(ctx, { topic }) {
+  async get_business_information(ctx, { topic }) {
     const { data, error } = await ctx.db
       .from("knowledge_items")
       .select("title, content")
-      .eq("studio_id", ctx.studioId)
+      .eq("business_id", ctx.businessId)
       .eq("key", topic)
       .maybeSingle();
     if (error) return { result: { error: "Information derzeit nicht verfügbar" } };
@@ -54,7 +55,7 @@ const baseHandlers: HandlerMap = {
 
   async handoff_to_staff(ctx, { reason }) {
     const { error } = await ctx.db.rpc("assistant_handoff", {
-      p_studio_id: ctx.studioId,
+      p_business_id: ctx.businessId,
       p_conversation_id: ctx.conversationId,
       p_expected_epoch: ctx.epoch,
       p_reason: reason,
@@ -68,8 +69,16 @@ const baseHandlers: HandlerMap = {
 
 const handlers: HandlerMap = { ...baseHandlers, ...bookingHandlers, ...membershipHandlers };
 
-export function availableTools(): ToolName[] {
-  return Object.keys(handlers) as ToolName[];
+const MEMBERSHIP_TOOLS: ToolName[] = ["get_membership_status", "get_membership_link"];
+const BOOKING_TOOLS: ToolName[] = ["get_available_slots", "select_slot", "book_appointment"];
+
+/** Werkzeuge je Branchenpaket: Online-Anmeldung nur mit membership_flow, Kalender nicht bei Leads. */
+export function availableTools(branch?: Pick<PromptBranch, "bookingModel" | "membershipFlow">): ToolName[] {
+  const all = Object.keys(handlers) as ToolName[];
+  if (!branch) return all;
+  return all.filter(
+    (t) => (branch.membershipFlow || !MEMBERSHIP_TOOLS.includes(t)) && (branch.bookingModel !== "lead" || !BOOKING_TOOLS.includes(t)),
+  );
 }
 
 export function createToolExecutor(ctx: ToolContext): ToolExecutor {

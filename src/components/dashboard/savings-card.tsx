@@ -9,7 +9,7 @@ const num = (v: number) => v.toLocaleString("de-DE");
 
 /**
  * Ersparnis im laufenden Monat: Arbeitszeit durch Antworten der Assistentin und WhatsApp-Kosten,
- * weil Kund·innen selbst schreiben (Service-Fenster) statt dass das Studio Werbe-Vorlagen sendet.
+ * weil Kund·innen selbst schreiben (Service-Fenster) statt dass der Betrieb Werbe-Vorlagen sendet.
  */
 export function SavingsCard({
   periodStart,

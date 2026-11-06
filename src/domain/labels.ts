@@ -1,3 +1,4 @@
+import type { Vocabulary } from "@/domain/branches";
 export type ConversationStatus = "ai_active" | "awaiting_reply" | "team_required" | "team_active" | "closed";
 export type ContactSource =
   | "website"
@@ -31,7 +32,10 @@ export const SOURCE_LABELS: Record<ContactSource, string> = {
   other: "Sonstiger Kanal",
 };
 
-export const LIFECYCLE_LABELS = { lead: "Interessent·in", member: "Mitglied" } as const;
+/** Interessent·in vs. Kund·in – das Wort für Kund·in kommt aus dem Branchenpaket (z. B. „Gast“). */
+export function lifecycleLabel(lifecycle: string | null | undefined, v: Pick<Vocabulary, "customer">): string {
+  return lifecycle === "member" ? v.customer : "Interessent·in";
+}
 
 export const MEMBERSHIP_LABELS: Record<MembershipStatus, string> = {
   not_sent: "Link nicht gesendet",

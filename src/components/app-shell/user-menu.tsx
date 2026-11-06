@@ -2,7 +2,7 @@ import { LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { logout } from "@/server/auth/actions";
 
-export function UserMenu({ name, roleLabel, studioName }: { name: string; roleLabel: string; studioName: string }) {
+export function UserMenu({ name, roleLabel, businessName }: { name: string; roleLabel: string; businessName: string }) {
   return (
     <div className="flex items-center gap-2 rounded-lg border bg-card p-2">
       <span
@@ -18,7 +18,7 @@ export function UserMenu({ name, roleLabel, studioName }: { name: string; roleLa
       <div className="min-w-0 flex-1 leading-tight">
         <p className="truncate text-sm font-medium">{name}</p>
         <p className="truncate text-xs text-muted-foreground">
-          {roleLabel} · {studioName}
+          {roleLabel} · {businessName}
         </p>
       </div>
       <form action={logout}>

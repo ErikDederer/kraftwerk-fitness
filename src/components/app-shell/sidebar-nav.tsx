@@ -3,14 +3,16 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { NAV_ITEMS, isActive } from "./nav-items";
+import { useBranch } from "@/components/branch/branch-provider";
+import { isActive, navItems } from "./nav-items";
 
 export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
+  const branch = useBranch();
   return (
     <nav aria-label="Hauptnavigation">
       <ul className="space-y-0.5">
-        {NAV_ITEMS.map((item) => {
+        {navItems(branch).map((item) => {
           const active = isActive(pathname, item.href);
           const Icon = item.icon;
           return (

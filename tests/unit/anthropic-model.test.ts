@@ -3,7 +3,7 @@ import { createAnthropicModel, toAnthropic } from "@/server/assistant/anthropic-
 import type { ModelMessage } from "@/assistant/types";
 
 const ctx = { today: "2026-11-04" as never, nowLabel: "", state: {}, availableTools: [], trainerNames: [] };
-const tools = [{ name: "get_studio_information", description: "Info", parameters: { type: "object", properties: { topic: { type: "string" } }, required: ["topic"], additionalProperties: false } }];
+const tools = [{ name: "get_business_information", description: "Info", parameters: { type: "object", properties: { topic: { type: "string" } }, required: ["topic"], additionalProperties: false } }];
 
 function fakeFetch(body: unknown, seen: unknown[] = []) {
   return (async (_url: string, init: RequestInit) => {
@@ -50,12 +50,12 @@ describe("Anthropic-Adapter", () => {
 
   it("Werkzeugaufruf mit Nutzung und Rohinhalt; Anfrage ohne erzwungenes Werkzeug und ohne Sampling-Parameter", async () => {
     const seen: Record<string, unknown>[] = [];
-    const content = [{ type: "tool_use", id: "toolu_1", name: "get_studio_information", input: { topic: "pricing" } }];
+    const content = [{ type: "tool_use", id: "toolu_1", name: "get_business_information", input: { topic: "pricing" } }];
     const model = createAnthropicModel({ apiKey: "test", model: "claude-haiku-5-5", timeoutMs: 5000, fetch: fakeFetch(message(content, "tool_use"), seen) });
     const r = await model.complete({ messages: [{ role: "system", content: "S" }, { role: "user", content: "Preise?" }], tools, context: ctx, signal: new AbortController().signal });
     expect(r).toEqual({
       type: "tool_calls",
-      calls: [{ id: "toolu_1", name: "get_studio_information", arguments: '{"topic":"pricing"}' }],
+      calls: [{ id: "toolu_1", name: "get_business_information", arguments: '{"topic":"pricing"}' }],
       usage: { inputTokens: 120, outputTokens: 30 },
       raw: content,
     });

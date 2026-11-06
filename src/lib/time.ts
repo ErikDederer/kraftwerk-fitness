@@ -2,8 +2,8 @@ import { TZDate } from "@date-fns/tz";
 import { format } from "date-fns";
 import { de } from "date-fns/locale";
 
-/** Studio-Zeitzone. Speicherung immer in UTC (timestamptz), Darstellung in Europe/Berlin. */
-export const STUDIO_TZ = "Europe/Berlin";
+/** Zeitzone des Betriebs. Speicherung immer in UTC (timestamptz), Darstellung in Europe/Berlin. */
+export const BUSINESS_TZ = "Europe/Berlin";
 
 /** Kalenderdatum ohne Uhrzeit, z. B. "2026-10-13". */
 export type Ymd = string;
@@ -27,17 +27,17 @@ export function parseHm(hm: string): { hour: number; minute: number } {
 export function berlinToUtc(ymd: Ymd, hm: string): Date {
   const { year, month, day } = parseYmd(ymd);
   const { hour, minute } = parseHm(hm);
-  return new Date(new TZDate(year, month - 1, day, hour, minute, STUDIO_TZ).getTime());
+  return new Date(new TZDate(year, month - 1, day, hour, minute, BUSINESS_TZ).getTime());
 }
 
 /** Berliner Kalenderdatum eines Zeitpunkts. */
 export function berlinYmd(date: Date): Ymd {
-  return format(new TZDate(date.getTime(), STUDIO_TZ), "yyyy-MM-dd");
+  return format(new TZDate(date.getTime(), BUSINESS_TZ), "yyyy-MM-dd");
 }
 
 /** Berliner Uhrzeit "HH:mm" eines Zeitpunkts. */
 export function berlinHm(date: Date): string {
-  return format(new TZDate(date.getTime(), STUDIO_TZ), "HH:mm");
+  return format(new TZDate(date.getTime(), BUSINESS_TZ), "HH:mm");
 }
 
 /** ISO-Wochentag (1 = Montag … 7 = Sonntag) eines Kalendertags. */
@@ -59,7 +59,7 @@ export function startOfWeekYmd(ymd: Ymd): Ymd {
 }
 
 export function formatBerlin(date: Date, pattern: string): string {
-  return format(new TZDate(date.getTime(), STUDIO_TZ), pattern, { locale: de });
+  return format(new TZDate(date.getTime(), BUSINESS_TZ), pattern, { locale: de });
 }
 
 /** z. B. "Mittwoch, 14. Oktober, 10:00 Uhr" */

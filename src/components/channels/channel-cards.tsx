@@ -136,7 +136,7 @@ export function ChannelCards(p: ChannelCardsProps) {
           !isConnected && !p.isDemo && key !== "web" && !metaOk
             ? `${card.title} schalten wir gerade bei Meta für dich frei – wir melden uns, sobald du verbinden kannst.`
             : !isConnected && !p.isDemo && key === "web" && !p.canAutomate
-              ? "Der Website-Chat wird für dein Studio gerade freigeschaltet – wir melden uns."
+              ? "Der Website-Chat wird für deinen Betrieb gerade freigeschaltet – wir melden uns."
               : !isConnected && !p.isDemo && key !== "web" && metaOk
                 ? "Es öffnet sich deine Team-Inbox. Dort meldest du dich bei Meta an – fertig."
                 : null;

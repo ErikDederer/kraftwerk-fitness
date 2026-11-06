@@ -16,8 +16,8 @@ export const dynamic = "force-dynamic";
 
 const STATE_TEXT: Record<string, string> = {
   accepted: "Diese Einladung wurde bereits angenommen. Melde dich einfach an.",
-  revoked: "Diese Einladung wurde zurückgezogen. Bitte frag im Studio nach einer neuen.",
-  expired: "Diese Einladung ist abgelaufen. Bitte frag im Studio nach einer neuen.",
+  revoked: "Diese Einladung wurde zurückgezogen. Bitte frag die Person, die dich eingeladen hat, nach einer neuen.",
+  expired: "Diese Einladung ist abgelaufen. Bitte frag die Person, die dich eingeladen hat, nach einer neuen.",
 };
 
 export default async function EinladungPage({ searchParams }: PageProps<"/einladung">) {
@@ -39,11 +39,11 @@ export default async function EinladungPage({ searchParams }: PageProps<"/einlad
           {!invite ? (
             <>
               <h1 className="mt-6 text-xl font-semibold">Einladung nicht gefunden</h1>
-              <p className="mt-2 text-sm text-muted-foreground">Der Link ist unvollständig oder ungültig. Bitte frag im Studio nach einer neuen Einladung.</p>
+              <p className="mt-2 text-sm text-muted-foreground">Der Link ist unvollständig oder ungültig. Bitte frag die Person, die dich eingeladen hat, nach einer neuen Einladung.</p>
             </>
           ) : (
             <>
-              <h1 className="mt-6 text-xl font-semibold">Einladung zu {invite.studio_name}</h1>
+              <h1 className="mt-6 text-xl font-semibold">Einladung zu {invite.business_name}</h1>
               <p className="mt-1 text-sm text-muted-foreground">
                 Für {invite.email} · Rolle: {ROLE_LABELS[invite.role as StaffRole] ?? invite.role}
               </p>

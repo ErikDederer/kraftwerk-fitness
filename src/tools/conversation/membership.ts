@@ -6,7 +6,7 @@ export const membershipHandlers: HandlerMap = {
     const { data } = await ctx.db
       .from("membership_flows")
       .select("status")
-      .eq("studio_id", ctx.studioId)
+      .eq("business_id", ctx.businessId)
       .eq("contact_id", ctx.contactId)
       .maybeSingle();
     const status = data?.status ?? "not_sent";
@@ -15,7 +15,7 @@ export const membershipHandlers: HandlerMap = {
 
   async get_membership_link(ctx) {
     const { data, error } = await ctx.db.rpc("channel_prepare_membership_link", {
-      p_studio_id: ctx.studioId,
+      p_business_id: ctx.businessId,
       p_contact_id: ctx.contactId,
       p_conversation_id: ctx.conversationId,
     });
@@ -32,12 +32,12 @@ export const membershipHandlers: HandlerMap = {
     if (!sent) return { result: { error: "Gespräch wird inzwischen vom Team betreut" } };
 
     // Einwilligungsfrage nur, wenn eine Erinnerung überhaupt zulässig wäre
-    const [{ data: studio }, { data: perm }, { data: existing }] = await Promise.all([
-      ctx.db.from("studios").select("followup_enabled").eq("id", ctx.studioId).single(),
-      ctx.db.from("communication_permissions").select("status").eq("studio_id", ctx.studioId).eq("contact_id", ctx.contactId).eq("kind", "followup").maybeSingle(),
-      ctx.db.from("scheduled_followups").select("id").eq("studio_id", ctx.studioId).eq("contact_id", ctx.contactId).eq("kind", "membership_reminder").maybeSingle(),
+    const [{ data: business }, { data: perm }, { data: existing }] = await Promise.all([
+      ctx.db.from("businesses").select("followup_enabled").eq("id", ctx.businessId).single(),
+      ctx.db.from("communication_permissions").select("status").eq("business_id", ctx.businessId).eq("contact_id", ctx.contactId).eq("kind", "followup").maybeSingle(),
+      ctx.db.from("scheduled_followups").select("id").eq("business_id", ctx.businessId).eq("contact_id", ctx.contactId).eq("kind", "membership_reminder").maybeSingle(),
     ]);
-    if (studio?.followup_enabled && perm?.status !== "revoked" && !existing && row.status === "sent") {
+    if (business?.followup_enabled && perm?.status !== "revoked" && !existing && row.status === "sent") {
       ctx.postReply = { text: ctx.texts.consentQuestion, awaiting: "followup_consent" };
     }
     return { result: { status: "sent" } };

@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { toBranchTile } from "@/domain/branches";
+import { listBranchPackages } from "@/server/branches";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Check } from "lucide-react";
@@ -8,9 +10,9 @@ import { DemoBanner } from "@/components/app-shell/demo-banner";
 import { ChannelCards } from "@/components/channels/channel-cards";
 import { ConfigError } from "@/components/config-error";
 import { KnowledgeEditor } from "@/components/knowledge/knowledge-editor";
-import { StudioStep } from "@/components/onboarding/steps";
+import { BusinessStep } from "@/components/onboarding/steps";
 import { Button } from "@/components/ui/button";
-import { questionFor, sortByQuestionnaire } from "@/domain/knowledge";
+import { questionnaireFor, sortByQuestionnaire } from "@/domain/branches";
 import { cn } from "@/lib/utils";
 import { completeOnboarding } from "@/server/actions/onboarding";
 import { getSessionUser, getStaffContext } from "@/server/auth/context";
@@ -24,9 +26,9 @@ export const dynamic = "force-dynamic";
 
 /** Höchstens vier Schritte. Das Abo schließt du später unter Einstellungen ab (Checkliste auf „Start“). */
 const STEPS = [
-  { id: "studio", label: "Dein Studio" },
+  { id: "business", label: "Dein Betrieb" },
   { id: "kanaele", label: "Kanäle verbinden" },
-  { id: "wissen", label: "Über dein Studio" },
+  { id: "wissen", label: "Über deinen Betrieb" },
   { id: "testchat", label: "Ausprobieren" },
 ] as const;
 type StepId = (typeof STEPS)[number]["id"];
@@ -43,32 +45,37 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
   const user = await getSessionUser();
   if (!user) redirect("/login");
   const staff = await getStaffContext();
+  const QUESTIONS = staff ? questionnaireFor(staff.branch) : [];
+  const stepLabel = (s: { id: StepId; label: string }) => (s.id === "wissen" && staff ? `Über ${staff.branch.vocabulary.business_your_acc}` : s.label);
   const sp = await searchParams;
   const testId = typeof sp.test === "string" && UUID_RE.test(sp.test) ? sp.test : null;
 
+  const branche = typeof sp.branche === "string" ? sp.branche : null;
+  const initialBranch = branche ?? user.branchHint;
+  const tiles = (await listBranchPackages(user.db)).map(toBranchTile);
   const { data: plans } = await user.db.from("plans").select("code, name, description, monthly_price_cents, included_budget_cents").order("sort");
 
-  const done: Record<StepId, boolean> = { studio: Boolean(staff), kanaele: false, wissen: false, testchat: false };
+  const done: Record<StepId, boolean> = { business: Boolean(staff), kanaele: false, wissen: false, testchat: false };
   let channels: Awaited<ReturnType<typeof getChannelState>> | null = null;
   let knowledge: { key: string; title: string; content: string; updated_at: string }[] = [];
   let test: Awaited<ReturnType<typeof getConversationDetail>> = null;
   if (staff) {
     const svc = createServiceClient();
     const [c, k, msgs, t] = await Promise.all([
-      getChannelState(svc, config, staff.studioId),
-      staff.db.from("knowledge_items").select("key, title, content, updated_at").eq("studio_id", staff.studioId).order("sort"),
-      staff.db.from("messages").select("id", { count: "exact", head: true }).eq("studio_id", staff.studioId).eq("role", "assistant"),
+      getChannelState(svc, config, staff.businessId),
+      staff.db.from("knowledge_items").select("key, title, content, updated_at").eq("business_id", staff.businessId).order("sort"),
+      staff.db.from("messages").select("id", { count: "exact", head: true }).eq("business_id", staff.businessId).eq("role", "assistant"),
       testId ? getConversationDetail(staff, testId) : Promise.resolve(null),
     ]);
     channels = c;
-    knowledge = sortByQuestionnaire(k.data ?? []);
+    knowledge = sortByQuestionnaire(k.data ?? [], QUESTIONS);
     test = t;
     done.kanaele = c.connected.length > 0;
     done.wissen = ESSENTIAL.every((key) => knowledge.find((x) => x.key === key)?.content.trim());
     done.testchat = (msgs.count ?? 0) > 0;
   }
   const requested = STEPS.find((s) => s.id === sp.schritt)?.id;
-  const step: StepId = !staff ? "studio" : (requested ?? STEPS.find((s) => !done[s.id])?.id ?? "testchat");
+  const step: StepId = !staff ? "business" : (requested ?? STEPS.find((s) => !done[s.id])?.id ?? "testchat");
   const index = STEPS.findIndex((s) => s.id === step);
   const next = STEPS[index + 1]?.id;
   const canEdit = staff ? staff.role !== "staff" : true;
@@ -86,7 +93,7 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
       </header>
       <main id="inhalt" className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-4 py-8">
         <div>
-          <h1 className="text-2xl font-semibold">Einrichtung{staff ? ` – ${staff.studioName}` : ""}</h1>
+          <h1 className="text-2xl font-semibold">Einrichtung{staff ? ` – ${staff.businessName}` : ""}</h1>
           <p className="text-sm text-muted-foreground">Vier kurze Schritte. Du kannst jederzeit unterbrechen.</p>
         </div>
 
@@ -104,7 +111,7 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
                   <span className={cn("grid size-5 place-items-center rounded-full border text-[11px]", done[s.id] && "border-primary bg-primary text-primary-foreground")}>
                     {done[s.id] ? <Check className="size-3" aria-label="erledigt" /> : i + 1}
                   </span>
-                  {s.label}
+                  {stepLabel(s)}
                 </>
               );
               return (
@@ -130,19 +137,21 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
 
         <section className="space-y-4 rounded-xl border bg-card p-5" aria-labelledby="schritt-titel">
           <h2 id="schritt-titel" className="text-lg font-semibold">
-            {STEPS[index].label}
+            {stepLabel(STEPS[index])}
           </h2>
 
-          {step === "studio" &&
+          {step === "business" &&
             (staff ? (
               <p className="text-sm">
-                „{staff.studioName}“ ist angelegt. Weiter mit den Kanälen – oder lege ein weiteres Studio deiner Kette an (−20 %):
+                „{staff.businessName}“ ist angelegt. Weiter mit den Kanälen – oder lege einen weiteren Betrieb deiner Kette an (−20 %):
               </p>
             ) : (
-              <p className="text-sm text-muted-foreground">Wie heißt dein Studio, und welcher Tarif passt? Du kannst 14 Tage kostenlos testen.</p>
+              <p className="text-sm text-muted-foreground">Was für ein Betrieb bist du, wie heißt er, und welcher Tarif passt? Du kannst 14 Tage kostenlos testen.</p>
             ))}
-          {step === "studio" && (
-            <StudioStep
+          {step === "business" && (
+            <BusinessStep
+              tiles={tiles}
+              initialBranch={initialBranch}
               plans={(plans ?? []).map((p) => ({
                 code: p.code,
                 name: p.name,
@@ -170,7 +179,7 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
             <>
               <p className="text-sm text-muted-foreground">Deine Assistentin antwortet nur mit diesen Angaben. Fang mit den ersten drei an – den Rest kannst du später ergänzen.</p>
               {knowledge.map((k) => {
-                const q = questionFor(k.key);
+                const q = QUESTIONS.find((x) => x.key === k.key);
                 return (
                   <KnowledgeEditor
                     key={k.key}

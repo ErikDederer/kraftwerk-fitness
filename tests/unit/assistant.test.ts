@@ -8,7 +8,7 @@ const ctx = (over: Partial<ModelContext> = {}): ModelContext => ({
   today: "2026-10-13",
   nowLabel: "Dienstag",
   state: {},
-  availableTools: ["get_studio_information", "handoff_to_staff", "get_available_slots", "select_slot", "book_appointment", "get_membership_link"],
+  availableTools: ["get_business_information", "handoff_to_staff", "get_available_slots", "select_slot", "book_appointment", "get_membership_link"],
   trainerNames: ["Anna Weber", "Markus Klein"],
   ...over,
 });
@@ -34,7 +34,7 @@ describe("sanitizeAssistantText", () => {
 describe("parseToolArgs", () => {
   it("lehnt zusätzliche Felder wie contact_id ab", () => {
     expect(parseToolArgs("get_membership_link", '{"contact_id":"x"}').ok).toBe(false);
-    expect(parseToolArgs("book_appointment", '{"slot_id":"S1","studio_id":"y"}').ok).toBe(false);
+    expect(parseToolArgs("book_appointment", '{"slot_id":"S1","business_id":"y"}').ok).toBe(false);
   });
   it("lehnt unbekannte Werkzeuge und ungültiges JSON ab", () => {
     expect(parseToolArgs("run_sql", "{}").ok).toBe(false);
@@ -42,7 +42,7 @@ describe("parseToolArgs", () => {
     expect(parseToolArgs("select_slot", '{"slot_id":"S9"}').ok).toBe(false);
   });
   it("akzeptiert gültige Argumente", () => {
-    expect(parseToolArgs("get_studio_information", '{"topic":"pricing"}').ok).toBe(true);
+    expect(parseToolArgs("get_business_information", '{"topic":"pricing"}').ok).toBe(true);
   });
 });
 
@@ -155,8 +155,8 @@ describe("Mock-Modell – mehrere Themen", () => {
       messages: [
         { role: "user", content: "Wann habt ihr am Wochenende auf und was kostet ein Abo?" },
         { role: "assistant", content: "", toolCalls: [] },
-        { role: "tool", toolCallId: "a", name: "get_studio_information", content: JSON.stringify({ topic: "opening_hours", content: "Sa–So 9–18 Uhr" }) },
-        { role: "tool", toolCallId: "b", name: "get_studio_information", content: JSON.stringify({ topic: "pricing", content: "Basis 29,90 €" }) },
+        { role: "tool", toolCallId: "a", name: "get_business_information", content: JSON.stringify({ topic: "opening_hours", content: "Sa–So 9–18 Uhr" }) },
+        { role: "tool", toolCallId: "b", name: "get_business_information", content: JSON.stringify({ topic: "pricing", content: "Basis 29,90 €" }) },
       ],
       tools: [],
       context: ctx(),

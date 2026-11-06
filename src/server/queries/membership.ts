@@ -20,13 +20,13 @@ export async function listMemberships(ctx: StaffContext): Promise<MembershipRow[
   const { data, error } = await ctx.db
     .from("membership_flows")
     .select("id, token, status, plan_code, link_sent_at, opened_at, completed_at, contact_id, conversation_id, contacts(display_name), conversations(status)")
-    .eq("studio_id", ctx.studioId)
+    .eq("business_id", ctx.businessId)
     .order("updated_at", { ascending: false })
     .limit(200);
-  if (error) throw new Error("Mitgliedschaften konnten nicht geladen werden");
+  if (error) throw new Error("Anmeldungen konnten nicht geladen werden");
   const contactIds = data.map((d) => d.contact_id);
   const { data: reminders } = contactIds.length
-    ? await ctx.db.from("scheduled_followups").select("contact_id, status, due_at, status_reason").eq("studio_id", ctx.studioId).in("contact_id", contactIds)
+    ? await ctx.db.from("scheduled_followups").select("contact_id, status, due_at, status_reason").eq("business_id", ctx.businessId).in("contact_id", contactIds)
     : { data: [] };
   const byContact = new Map((reminders ?? []).map((r) => [r.contact_id, r]));
   return data.map((d) => {

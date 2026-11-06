@@ -4,7 +4,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { safeNextPath } from "@/domain/team";
-import { ACTIVE_STUDIO_COOKIE } from "@/server/auth/context";
+import { ACTIVE_BUSINESS_COOKIE } from "@/server/auth/context";
 import { getConfig } from "@/server/config";
 import { rateLimit } from "@/server/rate-limit";
 import { createUserClient } from "@/server/supabase/clients";
@@ -44,23 +44,23 @@ export async function logout() {
   redirect("/login");
 }
 
-const studioIdSchema = z.uuid();
+const businessIdSchema = z.uuid();
 
-/** Wechselt das aktive Studio – nur in Studios mit eigener Mitgliedschaft (RLS + Prüfung). */
-export async function switchStudio(formData: FormData) {
-  const parsed = studioIdSchema.safeParse(formData.get("studioId"));
+/** Wechselt den aktiven Betrieb – nur in Betrieben, zu deren Team die Person gehört (RLS + Prüfung). */
+export async function switchBusiness(formData: FormData) {
+  const parsed = businessIdSchema.safeParse(formData.get("businessId"));
   if (!parsed.success) return;
   const db = await createUserClient();
   const { data: userData } = await db.auth.getUser();
   if (!userData.user) redirect("/login");
   const { data } = await db
     .from("staff_memberships")
-    .select("studio_id")
+    .select("business_id")
     .eq("user_id", userData.user.id)
-    .eq("studio_id", parsed.data)
+    .eq("business_id", parsed.data)
     .maybeSingle();
   if (!data) return;
-  (await cookies()).set(ACTIVE_STUDIO_COOKIE, parsed.data, {
+  (await cookies()).set(ACTIVE_BUSINESS_COOKIE, parsed.data, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",

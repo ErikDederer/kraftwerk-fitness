@@ -53,7 +53,7 @@ test("MCP: Zugang erzeugen und Werkzeuge über /api/mcp abrufen", async ({ page,
     await request.post("/api/mcp", { headers, data: { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "knowledge_get", arguments: { topic: "opening_hours" } } } })
   ).json();
   expect(call.result.isError).toBe(false);
-  expect(call.result.structuredContent.studio.name).toBe("Demo-Studio Nord");
+  expect(call.result.structuredContent.business.name).toBe("Demo-Studio Nord");
 
   const row = page.getByRole("listitem").filter({ hasText: agentName });
   await row.getByRole("button", { name: "Widerrufen" }).click();

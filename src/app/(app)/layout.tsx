@@ -3,11 +3,13 @@ import { DemoBanner } from "@/components/app-shell/demo-banner";
 import { MobileNav } from "@/components/app-shell/mobile-nav";
 import { SidebarNav } from "@/components/app-shell/sidebar-nav";
 import { DemoMenu } from "@/components/app-shell/demo-menu";
-import { StudioSwitcher } from "@/components/app-shell/studio-switcher";
+import { BusinessSwitcher } from "@/components/app-shell/business-switcher";
 import { UserMenu } from "@/components/app-shell/user-menu";
 import { ConfigError } from "@/components/config-error";
 import { ROLE_LABELS, requireStaffPage } from "@/server/auth/context";
 import { getConfigResult } from "@/server/config";
+import { BranchProvider } from "@/components/branch/branch-provider";
+import { branchView } from "@/server/branches";
 
 export const dynamic = "force-dynamic";
 
@@ -18,12 +20,13 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   const staff = await requireStaffPage();
   const user = (
     <div className="space-y-3">
-      <StudioSwitcher studios={staff.studios} activeId={staff.studioId} />
-      <UserMenu name={staff.displayName} roleLabel={ROLE_LABELS[staff.role]} studioName={staff.studioName} />
+      <BusinessSwitcher businesses={staff.businesses} activeId={staff.businessId} />
+      <UserMenu name={staff.displayName} roleLabel={ROLE_LABELS[staff.role]} businessName={staff.businessName} />
     </div>
   );
 
   return (
+    <BranchProvider value={branchView(staff.branch)}>
     <div
       className="flex min-h-screen flex-col"
       style={{ ["--banner-h" as string]: config.isDemo ? "1.5rem" : "0px" }}
@@ -62,5 +65,6 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         </div>
       </div>
     </div>
+    </BranchProvider>
   );
 }

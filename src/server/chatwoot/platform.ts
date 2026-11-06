@@ -5,7 +5,7 @@ import { encryptSecret, newToken, parseEncryptionKey } from "@/server/crypto/sec
 import type { Db } from "@/server/supabase/clients";
 
 /**
- * Automatische Einrichtung der Team-Inbox für ein neues Studio über die Chatwoot Platform API
+ * Automatische Einrichtung der Team-Inbox für einen neuen Betrieb über die Chatwoot Platform API
  * (Community Edition, kein Enterprise): Account, Inhaber·in als Administrator, Agent Bot mit
  * Webhook auf unsere App, Verknüpfung in chatwoot_links.
  * Kanäle (WhatsApp via Embedded Signup, Instagram, Messenger, Widget) werden danach in der Inbox verbunden.
@@ -21,11 +21,11 @@ class PlatformError extends Error {}
 export async function provisionChatwoot(
   db: Db,
   config: AppConfig,
-  studio: { id: string; name: string },
+  business: { id: string; name: string },
   owner: { email: string; name: string },
   deps: PlatformDeps = {},
 ): Promise<ProvisionResult> {
-  const { data: existing } = await db.from("chatwoot_links").select("account_id").eq("studio_id", studio.id).maybeSingle();
+  const { data: existing } = await db.from("chatwoot_links").select("account_id").eq("business_id", business.id).maybeSingle();
   if (existing) return { ok: false, error: "Die Team-Inbox ist bereits verbunden." };
 
   const key = parseEncryptionKey(config.encryptionKey);
@@ -36,7 +36,7 @@ export async function provisionChatwoot(
   if (config.isDemo || !config.chatwoot.platformToken || !config.chatwoot.baseUrl) {
     if (!config.isDemo) return { ok: false, error: "Automatische Einrichtung noch nicht verfügbar (CHATWOOT_PLATFORM_TOKEN fehlt)." };
     const accountId = 800_000_000 + Number.parseInt(randomBytes(3).toString("hex"), 16);
-    const { error } = await db.from("chatwoot_links").insert({ studio_id: studio.id, account_id: accountId, webhook_token_hash: webhook.hash });
+    const { error } = await db.from("chatwoot_links").insert({ business_id: business.id, account_id: accountId, webhook_token_hash: webhook.hash });
     if (error) return { ok: false, error: "Verknüpfung fehlgeschlagen." };
     return { ok: true, mode: "demo", accountId, inboxUrl: null, ownerInvited: false };
   }
@@ -57,7 +57,7 @@ export async function provisionChatwoot(
   };
 
   try {
-    const account = await call<{ id: number }>("/accounts", { name: studio.name.slice(0, 100), locale: "de" });
+    const account = await call<{ id: number }>("/accounts", { name: business.name.slice(0, 100), locale: "de" });
     let ownerInvited = false;
     let ownerUserId: number | null = null;
     try {
@@ -71,7 +71,7 @@ export async function provisionChatwoot(
       ownerInvited = true;
       ownerUserId = user.id;
     } catch {
-      // E-Mail existiert bereits in der Inbox (z. B. zweites Studio) → Zuordnung durch den Betreiber
+      // E-Mail existiert bereits in der Inbox (z. B. zweiter Betrieb) → Zuordnung durch den Betreiber
       ownerInvited = false;
     }
     const bot = await call<{ id: number; access_token?: string | { token?: string }; secret?: string }>("/agent_bots", {
@@ -114,7 +114,7 @@ export async function provisionChatwoot(
       // Ohne Einrichtungs-Nutzer funktioniert alles außer der Automatik (Website-Chat, Bot-Zuweisung, Vorlagen)
     }
     const { error } = await db.from("chatwoot_links").insert({
-      studio_id: studio.id,
+      business_id: business.id,
       account_id: account.id,
       agent_bot_id: bot.id,
       webhook_token_hash: webhook.hash,
@@ -124,7 +124,7 @@ export async function provisionChatwoot(
       handoff_team_id: teamId,
     });
     if (error) return { ok: false, error: "Verknüpfung fehlgeschlagen." };
-    await db.from("audit_events").insert({ studio_id: studio.id, actor_type: "system", action: "channels.chatwoot_provisioned", details: { account_id: account.id, owner_invited: ownerInvited, automation: Boolean(apiToken), team: Boolean(teamId) } });
+    await db.from("audit_events").insert({ business_id: business.id, actor_type: "system", action: "channels.chatwoot_provisioned", details: { account_id: account.id, owner_invited: ownerInvited, automation: Boolean(apiToken), team: Boolean(teamId) } });
     return {
       ok: true,
       mode: "chatwoot",

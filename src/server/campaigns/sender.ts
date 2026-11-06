@@ -1,10 +1,10 @@
 import "server-only";
 import type { AppConfig } from "@/server/config";
-import { decryptLinkSecret, findLinkByStudio } from "@/server/chatwoot/links";
+import { decryptLinkSecret, findLinkByBusiness } from "@/server/chatwoot/links";
 import type { Db } from "@/server/supabase/clients";
 
 export type TemplateMessage = {
-  studioId: string;
+  businessId: string;
   contactId: string;
   displayName: string;
   phone: string;
@@ -36,7 +36,7 @@ export function createDemoSender(db: Db): CampaignSender {
 /** Hält die Kampagnen-Nachricht im Gesprächsverlauf fest: Absender „Kampagne“, Status „Wartet auf Antwort“. */
 async function recordCampaignMessage(db: Db, msg: TemplateMessage, chatwootConversationId: number | null, simulated: boolean) {
   const { data, error } = await db.rpc("campaign_record_message", {
-    p_studio_id: msg.studioId,
+    p_business_id: msg.businessId,
     p_contact_id: msg.contactId,
     p_body: msg.rendered,
     p_template: msg.template.name,
@@ -107,11 +107,11 @@ export function createChatwootSender(opts: {
   };
 }
 
-export async function getCampaignSender(db: Db, config: AppConfig, studioId: string): Promise<CampaignSender | null> {
+export async function getCampaignSender(db: Db, config: AppConfig, businessId: string): Promise<CampaignSender | null> {
   if (config.isDemo) return createDemoSender(db);
-  const link = await findLinkByStudio(db, studioId);
+  const link = await findLinkByBusiness(db, businessId);
   if (!link || link.status !== "active" || !config.chatwoot.baseUrl) return null;
-  const { data } = await db.from("chatwoot_links").select("whatsapp_inbox_id, api_token_ciphertext").eq("studio_id", studioId).single();
+  const { data } = await db.from("chatwoot_links").select("whatsapp_inbox_id, api_token_ciphertext").eq("business_id", businessId).single();
   const token = decryptLinkSecret(config, data?.api_token_ciphertext ?? null);
   if (!data?.whatsapp_inbox_id || !token) return null;
   return createChatwootSender({ db, baseUrl: config.chatwoot.baseUrl, accountId: link.accountId, inboxId: Number(data.whatsapp_inbox_id), token });

@@ -83,7 +83,7 @@ export async function updateContactNotes(input: { contactId: string; notes: stri
     const { data, error } = await ctx.db
       .from("contacts")
       .update({ notes: parsed.data.notes })
-      .eq("studio_id", ctx.studioId)
+      .eq("business_id", ctx.businessId)
       .eq("id", parsed.data.contactId)
       .select("id");
     if (error || !data?.length) return { ok: false, error: "Kontakt nicht gefunden." };
@@ -105,8 +105,8 @@ function simulatorAllowed(ctx: StaffContext) {
 const simSchema = z.object({ conversationId: uuid, text: z.string().trim().min(1).max(1000) });
 
 /**
- * Simuliert eine eingehende WhatsApp-Nachricht. Nach Prüfung von Sitzung und Studiozugehörigkeit
- * läuft die Verarbeitung wie beim künftigen Webhook mit dem Service-Client – begrenzt auf ctx.studioId.
+ * Simuliert eine eingehende WhatsApp-Nachricht. Nach Prüfung von Sitzung und Betriebszugehörigkeit
+ * läuft die Verarbeitung wie beim künftigen Webhook mit dem Service-Client – begrenzt auf ctx.businessId.
  */
 export async function simulateCustomerMessage(input: { conversationId: string; text: string }): Promise<ActionResult<{ outcome: EngineOutcome }>> {
   return guarded(async (ctx) => {
@@ -119,7 +119,7 @@ export async function simulateCustomerMessage(input: { conversationId: string; t
     const { data: conv } = await ctx.db
       .from("conversations")
       .select("id, chatwoot_conversation_id")
-      .eq("studio_id", ctx.studioId)
+      .eq("business_id", ctx.businessId)
       .eq("id", parsed.data.conversationId)
       .maybeSingle();
     if (!conv) return { ok: false, error: "Gespräch nicht gefunden." };
@@ -128,7 +128,7 @@ export async function simulateCustomerMessage(input: { conversationId: string; t
     const outcome = await handleCustomerMessage(
       { db: createServiceClient(), config: ctx.config },
       {
-        studioId: ctx.studioId,
+        businessId: ctx.businessId,
         conversationId: conv.id,
         text: parsed.data.text,
         provider: "simulator",
@@ -160,18 +160,18 @@ export async function createSimulatedConversation(source: string): Promise<Actio
       const phone = `+493023125${String(randomInt(100, 1000)).padStart(3, "0")}`;
       const { data: contact, error } = await db
         .from("contacts")
-        .insert({ studio_id: ctx.studioId, display_name: name, phone, source: parsedSource.data, notes: "Simulierter Testkontakt", is_test: true })
+        .insert({ business_id: ctx.businessId, display_name: name, phone, source: parsedSource.data, notes: "Simulierter Testkontakt", is_test: true })
         .select("id")
         .single();
       if (error) continue;
       const { data: conv, error: convErr } = await db
         .from("conversations")
-        .insert({ studio_id: ctx.studioId, contact_id: contact.id, channel: channelForSource(parsedSource.data) })
+        .insert({ business_id: ctx.businessId, contact_id: contact.id, channel: channelForSource(parsedSource.data) })
         .select("id")
         .single();
       if (convErr) return { ok: false, error: "Gespräch konnte nicht angelegt werden." };
       await db.from("audit_events").insert({
-        studio_id: ctx.studioId,
+        business_id: ctx.businessId,
         actor_type: "staff",
         actor_user_id: ctx.userId,
         action: "simulator.contact_created",

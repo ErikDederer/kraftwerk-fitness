@@ -7,9 +7,9 @@ import type { CrmProvider } from "./types";
 
 export * from "./types";
 
-/** Liefert den im Studio eingestellten CRM-Adapter (studios.crm_provider). */
-export async function getCrmProvider(db: Db, config: AppConfig, studioId: string): Promise<CrmProvider> {
-  const { data } = await db.from("studios").select("crm_provider").eq("id", studioId).single();
+/** Liefert den im Betrieb eingestellten CRM-Adapter (businesses.crm_provider). */
+export async function getCrmProvider(db: Db, config: AppConfig, businessId: string): Promise<CrmProvider> {
+  const { data } = await db.from("businesses").select("crm_provider").eq("id", businessId).single();
   return crmFor(data?.crm_provider ?? "internal", db, config);
 }
 

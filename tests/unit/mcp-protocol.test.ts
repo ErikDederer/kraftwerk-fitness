@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { handleMcpMessage } from "@/server/mcp/protocol";
-import type { StudioToolContext } from "@/tools/studio";
+import type { BusinessToolContext } from "@/tools/business";
 
-const ctx = (scopes: ("read" | "write")[] = ["read"]): StudioToolContext => ({
+const ctx = (scopes: ("read" | "write")[] = ["read"]): BusinessToolContext => ({
   db: {} as never,
   config: {} as never,
-  studioId: "00000000-0000-4000-8000-000000000001",
+  businessId: "00000000-0000-4000-8000-000000000001",
   scopes,
   clientFactory: () => null,
   now: new Date(),
@@ -43,7 +43,7 @@ describe("MCP-Protokoll", () => {
     expect(denied.result.isError).toBe(true);
     expect(denied.result.structuredContent.error).toContain("write");
     expect(await handleMcpMessage(ctx(), { jsonrpc: "2.0", id: 7, method: "tools/call", params: { name: "nope" } })).toMatchObject({ error: { code: -32602 } });
-    const extra = (await handleMcpMessage(ctx(), { jsonrpc: "2.0", id: 8, method: "tools/call", params: { name: "crm_find_contacts", arguments: { query: "a", studio_id: "x" } } })) as { result: { isError: boolean } };
+    const extra = (await handleMcpMessage(ctx(), { jsonrpc: "2.0", id: 8, method: "tools/call", params: { name: "crm_find_contacts", arguments: { query: "a", business_id: "x" } } })) as { result: { isError: boolean } };
     expect(extra.result.isError).toBe(true);
   });
 });

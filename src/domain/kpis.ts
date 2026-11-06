@@ -34,7 +34,7 @@ export function medianResponseSeconds(messages: { role: string; createdAt: strin
   return durations.length % 2 ? durations[mid] : (durations[mid - 1] + durations[mid]) / 2;
 }
 
-/** Eingesparte Arbeitszeit und Kosten durch Antworten der Assistenz (Annahmen pro Studio). */
+/** Eingesparte Arbeitszeit und Kosten durch Antworten der Assistenz (Annahmen pro Betrieb). */
 export function savings(assistantReplies: number, minutesPerReply: number, hourlyRateEur: number) {
   const hours = (assistantReplies * minutesPerReply) / 60;
   return { hours: Math.round(hours * 10) / 10, eur: Math.round(hours * hourlyRateEur * 100) / 100 };
@@ -48,7 +48,7 @@ export function maskName(name: string, index: number): string {
 
 /** Meta-Preise für WhatsApp (je Gespräch bzw. Vorlage). Konfigurierbar über META_PRICE_* – hier nur Standardwerte. */
 export type WhatsAppPrices = {
-  /** Marketing-Vorlage (vom Studio begonnen) */
+  /** Marketing-Vorlage (vom Betrieb begonnen) */
   marketingEur: number;
   /** Utility-Vorlage (z. B. Terminbestätigung außerhalb des Service-Fensters) */
   utilityEur: number;
@@ -69,7 +69,7 @@ export const DEFAULT_WHATSAPP_PRICES: WhatsAppPrices = {
 export type ChannelCounts = {
   /** WhatsApp-Gespräche, die Kund·innen selbst begonnen haben (Service-Fenster) */
   whatsappCustomerStarted: number;
-  /** Vom Studio mit Marketing-Vorlage begonnene WhatsApp-Gespräche */
+  /** Vom Betrieb mit Marketing-Vorlage begonnene WhatsApp-Gespräche */
   whatsappMarketing: number;
   /** Instagram, Messenger, Website-Chat: von Meta nicht berechnet */
   freeChannels: number;
@@ -77,7 +77,7 @@ export type ChannelCounts = {
 
 /**
  * Was Kund·innen-Gespräche im Service-Fenster gegenüber Marketing-Vorlagen sparen.
- * Vergleich: hätte das Studio jedes dieser Gespräche selbst mit einer Marketing-Vorlage begonnen.
+ * Vergleich: hätte der Betrieb jedes dieser Gespräche selbst mit einer Marketing-Vorlage begonnen.
  */
 export function whatsappSavings(c: ChannelCounts, p: WhatsAppPrices) {
   const round = (v: number) => Math.round(v * 100) / 100;

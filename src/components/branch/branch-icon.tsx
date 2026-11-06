@@ -1,0 +1,75 @@
+import {
+  Activity,
+  Bed,
+  BedDouble,
+  Bike,
+  Building,
+  Camera,
+  Car,
+  CarFront,
+  Coffee,
+  DoorOpen,
+  Dog,
+  Dumbbell,
+  Eye,
+  Flower,
+  GraduationCap,
+  Hammer,
+  Hand,
+  Home,
+  House,
+  KeyRound,
+  PenTool,
+  Scissors,
+  Sparkles,
+  SprayCan,
+  Store,
+  Tent,
+  Users,
+  Utensils,
+  Wine,
+  Wrench,
+  type LucideIcon,
+} from "lucide-react";
+
+/**
+ * Icons der Branchenpakete (Spalte branch_packages.icon). Bewusst eine feste Liste statt aller
+ * Lucide-Icons, damit das Bundle klein bleibt; unbekannte Namen zeigen ein neutrales Icon.
+ */
+const ICONS: Record<string, LucideIcon> = {
+  activity: Activity,
+  bed: Bed,
+  "bed-double": BedDouble,
+  bike: Bike,
+  building: Building,
+  camera: Camera,
+  car: Car,
+  "car-front": CarFront,
+  coffee: Coffee,
+  "door-open": DoorOpen,
+  dog: Dog,
+  dumbbell: Dumbbell,
+  eye: Eye,
+  flower: Flower,
+  "graduation-cap": GraduationCap,
+  hammer: Hammer,
+  hand: Hand,
+  home: Home,
+  house: House,
+  "key-round": KeyRound,
+  "pen-tool": PenTool,
+  scissors: Scissors,
+  sparkles: Sparkles,
+  "spray-can": SprayCan,
+  store: Store,
+  tent: Tent,
+  users: Users,
+  utensils: Utensils,
+  wine: Wine,
+  wrench: Wrench,
+};
+
+export function BranchIcon({ name, className }: { name: string; className?: string }) {
+  const Icon = ICONS[name] ?? Store;
+  return <Icon className={className} aria-hidden />;
+}

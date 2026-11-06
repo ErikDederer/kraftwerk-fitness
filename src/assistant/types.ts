@@ -69,6 +69,8 @@ export type ModelContext = {
   state: AssistantState;
   availableTools: string[];
   trainerNames: string[];
+  /** Branchenpaket (Begriffe, Buchungsmodell, Wissensthemen); fehlt nur in alten Tests */
+  branch?: import("./prompt").PromptBranch;
 };
 
 export type ToolSpecForModel = { name: string; description: string; parameters: Record<string, unknown> };

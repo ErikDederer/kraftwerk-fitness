@@ -37,8 +37,8 @@ export function sql() {
   return postgres(env("SUPABASE_DB_URL"), { max: 4, onnotice: () => {} });
 }
 
-export type StudioFixture = {
-  studioId: string;
+export type BusinessFixture = {
+  businessId: string;
   ownerEmail: string;
   staffEmail: string;
   ownerId: string;
@@ -50,7 +50,7 @@ export type StudioFixture = {
 };
 
 const createdUsers: string[] = [];
-const createdStudios: string[] = [];
+const createdBusinesses: string[] = [];
 
 async function createUser(db: TestDb, email: string): Promise<string> {
   const { data, error } = await db.auth.admin.createUser({ email, password: TEST_PASSWORD, email_confirm: true });
@@ -60,47 +60,47 @@ async function createUser(db: TestDb, email: string): Promise<string> {
 }
 
 /** Legt ein vollständig isoliertes Test-Studio mit Inhaber·in und Team-Konto an. */
-export async function createStudioFixture(label: string): Promise<StudioFixture> {
+export async function createBusinessFixture(label: string): Promise<BusinessFixture> {
   const db = serviceDb();
   const suffix = randomUUID().slice(0, 8);
-  const { data: studio, error } = await db.from("studios").insert({ name: `Test ${label} ${suffix}` }).select("id").single();
+  const { data: business, error } = await db.from("businesses").insert({ name: `Test ${label} ${suffix}` }).select("id").single();
   if (error) throw error;
-  createdStudios.push(studio.id);
+  createdBusinesses.push(business.id);
 
   const ownerEmail = `owner-${label}-${suffix}@test.invalid`;
   const staffEmail = `staff-${label}-${suffix}@test.invalid`;
   const ownerId = await createUser(db, ownerEmail);
   const staffId = await createUser(db, staffEmail);
   await db.from("staff_memberships").insert([
-    { studio_id: studio.id, user_id: ownerId, role: "owner", display_name: "Test Inhaber" },
-    { studio_id: studio.id, user_id: staffId, role: "staff", display_name: "Test Team" },
+    { business_id: business.id, user_id: ownerId, role: "owner", display_name: "Test Inhaber" },
+    { business_id: business.id, user_id: staffId, role: "staff", display_name: "Test Team" },
   ]).throwOnError();
 
   const { data: contact } = await db
     .from("contacts")
-    .insert({ studio_id: studio.id, display_name: `Kontakt ${label}`, source: "website" })
+    .insert({ business_id: business.id, display_name: `Kontakt ${label}`, source: "website" })
     .select("id")
     .single()
     .throwOnError();
   const { data: conversation } = await db
     .from("conversations")
-    .insert({ studio_id: studio.id, contact_id: contact.id })
+    .insert({ business_id: business.id, contact_id: contact.id })
     .select("id")
     .single()
     .throwOnError();
-  await db.from("messages").insert({ studio_id: studio.id, conversation_id: conversation.id, role: "customer", body: "Hallo" }).throwOnError();
-  await db.from("knowledge_items").insert({ studio_id: studio.id, key: "pricing", title: "Tarife", content: "Test 10 €" }).throwOnError();
-  await db.from("audit_events").insert({ studio_id: studio.id, actor_type: "system", action: "test.created" }).throwOnError();
-  const { data: trainer } = await db.from("trainers").insert({ studio_id: studio.id, name: "Test Trainer" }).select("id").single().throwOnError();
+  await db.from("messages").insert({ business_id: business.id, conversation_id: conversation.id, role: "customer", body: "Hallo" }).throwOnError();
+  await db.from("knowledge_items").insert({ business_id: business.id, key: "pricing", title: "Tarife", content: "Test 10 €" }).throwOnError();
+  await db.from("audit_events").insert({ business_id: business.id, actor_type: "system", action: "test.created" }).throwOnError();
+  const { data: trainer } = await db.from("trainers").insert({ business_id: business.id, name: "Test Trainer" }).select("id").single().throwOnError();
   const { data: service } = await db
     .from("services")
-    .insert({ studio_id: studio.id, code: "probetraining", name: "Probetraining", duration_minutes: 30 })
+    .insert({ business_id: business.id, code: "probetraining", name: "Probetraining", duration_minutes: 30 })
     .select("id")
     .single()
     .throwOnError();
 
   return {
-    studioId: studio.id,
+    businessId: business.id,
     ownerEmail,
     staffEmail,
     ownerId,
@@ -114,6 +114,6 @@ export async function createStudioFixture(label: string): Promise<StudioFixture>
 
 export async function cleanupFixtures() {
   const db = serviceDb();
-  if (createdStudios.length) await db.from("studios").delete().in("id", createdStudios.splice(0));
+  if (createdBusinesses.length) await db.from("businesses").delete().in("id", createdBusinesses.splice(0));
   for (const id of createdUsers.splice(0)) await db.auth.admin.deleteUser(id);
 }

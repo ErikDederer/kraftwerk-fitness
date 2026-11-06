@@ -28,7 +28,7 @@ export async function simulate24Hours(): Promise<ActionResult<FollowupRunResult>
     const ctx = await requireStaff();
     if (!ctx.config.isDemo) return { ok: false, error: "Nur im Demo-Modus verfügbar." };
     if (!rateLimit(`sim24:${ctx.userId}`, 20, 60_000).ok) return { ok: false, error: "Zu viele Aktionen." };
-    const result = await processDueFollowups(createServiceClient(), ctx.studioId, new Date(Date.now() + DAY_MS));
+    const result = await processDueFollowups(createServiceClient(), ctx.businessId, new Date(Date.now() + DAY_MS));
     revalidateAll();
     return { ok: true, data: result };
   } catch (e) {
@@ -43,7 +43,7 @@ export async function simulateUnknownStatus(flowId: string): Promise<ActionResul
     if (!ctx.config.isDemo) return { ok: false, error: "Nur im Demo-Modus verfügbar." };
     const id = z.uuid().safeParse(flowId);
     if (!id.success) return { ok: false, error: "Ungültiger Eintrag." };
-    const { data: flow } = await ctx.db.from("membership_flows").select("token").eq("studio_id", ctx.studioId).eq("id", id.data).maybeSingle();
+    const { data: flow } = await ctx.db.from("membership_flows").select("token").eq("business_id", ctx.businessId).eq("id", id.data).maybeSingle();
     if (!flow) return { ok: false, error: "Eintrag nicht gefunden." };
     await createServiceClient().rpc("membership_record_event", {
       p_token: flow.token,

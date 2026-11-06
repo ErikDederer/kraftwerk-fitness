@@ -4,11 +4,11 @@ import type { Db } from "@/server/supabase/clients";
 
 /**
  * Abstraktion der Terminquelle. Im Prototyp ist Supabase die führende Quelle.
- * Eine künftige Anbindung an die Studiosoftware implementiert dieselbe Schnittstelle
+ * Eine künftige Anbindung an die Buchungssoftware implementiert dieselbe Schnittstelle
  * (Verfügbarkeit lesen, atomar buchen mit Idempotenzschlüssel) – die Assistenz bleibt unverändert.
  */
 export type BookingRequest = {
-  studioId: string;
+  businessId: string;
   contactId: string;
   conversationId: string | null;
   trainerId: string;
@@ -22,42 +22,42 @@ export type BookingStatus = "booked" | "already_booked" | "conflict" | "too_soon
 
 export interface SchedulingProvider {
   readonly name: string;
-  getService(studioId: string, code: string): Promise<{ id: string; name: string; durationMinutes: number } | null>;
-  getTrainers(studioId: string): Promise<{ id: string; name: string }[]>;
-  getBookingLeadMinutes(studioId: string): Promise<number>;
-  getAvailability(studioId: string, trainerIds: string[], from: Date, to: Date): Promise<{ rules: AvailabilityRule[]; busy: BusyInterval[] }>;
+  getService(businessId: string, code: string): Promise<{ id: string; name: string; durationMinutes: number } | null>;
+  getTrainers(businessId: string): Promise<{ id: string; name: string }[]>;
+  getBookingLeadMinutes(businessId: string): Promise<number>;
+  getAvailability(businessId: string, trainerIds: string[], from: Date, to: Date): Promise<{ rules: AvailabilityRule[]; busy: BusyInterval[] }>;
   book(request: BookingRequest): Promise<{ status: BookingStatus; appointmentId?: string }>;
 }
 
-/** Supabase als Terminquelle (Service-Client; jede Abfrage auf studioId begrenzt). */
+/** Supabase als Terminquelle (Service-Client; jede Abfrage auf businessId begrenzt). */
 export function createSupabaseSchedulingProvider(db: Db): SchedulingProvider {
   return {
     name: "supabase",
-    async getService(studioId, code) {
+    async getService(businessId, code) {
       const { data } = await db
         .from("services")
         .select("id, name, duration_minutes")
-        .eq("studio_id", studioId)
+        .eq("business_id", businessId)
         .eq("code", code)
         .eq("active", true)
         .maybeSingle();
       return data ? { id: data.id, name: data.name, durationMinutes: data.duration_minutes } : null;
     },
-    async getTrainers(studioId) {
-      const { data } = await db.from("trainers").select("id, name").eq("studio_id", studioId).eq("active", true);
+    async getTrainers(businessId) {
+      const { data } = await db.from("trainers").select("id, name").eq("business_id", businessId).eq("active", true);
       return data ?? [];
     },
-    async getBookingLeadMinutes(studioId) {
-      const { data } = await db.from("studios").select("booking_lead_minutes").eq("id", studioId).single();
+    async getBookingLeadMinutes(businessId) {
+      const { data } = await db.from("businesses").select("booking_lead_minutes").eq("id", businessId).single();
       return data?.booking_lead_minutes ?? 120;
     },
-    async getAvailability(studioId, trainerIds, from, to) {
+    async getAvailability(businessId, trainerIds, from, to) {
       const [{ data: rules }, { data: busy }] = await Promise.all([
-        db.from("trainer_availability").select("trainer_id, weekday, start_time, end_time").eq("studio_id", studioId).in("trainer_id", trainerIds),
+        db.from("trainer_availability").select("trainer_id, weekday, start_time, end_time").eq("business_id", businessId).in("trainer_id", trainerIds),
         db
           .from("appointments")
           .select("trainer_id, starts_at, ends_at")
-          .eq("studio_id", studioId)
+          .eq("business_id", businessId)
           .eq("status", "confirmed")
           .eq("is_test", false)
           .in("trainer_id", trainerIds)
@@ -71,7 +71,7 @@ export function createSupabaseSchedulingProvider(db: Db): SchedulingProvider {
     },
     async book(r) {
       const { data, error } = await db.rpc("book_appointment", {
-        p_studio_id: r.studioId,
+        p_business_id: r.businessId,
         p_contact_id: r.contactId,
         p_conversation_id: r.conversationId as string,
         p_trainer_id: r.trainerId,

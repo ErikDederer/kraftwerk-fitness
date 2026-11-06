@@ -4,8 +4,8 @@ const NAV: [string, string][] = [
   ["Start", "/start"],
   ["Gespräche", "/gespraeche"],
   ["Termine", "/termine"],
-  ["Kontakte", "/kontakte"],
-  ["Kunden zurückholen", "/zurueckholen"],
+  ["Mitglieder", "/kontakte"],
+  ["Mitglieder zurückholen", "/zurueckholen"],
   ["Assistentin", "/assistentin"],
   ["Einstellungen", "/einstellungen"],
 ];
@@ -85,4 +85,23 @@ test("375 px: alle Seiten ohne horizontales Scrollen, Demo-Aktionen im Demo-Men�
   await page.getByRole("dialog").getByRole("button", { name: "Demo-Menü" }).click();
   await expect(page.getByRole("menuitem", { name: "24 Stunden simulieren" })).toBeVisible();
   await expect(page.getByRole("menuitem", { name: "Demo zurücksetzen" })).toBeVisible();
+});
+
+test("Begriffe aus dem Branchenpaket: Hotel sagt Buchungen/Gäste, Handwerk Anfragen", async ({ page }) => {
+  await page.goto("/start");
+  const nav = page.getByRole("navigation", { name: "Hauptnavigation" });
+  await page.getByLabel("Betrieb", { exact: true }).first().selectOption({ label: "Demo-Hotel am See" });
+  await expect(nav.getByRole("link", { name: "Buchungen", exact: true })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Gäste", exact: true })).toBeVisible();
+  await page.goto("/assistentin");
+  await expect(page.getByRole("heading", { name: "Über dein Hotel" })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Wann ist Check-in und Check-out?" })).toBeVisible();
+
+  await page.getByLabel("Betrieb", { exact: true }).first().selectOption({ label: "Demo-Handwerk Meister Klein" });
+  await expect(nav.getByRole("link", { name: "Anfragen", exact: true })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Kund·innen", exact: true })).toBeVisible();
+
+  // zurück zum Fitness-Demo, damit Folgetests den Ausgangszustand haben
+  await page.getByLabel("Betrieb", { exact: true }).first().selectOption({ label: "Demo-Studio Nord" });
+  await expect(nav.getByRole("link", { name: "Termine", exact: true })).toBeVisible();
 });

@@ -1,14 +1,18 @@
 import type { Metadata } from "next";
+import { fillTemplate } from "@/domain/branches";
 import { CampaignActions } from "@/components/campaigns/forms";
 import { WinbackWizard } from "@/components/campaigns/winback-wizard";
 import { PageHeader } from "@/components/page-header";
 import { hasFeature } from "@/domain/pricing";
 import { formatBerlin } from "@/lib/time";
 import { requireStaffPage } from "@/server/auth/context";
-import { getStudioBilling } from "@/server/billing/budget";
+import { getBusinessBilling } from "@/server/billing/budget";
 import { createServiceClient } from "@/server/supabase/clients";
 
-export const metadata: Metadata = { title: "Kunden zurückholen" };
+export async function generateMetadata(): Promise<Metadata> {
+  const ctx = await requireStaffPage();
+  return { title: `${ctx.branch.vocabulary.customer_plural} zurückholen` };
+}
 
 const STATUS: Record<string, string> = {
   draft: "Entwurf",
@@ -25,23 +29,23 @@ export default async function ZurueckholenPage() {
   if (!canEdit) {
     return (
       <div className="mx-auto max-w-3xl space-y-6">
-        <PageHeader title="Kunden zurückholen" />
+        <PageHeader title={`${ctx.branch.vocabulary.customer_plural} zurückholen`} />
         <p className="rounded-lg border bg-muted p-3 text-sm">Diese Aktionen startet die Inhaberin oder ein Admin.</p>
       </div>
     );
   }
 
-  const billing = await getStudioBilling(createServiceClient(), ctx.studioId, new Date());
+  const billing = await getBusinessBilling(createServiceClient(), ctx.businessId, new Date());
   const allowed = hasFeature(billing.plan, "campaigns");
   const [{ data: templates }, { data: campaigns }, { data: recipients }] = await Promise.all([
-    ctx.db.from("message_templates").select("id, name, category, body, status").eq("studio_id", ctx.studioId).eq("category", "marketing").order("created_at"),
+    ctx.db.from("message_templates").select("id, name, category, body, status").eq("business_id", ctx.businessId).eq("category", "marketing").order("created_at"),
     ctx.db
       .from("campaigns")
       .select("id, name, status, daily_limit, created_at, message_templates(name)")
-      .eq("studio_id", ctx.studioId)
+      .eq("business_id", ctx.businessId)
       .order("created_at", { ascending: false })
       .limit(10),
-    ctx.db.from("campaign_recipients").select("campaign_id, status").eq("studio_id", ctx.studioId).limit(20_000),
+    ctx.db.from("campaign_recipients").select("campaign_id, status").eq("business_id", ctx.businessId).limit(20_000),
   ]);
   const stats = new Map<string, Record<string, number>>();
   for (const r of recipients ?? []) {
@@ -52,12 +56,15 @@ export default async function ZurueckholenPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <PageHeader title="Kunden zurückholen" description="Schreib Mitglieder an, die länger nicht da waren – nur mit Einwilligung." />
+      <PageHeader
+        title={`${ctx.branch.vocabulary.customer_plural} zurückholen`}
+        description={`Schreib ${ctx.branch.vocabulary.customer_plural} an, die länger nicht da waren – nur mit Einwilligung.`}
+      />
 
       {!allowed ? (
         <p className="rounded-xl border bg-card p-5 text-sm">Kunden zurückholen ist im Tarif Pro enthalten. Du kannst unter Einstellungen → Tarif & Budget wechseln.</p>
       ) : (
-        <WinbackWizard templates={templates ?? []} exampleName="Anna" />
+        <WinbackWizard templates={templates ?? []} exampleName="Anna" defaultBody={fillTemplate(ctx.branch.templates.winback, { business: ctx.businessName })} />
       )}
 
       {(campaigns ?? []).length > 0 && (

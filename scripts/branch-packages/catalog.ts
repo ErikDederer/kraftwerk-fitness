@@ -1,0 +1,1293 @@
+/**
+ * Quelle der Branchenpakete. `pnpm branches:sql` erzeugt daraus eine Upsert-Migration.
+ * Zur Laufzeit liest die App ausschließlich die Tabelle branch_packages – eine neue Branche
+ * kann daher auch direkt per SQL ergänzt werden, ohne Release.
+ */
+import type { BookingModel, BranchPackage, BranchQuestion, KpiKey, Landing, ResourceKind, Vocabulary } from "../../src/domain/branches";
+
+type Gender = "m" | "f" | "n";
+
+function vocab(
+  business: string,
+  gender: Gender,
+  rest: Omit<Vocabulary, "business" | "business_your" | "business_your_acc" | "business_your_dat" | "business_our_dat">,
+): Vocabulary {
+  const forms = {
+    n: ["dein", "dein", "deinem", "unserem"],
+    m: ["dein", "deinen", "deinem", "unserem"],
+    f: ["deine", "deine", "deiner", "unserer"],
+  }[gender];
+  return {
+    business,
+    business_your: `${forms[0]} ${business}`,
+    business_your_acc: `${forms[1]} ${business}`,
+    business_your_dat: `${forms[2]} ${business}`,
+    business_our_dat: `${forms[3]} ${business}`,
+    ...rest,
+  };
+}
+
+const q = (key: string, title: string, question: string, example: string): BranchQuestion => ({ key, title, question, example });
+
+const HOURS = (example: string) => q("opening_hours", "Öffnungszeiten", "Wann hast du geöffnet?", example);
+const ADDRESS = (example = "Hauptstraße 12, 12345 Musterstadt. Parkplätze im Hof, Bus 7 bis „Markt“.") =>
+  q("address", "Adresse & Anfahrt", "Wo finden dich deine Kund·innen?", example);
+const SERVICES = (example: string) => q("services", "Leistungen", "Was bietest du an?", example);
+const PRICES = (example: string) => q("pricing", "Preise", "Was kostet es?", example);
+const RULES = (example: string) => q("booking_rules", "Regeln", "Welche Regeln gelten für Buchungen?", example);
+const HANDOFF = (example: string) => q("handoff_rules", "Übergabe an das Team", "Wann soll dein Team übernehmen?", example);
+
+const SLOT_KPIS: KpiKey[] = ["conversations", "ai_resolved", "bookings", "response_time"];
+const STAY_KPIS: KpiKey[] = ["conversations", "ai_resolved", "bookings", "nights"];
+const LEAD_KPIS: KpiKey[] = ["conversations", "ai_resolved", "leads", "response_time"];
+
+function templates(v: Vocabulary, extra: { greeting?: string; winback: string }) {
+  return {
+    greeting:
+      extra.greeting ?? `Hallo, ich bin {assistant}, die digitale Assistenz (KI) von {business}. Ich beantworte deine Fragen und helfe dir beim ${v.booking_verb === "anfragen" ? "Anfragen" : v.booking_verb === "reservieren" ? "Reservieren" : "Buchen"}.`,
+    reminder:
+      v.booking_verb === "anfragen"
+        ? "Hallo {name}, hier ist noch einmal {assistant} von {business}. Hast du noch Fragen zu deiner Anfrage? Antworte einfach hier."
+        : `Hallo {name}, kurze Erinnerung an ${["Reservierung", "Buchung", "Anfrage", "Anmeldung"].includes(v.booking) ? "deine" : "deinen"} ${v.booking} bei {business}. Falls etwas dazwischenkommt, antworte einfach hier.`,
+    winback: `${extra.winback} Keine Nachrichten mehr? Antworte mit STOPP.`,
+  };
+}
+
+type Input = {
+  code: string;
+  name: string;
+  icon: string;
+  group: keyof typeof GROUPS;
+  model: BookingModel;
+  keywords?: string[];
+  vocabulary: Vocabulary;
+  questionnaire: BranchQuestion[];
+  services?: BranchPackage["services"];
+  resources?: { name: string; kind: ResourceKind; capacity?: number }[];
+  winback: string;
+  greeting?: string;
+  lead_fields?: BranchPackage["lead_fields"];
+  /** Beispielnachrichten für Testchat/Simulator (sonst Standard je Buchungsmodell) */
+  suggestions?: string[];
+  features?: BranchPackage["features"];
+  landing_slug?: string;
+  landing?: Landing;
+};
+
+const GROUPS = {
+  termine: { code: "termine", name: "Termine bei Fachkräften" },
+  kurse: { code: "kurse", name: "Kurse & Gruppen" },
+  gastro: { code: "gastro", name: "Tische & Erlebnisse" },
+  unterkunft: { code: "unterkunft", name: "Übernachten" },
+  vermietung: { code: "vermietung", name: "Mieten & Verleihen" },
+  anfrage: { code: "anfrage", name: "Anfragen & Angebote" },
+} as const;
+
+/* ───────────────────────────── Wörterbücher (wiederverwendet) ───────────────────────────── */
+
+const BEAUTY_VOCAB = (business: string, gender: Gender, resource = "Stylist·in", resourcePlural = "Stylist·innen", intro = "Beratungstermin") =>
+  vocab(business, gender, {
+    resource,
+    resource_plural: resourcePlural,
+    booking: "Termin",
+    booking_plural: "Termine",
+    booking_verb: "buchen",
+    customer: "Kund·in",
+    customer_plural: "Kund·innen",
+    intro_service: intro,
+  });
+
+const GASTRO_VOCAB = (business: string, gender: Gender) =>
+  vocab(business, gender, {
+    resource: "Tisch",
+    resource_plural: "Tische",
+    booking: "Reservierung",
+    booking_plural: "Reservierungen",
+    booking_verb: "reservieren",
+    customer: "Gast",
+    customer_plural: "Gäste",
+    intro_service: "Tisch",
+  });
+
+const STAY_VOCAB = (business: string, gender: Gender, resource: string, resourcePlural: string, customer = "Gast", customerPlural = "Gäste") =>
+  vocab(business, gender, {
+    resource,
+    resource_plural: resourcePlural,
+    booking: "Buchung",
+    booking_plural: "Buchungen",
+    booking_verb: "buchen",
+    customer,
+    customer_plural: customerPlural,
+    intro_service: resource,
+  });
+
+const LEAD_VOCAB = (business: string, gender: Gender) =>
+  vocab(business, gender, {
+    resource: "Mitarbeiter·in",
+    resource_plural: "Mitarbeitende",
+    booking: "Anfrage",
+    booking_plural: "Anfragen",
+    booking_verb: "anfragen",
+    customer: "Kund·in",
+    customer_plural: "Kund·innen",
+    intro_service: "Angebot",
+  });
+
+const STAY_QUESTIONS = (unit: string) => [
+  q("check_in_out", "Check-in & Check-out", "Wann ist Check-in und Check-out?", "Check-in ab 15 Uhr, Check-out bis 11 Uhr. Später Check-in nach Absprache."),
+  q("parking", "Parken", "Wo können Gäste parken?", "Eigener Parkplatz am Haus, 8 € pro Nacht. E-Ladesäule vorhanden."),
+  q("breakfast", "Frühstück", "Gibt es Frühstück?", "Frühstücksbuffet 7–10 Uhr, 15 € pro Person, Kinder bis 6 frei."),
+  q("pets", "Haustiere", "Sind Haustiere erlaubt?", "Hunde nach Absprache, 10 € pro Nacht. Andere Haustiere leider nicht."),
+  q("cancellation", "Stornierung", "Wie sind die Stornobedingungen?", "Kostenlos bis 7 Tage vor Anreise, danach 50 %, ab 24 Stunden 90 %."),
+  q("services", "Ausstattung", `Wie sind deine ${unit} ausgestattet?`, "WLAN, Smart-TV, Kaffeemaschine, Bad mit Dusche. Familienzimmer mit Zustellbett."),
+  q("pricing", "Preise", "Was kostet eine Nacht?", "Einzelzimmer ab 79 €, Doppelzimmer ab 99 €, Mindestaufenthalt am Wochenende 2 Nächte."),
+  ADDRESS("Seestraße 3, 12345 Musterstadt. 10 Minuten vom Bahnhof, Abholung nach Absprache."),
+  HANDOFF("Bei Gruppenbuchungen, Rechnungen, Beschwerden und Sonderwünschen."),
+];
+
+const RENTAL_QUESTIONS = (thing: string) => [
+  q("deposit", "Kaution", "Wie hoch ist die Kaution?", "300 € Kaution per Kreditkarte, Freigabe nach Rückgabe."),
+  q("license", "Führerschein & Ausweis", "Was müssen Kund·innen mitbringen?", "Gültiger Führerschein seit mindestens 1 Jahr und Personalausweis."),
+  q("minimum_age", "Mindestalter", "Ab welchem Alter darf man mieten?", "Ab 21 Jahren, Transporter ab 23 Jahren."),
+  q("insurance", "Versicherung", "Wie ist die Versicherung geregelt?", "Vollkasko mit 500 € Selbstbeteiligung inklusive, ohne Selbstbeteiligung +12 €/Tag."),
+  q("mileage", "Kilometer & Tank", "Wie viele Kilometer sind inklusive?", "200 km pro Tag inklusive, jeder weitere 0,25 €. Voll abholen, voll zurückgeben."),
+  q("pickup", "Abholung & Rückgabe", "Wo und wann wird abgeholt?", "Abholung an unserer Station Mo–Sa 8–18 Uhr, Rückgabe auch per Schlüsselbox."),
+  q("pricing", "Preise", `Was kostet ${thing}?`, "Kleinwagen ab 39 €/Tag, Kombi ab 59 €/Tag, Wochenpreise auf Anfrage."),
+  HOURS("Mo–Fr 8–18 Uhr, Sa 9–13 Uhr."),
+  HANDOFF("Bei Schäden, Unfällen, Rechnungen und Langzeitmieten."),
+];
+
+const LEAD_FIELDS_BASE: BranchPackage["lead_fields"] = [
+  { key: "name", label: "Name", required: true },
+  { key: "contact", label: "Telefon oder E-Mail", required: true },
+  { key: "topic", label: "Worum geht es?", required: true },
+  { key: "location", label: "Ort / PLZ", required: false },
+  { key: "timeframe", label: "Wunschtermin / Zeitraum", required: false },
+];
+
+const DEFAULT_SUGGESTIONS: Record<BookingModel, string[]> = {
+  slot: ["Wann habt ihr geöffnet?", "Was kostet es?", "Habt ihr morgen Nachmittag einen Termin frei?"],
+  stay: ["Habt ihr vom 12. bis 14. etwas frei?", "Wann ist Check-in?", "Gibt es Parkplätze?"],
+  lead: ["Ich bräuchte ein Angebot.", "In welchem Umkreis seid ihr unterwegs?", "Wie schnell könnt ihr kommen?"],
+};
+
+/* ───────────────────────────── Landingpages ───────────────────────────── */
+
+const L = (l: Landing): Landing => l;
+
+/* ───────────────────────────── Pakete ───────────────────────────── */
+
+const INPUT: Input[] = [
+  // ── Termine bei Fachkräften ──
+  {
+    code: "fitness",
+    name: "Fitnessstudio",
+    icon: "dumbbell",
+    group: "termine",
+    model: "slot",
+    keywords: ["gym", "fitness", "studio", "training", "kraft"],
+    vocabulary: vocab("Studio", "n", {
+      resource: "Trainer·in",
+      resource_plural: "Trainer·innen",
+      booking: "Termin",
+      booking_plural: "Termine",
+      booking_verb: "buchen",
+      customer: "Mitglied",
+      customer_plural: "Mitglieder",
+      intro_service: "Probetraining",
+      signup: "Mitgliedschaft",
+      signup_cta: "Mitglied werden",
+    }),
+    questionnaire: [
+      HOURS("Mo–Fr 6–23 Uhr, Sa und So 8–20 Uhr. An Feiertagen 9–18 Uhr."),
+      q("pricing", "Tarife", "Was kostet eine Mitgliedschaft?", "Flex 39,90 € im Monat, monatlich kündbar. Basic 29,90 € bei 12 Monaten. Startgebühr 19 €."),
+      ADDRESS(),
+      q("what_to_bring", "Was mitbringen?", "Was sollen Neue mitbringen?", "Sportkleidung, saubere Hallenschuhe, ein Handtuch und ein Schloss für den Spind."),
+      RULES("Probetraining einmal pro Person, kostenlos. Absagen bitte bis 2 Stunden vorher."),
+      SERVICES("Probetraining (30 Min.), Trainingsberatung, Personal Training, Kurse wie Yoga und Spinning."),
+      HANDOFF("Bei Kündigung, Zahlungsfragen, Beschwerden und Fragen zur Gesundheit."),
+    ],
+    services: [
+      { code: "probetraining", name: "Probetraining", duration_minutes: 30 },
+      { code: "trainingsberatung", name: "Trainingsberatung", duration_minutes: 30 },
+    ],
+    resources: [{ name: "Team", kind: "staff" }],
+    suggestions: ["Wann habt ihr geöffnet?", "Was kostet eine Mitgliedschaft?", "Ich möchte ein Probetraining buchen.", "Was muss ich mitbringen?"],
+    winback: "Hallo {{1}}, wir vermissen dich im {business}! Lust auf ein kostenloses Wiedereinstiegstraining? Antworte einfach hier.",
+    features: { membership_flow: true },
+    landing_slug: "fitness",
+    landing: L({
+      title: "KI-Rezeption für Fitnessstudios",
+      headline: "Mehr Probetrainings, weniger Telefon am Tresen.",
+      subline: "Deine Assistentin beantwortet Fragen zu Tarifen und Öffnungszeiten, bucht Probetrainings und holt ehemalige Mitglieder zurück – auf WhatsApp, Instagram und deiner Website.",
+      pains: [
+        { title: "Anfragen nach Feierabend", text: "Die meisten Interessierten schreiben abends – und warten bis morgen auf eine Antwort." },
+        { title: "Immer dieselben Fragen", text: "Was kostet es? Wann habt ihr offen? Kann ich probetrainieren? Dein Team tippt es jeden Tag neu." },
+        { title: "Gekündigte Mitglieder", text: "Ehemalige Mitglieder sind die beste Zielgruppe – aber niemand hat Zeit, sie anzuschreiben." },
+      ],
+      solutions: [
+        { title: "Probetraining in Sekunden", text: "Die Assistentin zeigt freie Zeiten deiner Trainer·innen und bucht direkt." },
+        { title: "Antworten aus deinem Wissen", text: "Tarife, Öffnungszeiten, Anfahrt – genau so, wie du es hinterlegst." },
+        { title: "Zurückholen mit Einwilligung", text: "Kleine Kampagnen nur an Personen mit Einwilligung, höchstens eine Nachricht im Quartal." },
+      ],
+      chat: [
+        { from: "customer", text: "Hi, kann ich bei euch mal probetrainieren?" },
+        { from: "assistant", text: "Sehr gern! Ich habe morgen um 17:00 oder 18:30 Uhr frei. Was passt dir?" },
+        { from: "customer", text: "18:30 passt" },
+        { from: "assistant", text: "Perfekt – dein Probetraining ist morgen um 18:30 Uhr gebucht. Bring Sportkleidung und Hallenschuhe mit." },
+      ],
+      meta_description: "Tresen AI beantwortet Anfragen deines Fitnessstudios auf WhatsApp & Instagram, bucht Probetrainings und holt Mitglieder zurück.",
+    }),
+  },
+  {
+    code: "personal_training",
+    name: "Personal Training",
+    icon: "activity",
+    group: "termine",
+    model: "slot",
+    keywords: ["coach", "trainer", "ernährung"],
+    vocabulary: vocab("Studio", "n", {
+      resource: "Coach",
+      resource_plural: "Coaches",
+      booking: "Termin",
+      booking_plural: "Termine",
+      booking_verb: "buchen",
+      customer: "Kund·in",
+      customer_plural: "Kund·innen",
+      intro_service: "Kennenlerngespräch",
+    }),
+    questionnaire: [
+      SERVICES("Einzeltraining (60 Min.), Partnertraining, Ernährungsberatung, 10er-Karten."),
+      PRICES("Einzelstunde 79 €, 10er-Karte 690 €, Kennenlerngespräch kostenlos."),
+      q("location", "Trainingsort", "Wo findet das Training statt?", "Im Studio, outdoor im Stadtpark oder bei dir zu Hause (Aufpreis 15 €)."),
+      RULES("Absagen bis 24 Stunden vorher kostenlos, danach wird die Stunde berechnet."),
+      HOURS("Termine Mo–Sa 6–21 Uhr nach Vereinbarung."),
+      HANDOFF("Bei Verletzungen, Fragen zur Gesundheit und Rechnungen."),
+    ],
+    services: [
+      { code: "kennenlernen", name: "Kennenlerngespräch", duration_minutes: 30 },
+      { code: "einzeltraining", name: "Einzeltraining", duration_minutes: 60 },
+    ],
+    resources: [{ name: "Coach", kind: "staff" }],
+    winback: "Hallo {{1}}, lange nicht trainiert! Bei {business} sind diese Woche noch Termine frei. Antworte einfach hier.",
+    landing_slug: "fitness",
+  },
+  {
+    code: "friseur",
+    name: "Friseur & Barbier",
+    icon: "scissors",
+    group: "termine",
+    model: "slot",
+    keywords: ["barbier", "barber", "haare", "salon", "coiffeur"],
+    vocabulary: BEAUTY_VOCAB("Salon", "m", "Stylist·in", "Stylist·innen", "Haarschnitt"),
+    questionnaire: [
+      SERVICES("Damenhaarschnitt (60 Min.), Herrenhaarschnitt (30 Min.), Bart (20 Min.), Farbe, Strähnen."),
+      PRICES("Damen ab 45 €, Herren ab 28 €, Bart 15 €, Farbe ab 55 €. Preise je nach Haarlänge."),
+      HOURS("Di–Fr 9–19 Uhr, Sa 8–14 Uhr, Mo geschlossen."),
+      RULES("Absagen bitte bis 24 Stunden vorher. Bei Farbe 10 Minuten früher kommen."),
+      q("walk_in", "Ohne Termin", "Kann man auch ohne Termin kommen?", "Herrenschnitt ohne Termin Di–Fr 9–12 Uhr, sonst nur mit Termin."),
+      ADDRESS(),
+      HANDOFF("Bei Reklamationen, Hochzeitsstyling und Gutscheinen."),
+    ],
+    services: [
+      { code: "herrenschnitt", name: "Herrenhaarschnitt", duration_minutes: 30 },
+      { code: "damenschnitt", name: "Damenhaarschnitt", duration_minutes: 60 },
+      { code: "bart", name: "Bart", duration_minutes: 20 },
+    ],
+    resources: [
+      { name: "Stylist·in 1", kind: "staff" },
+      { name: "Stylist·in 2", kind: "staff" },
+    ],
+    suggestions: ["Was kostet ein Herrenschnitt?", "Habt ihr Samstag Vormittag was frei?", "Kann ich ohne Termin kommen?"],
+    winback: "Hallo {{1}}, Zeit für einen frischen Schnitt? Bei {business} sind diese Woche noch Termine frei. Antworte einfach hier.",
+    landing_slug: "beauty",
+    landing: L({
+      title: "KI-Rezeption für Friseur, Nägel & Kosmetik",
+      headline: "Termine buchen, während du schneidest.",
+      subline: "Deine Assistentin nimmt Terminanfragen auf WhatsApp und Instagram an, kennt deine Preise und füllt Lücken im Kalender – auch nachts.",
+      pains: [
+        { title: "Hände voll, Telefon klingelt", text: "Mitten im Haarschnitt kannst du nicht ans Telefon – und die Anfrage ist weg." },
+        { title: "Instagram-DMs stapeln sich", text: "„Was kostet Balayage?“, „Habt ihr Samstag was frei?“ – Antworten kosten jeden Abend eine Stunde." },
+        { title: "Leere Lücken, No-Shows", text: "Kurzfristige Absagen bleiben leer, weil niemand Zeit hat, die Lücke zu füllen." },
+      ],
+      solutions: [
+        { title: "Freie Zeiten je Stylist·in", text: "Die Assistentin bucht passend zur Leistung und Dauer beim richtigen Teammitglied." },
+        { title: "Preise & Pflegehinweise", text: "Antworten aus deinem Wissen, freundlich und in deinem Ton." },
+        { title: "Stammkundschaft zurückholen", text: "Kurze Nachricht an Kund·innen mit Einwilligung, die lange nicht da waren." },
+      ],
+      chat: [
+        { from: "customer", text: "Hallo! Habt ihr Samstag Vormittag was frei für Herrenschnitt?" },
+        { from: "assistant", text: "Hallo! Am Samstag ist um 9:30 oder 11:00 Uhr frei. Welche Zeit möchtest du?" },
+        { from: "customer", text: "9:30 bitte" },
+        { from: "assistant", text: "Erledigt – Herrenhaarschnitt am Samstag um 9:30 Uhr. Bis dann!" },
+      ],
+      meta_description: "Tresen AI bucht Termine für Friseur, Barbier, Nagel- und Kosmetiksalons auf WhatsApp & Instagram – rund um die Uhr.",
+    }),
+  },
+  {
+    code: "naegel",
+    name: "Nagelstudio",
+    icon: "sparkles",
+    group: "termine",
+    model: "slot",
+    keywords: ["nails", "maniküre", "pediküre", "gel"],
+    vocabulary: BEAUTY_VOCAB("Nagelstudio", "n", "Nageldesigner·in", "Nageldesigner·innen", "Maniküre"),
+    questionnaire: [
+      SERVICES("Neumodellage Gel (90 Min.), Auffüllen (60 Min.), Maniküre (45 Min.), Pediküre (60 Min.)."),
+      PRICES("Neumodellage 55 €, Auffüllen 40 €, Maniküre 25 €, Nail-Art ab 2 € je Nagel."),
+      RULES("Bitte ohne Nagellack kommen. Absagen bis 24 Stunden vorher."),
+      HOURS("Mo–Fr 10–19 Uhr, Sa 10–15 Uhr."),
+      ADDRESS(),
+      HANDOFF("Bei Reklamationen, allergischen Reaktionen und Gutscheinen."),
+    ],
+    services: [
+      { code: "manikuere", name: "Maniküre", duration_minutes: 45 },
+      { code: "auffuellen", name: "Auffüllen", duration_minutes: 60 },
+      { code: "neumodellage", name: "Neumodellage", duration_minutes: 90 },
+    ],
+    resources: [{ name: "Platz 1", kind: "staff" }],
+    winback: "Hallo {{1}}, deine Nägel vermissen uns bestimmt! Bei {business} sind diese Woche noch Termine frei. Antworte einfach hier.",
+    landing_slug: "beauty",
+  },
+  {
+    code: "kosmetik",
+    name: "Kosmetik",
+    icon: "flower",
+    group: "termine",
+    model: "slot",
+    keywords: ["kosmetikstudio", "gesichtsbehandlung", "beauty", "haarentfernung"],
+    vocabulary: BEAUTY_VOCAB("Kosmetikstudio", "n", "Kosmetiker·in", "Kosmetiker·innen", "Hautanalyse"),
+    questionnaire: [
+      SERVICES("Klassische Gesichtsbehandlung (60 Min.), Microneedling, Haarentfernung mit Wachs, Make-up."),
+      PRICES("Gesichtsbehandlung 69 €, Augenbrauen zupfen 12 €, Wachs Beine 35 €."),
+      RULES("Absagen bis 24 Stunden vorher. Vor Microneedling 2 Wochen keine Sonnenbank."),
+      HOURS("Di–Fr 9–18 Uhr, Sa 9–13 Uhr."),
+      ADDRESS(),
+      HANDOFF("Bei Hautreaktionen, Reklamationen und Gutscheinen."),
+    ],
+    services: [
+      { code: "hautanalyse", name: "Hautanalyse", duration_minutes: 30 },
+      { code: "gesicht", name: "Gesichtsbehandlung", duration_minutes: 60 },
+    ],
+    resources: [{ name: "Kabine 1", kind: "staff" }],
+    winback: "Hallo {{1}}, Zeit für eine kleine Auszeit? Bei {business} sind diese Woche noch Termine frei. Antworte einfach hier.",
+    landing_slug: "beauty",
+  },
+  {
+    code: "brauen",
+    name: "Brauen & Wimpern",
+    icon: "eye",
+    group: "termine",
+    model: "slot",
+    keywords: ["lashes", "wimpernverlängerung", "lifting", "augenbrauen", "microblading"],
+    vocabulary: BEAUTY_VOCAB("Studio", "n", "Lash-Artist", "Lash-Artists", "Beratung"),
+    questionnaire: [
+      SERVICES("Wimpernverlängerung 1:1 (120 Min.), Auffüllen (60 Min.), Lash Lifting, Brow Lifting."),
+      PRICES("Neuset 1:1 89 €, Auffüllen 49 €, Lash Lifting 59 €, Brow Lifting 49 €."),
+      RULES("Ohne Make-up kommen. Auffüllen nur bis 3 Wochen nach dem letzten Termin."),
+      q("aftercare", "Pflege", "Was gilt nach der Behandlung?", "24 Stunden kein Wasser, keine Sauna, keine ölhaltigen Produkte."),
+      HOURS("Mo–Fr 10–19 Uhr, Sa 10–15 Uhr."),
+      HANDOFF("Bei Reizungen, Reklamationen und Gutscheinen."),
+    ],
+    services: [
+      { code: "lash_lifting", name: "Lash Lifting", duration_minutes: 60 },
+      { code: "neuset", name: "Wimpern Neuset", duration_minutes: 120 },
+    ],
+    resources: [{ name: "Liege 1", kind: "staff" }],
+    winback: "Hallo {{1}}, Zeit zum Auffüllen? Bei {business} sind diese Woche noch Termine frei. Antworte einfach hier.",
+    landing_slug: "beauty",
+  },
+  {
+    code: "massage",
+    name: "Massage & Wellness",
+    icon: "hand",
+    group: "termine",
+    model: "slot",
+    keywords: ["wellness", "spa", "thai", "entspannung"],
+    vocabulary: BEAUTY_VOCAB("Massagestudio", "n", "Masseur·in", "Masseur·innen", "Wohlfühlmassage"),
+    questionnaire: [
+      SERVICES("Wohlfühlmassage (30/60 Min.), Hot Stone (75 Min.), Thai-Massage, Partnermassage."),
+      PRICES("30 Min. 39 €, 60 Min. 69 €, Hot Stone 89 €. Gutscheine erhältlich."),
+      RULES("Absagen bis 24 Stunden vorher. Bitte 10 Minuten vor Beginn da sein."),
+      q("not_offered", "Was wir nicht anbieten", "Was bietest du ausdrücklich nicht an?", "Keine medizinischen Massagen und keine Physiotherapie – dafür bitte an eine Praxis wenden."),
+      HOURS("Mo–Sa 10–20 Uhr."),
+      ADDRESS(),
+      HANDOFF("Bei Beschwerden, Fragen zur Gesundheit und Gutscheinen."),
+    ],
+    services: [
+      { code: "massage30", name: "Massage 30 Min.", duration_minutes: 30 },
+      { code: "massage60", name: "Massage 60 Min.", duration_minutes: 60 },
+    ],
+    resources: [{ name: "Raum 1", kind: "staff" }],
+    winback: "Hallo {{1}}, wieder Lust auf Entspannung? Bei {business} sind diese Woche noch Termine frei. Antworte einfach hier.",
+    landing_slug: "massage",
+    landing: L({
+      title: "KI-Rezeption für Massage & Wellness",
+      headline: "Entspannte Kundschaft beginnt bei der Buchung.",
+      subline: "Während du massierst, beantwortet deine Assistentin Anfragen, bucht freie Zeiten und verkauft Gutscheine an dein Team weiter.",
+      pains: [
+        { title: "Kein Telefon während der Behandlung", text: "Du kannst nicht mitten in der Massage ans Handy – Anfragen bleiben liegen." },
+        { title: "Fragen zu Dauer und Preis", text: "„Was ist der Unterschied zwischen 30 und 60 Minuten?“ – jeden Tag dieselben Antworten." },
+        { title: "Gutscheine zu Feiertagen", text: "Vor Weihnachten und Muttertag explodieren die Nachrichten." },
+      ],
+      solutions: [
+        { title: "Buchung nach Dauer", text: "Die Assistentin bucht 30, 60 oder 75 Minuten genau in passende Lücken." },
+        { title: "Klare Grenzen", text: "Gesundheitsfragen gehen immer an dein Team – die Assistentin gibt keine medizinischen Ratschläge." },
+        { title: "Gutscheinwünsche an dich", text: "Wünsche werden gesammelt und an dein Team übergeben." },
+      ],
+      chat: [
+        { from: "customer", text: "Habt ihr heute Abend noch eine Stunde Massage frei?" },
+        { from: "assistant", text: "Ja, heute um 18:00 Uhr ist noch eine 60-Minuten-Massage frei. Soll ich sie für dich buchen?" },
+        { from: "customer", text: "Ja gerne" },
+        { from: "assistant", text: "Gebucht – heute 18:00 Uhr, 60 Minuten. Bitte komm 10 Minuten vorher." },
+      ],
+      meta_description: "Tresen AI bucht Massagen und beantwortet Fragen für Massage- und Wellnessstudios auf WhatsApp & Instagram.",
+    }),
+  },
+  {
+    code: "tattoo",
+    name: "Tattoo & Piercing",
+    icon: "pen-tool",
+    group: "termine",
+    model: "slot",
+    keywords: ["tätowierer", "piercing", "ink", "tattoostudio"],
+    vocabulary: BEAUTY_VOCAB("Studio", "n", "Artist", "Artists", "Beratungsgespräch"),
+    questionnaire: [
+      q("design", "Entwurf", "Wie läuft es mit dem Entwurf?", "Schick uns Motiv, Größe und Körperstelle. Den Entwurf zeigen wir dir beim Beratungsgespräch."),
+      q("deposit", "Anzahlung", "Wie funktioniert die Anzahlung?", "50 € Anzahlung für jeden Termin, wird mit dem Endpreis verrechnet. Bei Absage unter 48 Stunden verfällt sie."),
+      q("minimum_age", "Mindestalter", "Ab welchem Alter tätowierst du?", "Tattoos ab 18 Jahren mit Ausweis. Piercings ab 16 mit Einverständnis und Begleitung der Eltern."),
+      q("aftercare", "Pflege", "Was gilt nach dem Stechen?", "Folie nach 2–3 Stunden ab, 2 Wochen keine Sonne, kein Schwimmbad, keine Sauna."),
+      PRICES("Mindestpreis 80 €, Stundensatz 120 €. Piercings ab 35 € inkl. Schmuck."),
+      SERVICES("Tattoos (Fineline, Realistic, Traditional), Cover-ups, Piercings."),
+      HOURS("Di–Sa 11–19 Uhr, Termine nur nach Vereinbarung."),
+      HANDOFF("Bei Entzündungen, Cover-ups, großen Projekten und Preisfragen zu Einzelmotiven."),
+    ],
+    services: [
+      { code: "beratung", name: "Beratungsgespräch", duration_minutes: 30 },
+      { code: "piercing", name: "Piercing", duration_minutes: 30 },
+      { code: "session", name: "Tattoo-Session", duration_minutes: 180 },
+    ],
+    resources: [{ name: "Artist 1", kind: "staff" }],
+    suggestions: ["Was kostet ein kleines Tattoo?", "Ab welchem Alter tätowiert ihr?", "Wie hoch ist die Anzahlung?"],
+    winback: "Hallo {{1}}, schon eine Idee fürs nächste Motiv? Bei {business} sind wieder Beratungstermine frei. Antworte einfach hier.",
+    landing_slug: "tattoo",
+    landing: L({
+      title: "KI-Rezeption für Tattoo- & Piercingstudios",
+      headline: "Weniger DMs beantworten, mehr Zeit an der Maschine.",
+      subline: "Deine Assistentin sammelt Motiv, Größe und Körperstelle, erklärt Anzahlung und Mindestalter und bucht Beratungstermine – auf Instagram und WhatsApp.",
+      pains: [
+        { title: "Instagram-Postfach voller Anfragen", text: "„Was kostet so ein Tattoo?“ ohne Größe, ohne Stelle – du fragst jedes Mal alles nach." },
+        { title: "No-Shows ohne Anzahlung", text: "Termine platzen, weil Anzahlung und Absageregeln nicht klar waren." },
+        { title: "Minderjährige Anfragen", text: "Du musst Altersregeln immer wieder erklären." },
+      ],
+      solutions: [
+        { title: "Anfrage komplett", text: "Die Assistentin fragt Motiv, Größe, Stelle und Wunschzeitraum ab." },
+        { title: "Regeln klar erklärt", text: "Anzahlung, Mindestalter und Pflegehinweise genau so, wie du sie hinterlegst." },
+        { title: "Beratung direkt gebucht", text: "Freie Beratungstermine je Artist, ohne Hin und Her." },
+      ],
+      chat: [
+        { from: "customer", text: "Hey, was kostet ein kleines Fineline-Tattoo am Handgelenk?" },
+        { from: "assistant", text: "Kleine Fineline-Motive starten bei 80 €. Für einen festen Preis brauchen wir dein Motiv – magst du einen Beratungstermin? Donnerstag 15:00 ist frei." },
+        { from: "customer", text: "Ja, Donnerstag passt" },
+        { from: "assistant", text: "Gebucht – Beratung am Donnerstag um 15:00 Uhr. Bring gern Referenzbilder mit." },
+      ],
+      meta_description: "Tresen AI beantwortet Anfragen deines Tattoo- und Piercingstudios auf Instagram & WhatsApp und bucht Beratungstermine.",
+    }),
+  },
+  {
+    code: "werkstatt",
+    name: "Autowerkstatt & Reifen",
+    icon: "wrench",
+    group: "termine",
+    model: "slot",
+    keywords: ["kfz", "reifenwechsel", "inspektion", "tüv", "hu", "auto"],
+    vocabulary: vocab("Werkstatt", "f", {
+      resource: "Hebebühne",
+      resource_plural: "Hebebühnen",
+      booking: "Termin",
+      booking_plural: "Termine",
+      booking_verb: "buchen",
+      customer: "Kund·in",
+      customer_plural: "Kund·innen",
+      intro_service: "Reifenwechsel",
+    }),
+    questionnaire: [
+      SERVICES("Reifenwechsel (30 Min.), Inspektion, Ölwechsel, HU/AU-Vorbereitung, Klimaservice."),
+      PRICES("Reifenwechsel 39 €, Einlagerung 49 €/Saison, Ölwechsel ab 69 € zzgl. Material."),
+      q("vehicle_info", "Fahrzeugdaten", "Welche Angaben brauchst du vorab?", "Marke, Modell, Baujahr und Kennzeichen. Für Reifen die Reifengröße."),
+      q("replacement_car", "Ersatzwagen", "Gibt es einen Ersatzwagen?", "Leihwagen nach Verfügbarkeit, 25 € pro Tag."),
+      HOURS("Mo–Fr 7:30–17:30 Uhr, Sa 8–12 Uhr."),
+      ADDRESS("Industriestraße 5, 12345 Musterstadt. Schlüsselbox für Abgaben außerhalb der Öffnungszeiten."),
+      HANDOFF("Bei Kostenvoranschlägen, Unfallschäden, Garantie und Reklamationen."),
+    ],
+    services: [
+      { code: "reifenwechsel", name: "Reifenwechsel", duration_minutes: 30 },
+      { code: "oelwechsel", name: "Ölwechsel", duration_minutes: 45 },
+      { code: "inspektion", name: "Inspektion", duration_minutes: 120 },
+    ],
+    resources: [
+      { name: "Hebebühne 1", kind: "bay" },
+      { name: "Hebebühne 2", kind: "bay" },
+    ],
+    suggestions: ["Ich brauche nächste Woche einen Reifenwechsel.", "Was kostet ein Ölwechsel?", "Gibt es einen Ersatzwagen?"],
+    winback: "Hallo {{1}}, bald ist Reifenwechsel-Saison! Bei {business} sind noch Termine frei. Antworte einfach hier.",
+    landing_slug: "werkstatt",
+    landing: L({
+      title: "KI-Rezeption für Autowerkstätten",
+      headline: "Reifenwechsel-Saison ohne Telefonmarathon.",
+      subline: "Deine Assistentin vergibt Termine pro Hebebühne, fragt Fahrzeugdaten ab und beantwortet Fragen zu Preisen und Einlagerung – auf WhatsApp und deiner Website.",
+      pains: [
+        { title: "Telefon klingelt, Hände ölig", text: "Im Frühjahr und Herbst ruft jeder gleichzeitig an – und keiner kommt durch." },
+        { title: "Fehlende Fahrzeugdaten", text: "Ohne Reifengröße und Modell musst du zurückrufen." },
+        { title: "Leere Bühnen, volle Tage", text: "Termine passen nicht zur tatsächlichen Arbeitszeit." },
+      ],
+      solutions: [
+        { title: "Termine je Hebebühne", text: "Dauer pro Leistung, keine Doppelbelegung." },
+        { title: "Daten vorab", text: "Kennzeichen, Modell und Reifengröße landen direkt beim Termin." },
+        { title: "Saison-Erinnerung", text: "Kund·innen mit Einwilligung bekommen eine kurze Nachricht zur Wechselsaison." },
+      ],
+      chat: [
+        { from: "customer", text: "Hallo, ich bräuchte nächste Woche einen Reifenwechsel für meinen Golf." },
+        { from: "assistant", text: "Gern! Dienstag 8:00 oder Mittwoch 14:30 Uhr ist frei. Sind deine Reifen bei uns eingelagert?" },
+        { from: "customer", text: "Ja, Dienstag 8 Uhr" },
+        { from: "assistant", text: "Erledigt – Reifenwechsel am Dienstag um 8:00 Uhr. Wir holen deine Reifen aus dem Lager." },
+      ],
+      meta_description: "Tresen AI vergibt Werkstatt-Termine, fragt Fahrzeugdaten ab und beantwortet Fragen auf WhatsApp – für Autowerkstätten und Reifenservice.",
+    }),
+  },
+  {
+    code: "fahrschule",
+    name: "Fahrschule",
+    icon: "car",
+    group: "termine",
+    model: "slot",
+    keywords: ["führerschein", "fahrstunde", "theorie"],
+    vocabulary: vocab("Fahrschule", "f", {
+      resource: "Fahrlehrer·in",
+      resource_plural: "Fahrlehrer·innen",
+      booking: "Termin",
+      booking_plural: "Termine",
+      booking_verb: "buchen",
+      customer: "Fahrschüler·in",
+      customer_plural: "Fahrschüler·innen",
+      intro_service: "Beratungsgespräch",
+    }),
+    questionnaire: [
+      SERVICES("Klasse B, B197, A1/A2/A, BE. Theorieunterricht, Fahrstunden, Intensivkurse."),
+      PRICES("Grundgebühr 390 €, Fahrstunde 65 €, Sonderfahrt 80 €, Vorstellung zur Prüfung 180 €."),
+      q("theory", "Theorieunterricht", "Wann ist Theorie?", "Mo und Mi 18:30–20:00 Uhr, Einstieg jederzeit möglich."),
+      q("documents", "Unterlagen", "Was braucht man zur Anmeldung?", "Ausweis, biometrisches Passfoto, Sehtest, Erste-Hilfe-Kurs."),
+      HOURS("Büro Mo–Do 15–18 Uhr."),
+      HANDOFF("Bei Prüfungsterminen, Ratenzahlung und Beschwerden."),
+    ],
+    services: [
+      { code: "beratung", name: "Beratungsgespräch", duration_minutes: 30 },
+      { code: "fahrstunde", name: "Fahrstunde", duration_minutes: 45 },
+    ],
+    resources: [{ name: "Fahrlehrer·in 1", kind: "staff" }],
+    winback: "Hallo {{1}}, noch Lust auf den Führerschein? Bei {business} startet bald ein neuer Theoriekurs. Antworte einfach hier.",
+    landing_slug: "fahrschule",
+    landing: L({
+      title: "KI-Rezeption für Fahrschulen",
+      headline: "Fahrstunden planen, ohne ständig ans Handy zu gehen.",
+      subline: "Deine Assistentin beantwortet Fragen zu Preisen, Theorie und Unterlagen, bucht Beratungsgespräche und Fahrstunden – auf WhatsApp und Instagram.",
+      pains: [
+        { title: "Du sitzt im Auto", text: "Während der Fahrstunde kannst du nicht antworten – Interessierte gehen zur nächsten Fahrschule." },
+        { title: "Dieselben Fragen", text: "Was kostet der Führerschein? Welche Unterlagen? Wann ist Theorie?" },
+        { title: "Abstimmung per Chat", text: "Fahrstunden-Termine hin und her schreiben kostet Zeit." },
+      ],
+      solutions: [
+        { title: "Antworten sofort", text: "Preise, Theoriezeiten und Unterlagen aus deinem Wissen." },
+        { title: "Fahrstunden je Fahrlehrer·in", text: "Freie Zeiten werden direkt angeboten und gebucht." },
+        { title: "Team übernimmt Sonderfälle", text: "Prüfungstermine und Ratenzahlung gehen an dein Büro." },
+      ],
+      chat: [
+        { from: "customer", text: "Was kostet bei euch der Führerschein Klasse B ungefähr?" },
+        { from: "assistant", text: "Die Grundgebühr ist 390 €, eine Fahrstunde 65 €. Insgesamt hängt es von der Anzahl der Stunden ab. Magst du ein kostenloses Beratungsgespräch? Mittwoch 16:00 ist frei." },
+        { from: "customer", text: "Ja gerne" },
+        { from: "assistant", text: "Gebucht – Mittwoch 16:00 Uhr. Bring deinen Ausweis mit." },
+      ],
+      meta_description: "Tresen AI beantwortet Fragen für Fahrschulen auf WhatsApp & Instagram und bucht Beratungsgespräche und Fahrstunden.",
+    }),
+  },
+  {
+    code: "hundesalon",
+    name: "Hundesalon",
+    icon: "dog",
+    group: "termine",
+    model: "slot",
+    keywords: ["hundefriseur", "grooming", "tier"],
+    vocabulary: BEAUTY_VOCAB("Hundesalon", "m", "Groomer·in", "Groomer·innen", "Fellpflege"),
+    questionnaire: [
+      SERVICES("Baden & Föhnen, Schneiden, Trimmen, Krallenpflege. Dauer je nach Rasse 1–3 Stunden."),
+      PRICES("Kleine Hunde ab 45 €, mittlere ab 60 €, große ab 80 €. Krallen 10 €."),
+      q("dog_info", "Angaben zum Hund", "Was brauchst du vorab?", "Rasse, Größe, Fellzustand und ob dein Hund schon einmal im Salon war."),
+      RULES("Bitte vorher Gassi gehen. Absagen bis 24 Stunden vorher."),
+      HOURS("Di–Fr 9–17 Uhr, Sa 9–13 Uhr."),
+      HANDOFF("Bei Verletzungen, verfilztem Fell und Reklamationen."),
+    ],
+    services: [
+      { code: "baden", name: "Baden & Föhnen", duration_minutes: 60 },
+      { code: "komplett", name: "Komplettpflege", duration_minutes: 120 },
+    ],
+    resources: [{ name: "Tisch 1", kind: "staff" }],
+    winback: "Hallo {{1}}, Zeit für eine Fellpflege? Bei {business} sind diese Woche noch Termine frei. Antworte einfach hier.",
+  },
+  {
+    code: "fotostudio",
+    name: "Fotostudio",
+    icon: "camera",
+    group: "termine",
+    model: "slot",
+    keywords: ["fotograf", "bewerbungsfoto", "passbild", "shooting"],
+    vocabulary: BEAUTY_VOCAB("Fotostudio", "n", "Fotograf·in", "Fotograf·innen", "Shooting"),
+    questionnaire: [
+      SERVICES("Passbilder (10 Min.), Bewerbungsfotos (30 Min.), Familienshooting (60 Min.), Business-Porträts."),
+      PRICES("Passbilder 15 €, Bewerbung ab 59 €, Familienshooting 149 € inkl. 5 Bildern."),
+      q("preparation", "Vorbereitung", "Wie bereitet man sich vor?", "Einfarbige Kleidung, keine feinen Muster. Für Bewerbung gern 2 Outfits mitbringen."),
+      HOURS("Mo–Fr 10–18 Uhr, Sa 10–14 Uhr."),
+      HANDOFF("Bei Hochzeiten, Firmenaufträgen und Bildrechten."),
+    ],
+    services: [
+      { code: "passbild", name: "Passbilder", duration_minutes: 15 },
+      { code: "bewerbung", name: "Bewerbungsfotos", duration_minutes: 30 },
+    ],
+    resources: [{ name: "Studio", kind: "room" }],
+    winback: "Hallo {{1}}, Zeit für neue Fotos? Bei {business} sind diese Woche noch Termine frei. Antworte einfach hier.",
+  },
+  {
+    code: "nachhilfe",
+    name: "Nachhilfe",
+    icon: "graduation-cap",
+    group: "termine",
+    model: "slot",
+    keywords: ["lernen", "schule", "mathe", "sprachen", "unterricht"],
+    vocabulary: vocab("Lernstudio", "n", {
+      resource: "Lehrkraft",
+      resource_plural: "Lehrkräfte",
+      booking: "Termin",
+      booking_plural: "Termine",
+      booking_verb: "buchen",
+      customer: "Schüler·in",
+      customer_plural: "Schüler·innen",
+      intro_service: "Probestunde",
+    }),
+    questionnaire: [
+      SERVICES("Mathe, Deutsch, Englisch für Klasse 5–13. Einzel- und Kleingruppenunterricht, Abiturvorbereitung."),
+      PRICES("Einzelstunde (60 Min.) 35 €, Kleingruppe 20 €, Probestunde kostenlos."),
+      q("format", "Ort & Format", "Wo findet der Unterricht statt?", "Vor Ort im Lernstudio oder online per Video."),
+      RULES("Absagen bis 24 Stunden vorher, sonst wird die Stunde berechnet."),
+      HOURS("Mo–Fr 14–20 Uhr."),
+      HANDOFF("Bei Zuschüssen (Bildungs- und Teilhabepaket), Rechnungen und Beschwerden."),
+    ],
+    services: [
+      { code: "probestunde", name: "Probestunde", duration_minutes: 45 },
+      { code: "einzelstunde", name: "Einzelstunde", duration_minutes: 60 },
+    ],
+    resources: [{ name: "Lehrkraft 1", kind: "staff" }],
+    winback: "Hallo {{1}}, bald stehen Prüfungen an? Bei {business} sind wieder Termine frei. Antworte einfach hier.",
+  },
+  // ── Kurse & Gruppen (Slot mit Kapazität) ──
+  {
+    code: "kurse",
+    name: "Yoga, Tanz & Kurse",
+    icon: "users",
+    group: "kurse",
+    model: "slot",
+    keywords: ["yoga", "pilates", "tanzschule", "kurs", "gruppe"],
+    vocabulary: vocab("Studio", "n", {
+      resource: "Kurs",
+      resource_plural: "Kurse",
+      booking: "Anmeldung",
+      booking_plural: "Anmeldungen",
+      booking_verb: "buchen",
+      customer: "Teilnehmer·in",
+      customer_plural: "Teilnehmende",
+      intro_service: "Probestunde",
+    }),
+    questionnaire: [
+      q("schedule", "Kursplan", "Wann finden deine Kurse statt?", "Mo 18:00 Hatha Yoga, Mi 19:00 Vinyasa, Sa 10:00 Yin. Jeweils 75 Minuten."),
+      PRICES("Probestunde 10 €, 10er-Karte 140 €, Monatsabo unbegrenzt 89 €."),
+      q("what_to_bring", "Was mitbringen?", "Was sollen Neue mitbringen?", "Bequeme Kleidung, Matten sind vorhanden."),
+      RULES("Abmeldung bis 3 Stunden vorher, sonst verfällt die Stunde. Max. 12 Personen pro Kurs."),
+      ADDRESS(),
+      HANDOFF("Bei Schwangerschaft, Verletzungen, Abos und Kündigungen."),
+    ],
+    services: [{ code: "probestunde", name: "Probestunde", duration_minutes: 75, capacity: 12 }],
+    resources: [{ name: "Kursraum", kind: "room", capacity: 12 }],
+    winback: "Hallo {{1}}, wir vermissen dich auf der Matte! Bei {business} sind diese Woche noch Plätze frei. Antworte einfach hier.",
+    landing_slug: "fitness",
+  },
+  // ── Tische & Erlebnisse ──
+  {
+    code: "restaurant",
+    name: "Restaurant",
+    icon: "utensils",
+    group: "gastro",
+    model: "slot",
+    keywords: ["essen", "gastro", "tischreservierung", "gaststätte"],
+    vocabulary: GASTRO_VOCAB("Restaurant", "n"),
+    questionnaire: [
+      HOURS("Di–Sa 17–23 Uhr (Küche bis 22 Uhr), So 12–15 Uhr Mittagstisch."),
+      q("group_size", "Gruppengröße", "Wie groß dürfen Gruppen sein?", "Online bis 8 Personen, größere Gruppen und Feiern bitte über das Team."),
+      q("allergens", "Allergene", "Was sagst du zu Allergien?", "Allergenkarte liegt aus. Bei Allergien bitte beim Service melden – verbindliche Auskunft gibt nur die Küche."),
+      q("terrace", "Terrasse", "Gibt es Plätze draußen?", "Terrasse mit 30 Plätzen von Mai bis September, nur bei gutem Wetter, nicht reservierbar."),
+      q("pets", "Hunde", "Sind Hunde erlaubt?", "Gut erzogene Hunde sind willkommen, Wassernapf gibt es."),
+      q("services", "Speisekarte", "Was gibt es bei dir?", "Italienische Küche, hausgemachte Pasta, vegetarische und vegane Gerichte."),
+      RULES("Tische halten wir 15 Minuten. Bei Verspätung bitte kurz Bescheid geben."),
+      HANDOFF("Bei Feiern, Gutscheinen, Beschwerden und konkreten Allergiefragen."),
+    ],
+    services: [{ code: "tisch", name: "Tischreservierung", duration_minutes: 120, capacity: 8 }],
+    resources: [
+      { name: "Tisch 1", kind: "table", capacity: 2 },
+      { name: "Tisch 2", kind: "table", capacity: 2 },
+      { name: "Tisch 3", kind: "table", capacity: 4 },
+      { name: "Tisch 4", kind: "table", capacity: 4 },
+      { name: "Tisch 5", kind: "table", capacity: 6 },
+    ],
+    suggestions: ["Habt ihr Freitag um 19 Uhr einen Tisch für 4?", "Sind Hunde erlaubt?", "Habt ihr eine Terrasse?"],
+    winback: "Hallo {{1}}, lange nicht gesehen! Im {business} gibt es eine neue Karte – sollen wir einen Tisch für dich freihalten? Antworte einfach hier.",
+    greeting: "Hallo, ich bin {assistant}, die digitale Assistenz (KI) von {business}. Ich reserviere Tische und beantworte Fragen.",
+    landing_slug: "restaurant",
+    landing: L({
+      title: "KI-Rezeption für Restaurants, Cafés & Bars",
+      headline: "Reservierungen annehmen, während der Service läuft.",
+      subline: "Deine Assistentin reserviert Tische nach Personenzahl, beantwortet Fragen zu Öffnungszeiten, Terrasse und Hunden – auf WhatsApp, Instagram und deiner Website.",
+      pains: [
+        { title: "Telefon im Service", text: "Zur Stoßzeit klingelt das Telefon, während das Team Teller trägt." },
+        { title: "Reservierungen per DM", text: "Instagram-Nachrichten gehen im Trubel unter – der Tisch bleibt leer." },
+        { title: "Immer gleiche Fragen", text: "Habt ihr heute offen? Gibt es vegane Gerichte? Darf mein Hund mit?" },
+      ],
+      solutions: [
+        { title: "Tische nach Personenzahl", text: "Die Assistentin wählt einen passenden Tisch und verhindert Doppelbuchungen." },
+        { title: "Gruppen ans Team", text: "Feiern und große Gruppen landen direkt bei dir." },
+        { title: "Allergien mit Vorsicht", text: "Allgemeine Hinweise ja, verbindliche Auskunft gibt immer die Küche." },
+      ],
+      chat: [
+        { from: "customer", text: "Hallo, habt ihr Freitag um 19 Uhr einen Tisch für 4?" },
+        { from: "assistant", text: "Ja, Freitag um 19:00 Uhr ist ein Tisch für 4 Personen frei. Auf welchen Namen darf ich reservieren?" },
+        { from: "customer", text: "Auf Jana" },
+        { from: "assistant", text: "Erledigt – Tisch für 4 Personen am Freitag um 19:00 Uhr auf Jana. Wir freuen uns auf euch!" },
+      ],
+      meta_description: "Tresen AI nimmt Tischreservierungen für Restaurants, Cafés und Bars auf WhatsApp & Instagram an – auch während der Stoßzeit.",
+    }),
+  },
+  {
+    code: "cafe",
+    name: "Café",
+    icon: "coffee",
+    group: "gastro",
+    model: "slot",
+    keywords: ["frühstück", "brunch", "kaffee", "konditorei"],
+    vocabulary: GASTRO_VOCAB("Café", "n"),
+    questionnaire: [
+      HOURS("Mo–Fr 8–18 Uhr, Sa und So 9–18 Uhr. Brunch am Wochenende bis 14 Uhr."),
+      q("group_size", "Gruppengröße", "Wie groß dürfen Gruppen sein?", "Reservierung ab 2 bis 6 Personen, am Wochenende nur für Brunch."),
+      q("allergens", "Allergene", "Was sagst du zu Allergien?", "Kuchen mit Allergenen sind gekennzeichnet. Verbindliche Auskunft gibt das Team vor Ort."),
+      q("terrace", "Terrasse", "Gibt es Plätze draußen?", "Kleine Terrasse, nicht reservierbar."),
+      q("pets", "Hunde", "Sind Hunde erlaubt?", "Ja, Hunde sind willkommen."),
+      HANDOFF("Bei Torten-Bestellungen, Feiern und Beschwerden."),
+    ],
+    services: [{ code: "tisch", name: "Tischreservierung", duration_minutes: 90, capacity: 6 }],
+    resources: [
+      { name: "Tisch 1", kind: "table", capacity: 2 },
+      { name: "Tisch 2", kind: "table", capacity: 4 },
+      { name: "Tisch 3", kind: "table", capacity: 6 },
+    ],
+    suggestions: ["Habt ihr Sonntag einen Tisch für 2 frei?", "Gibt es Brunch?", "Sind Hunde erlaubt?"],
+    winback: "Hallo {{1}}, unser Brunch vermisst dich! Im {business} sind am Wochenende noch Tische frei. Antworte einfach hier.",
+    landing_slug: "restaurant",
+  },
+  {
+    code: "bar",
+    name: "Bar",
+    icon: "wine",
+    group: "gastro",
+    model: "slot",
+    keywords: ["cocktails", "kneipe", "lounge"],
+    vocabulary: GASTRO_VOCAB("Bar", "f"),
+    questionnaire: [
+      HOURS("Mi–Sa ab 19 Uhr bis spät."),
+      q("group_size", "Gruppengröße", "Wie groß dürfen Gruppen sein?", "Reservierung für 2–10 Personen, größere Gruppen über das Team."),
+      q("minimum_age", "Mindestalter", "Ab welchem Alter dürfen Gäste kommen?", "Ab 18 Jahren, bitte Ausweis mitbringen."),
+      q("pets", "Hunde", "Sind Hunde erlaubt?", "Leider nein."),
+      HANDOFF("Bei Feiern, Gutscheinen und Beschwerden."),
+    ],
+    services: [{ code: "tisch", name: "Tischreservierung", duration_minutes: 150, capacity: 10 }],
+    resources: [
+      { name: "Lounge 1", kind: "table", capacity: 4 },
+      { name: "Lounge 2", kind: "table", capacity: 6 },
+    ],
+    suggestions: ["Habt ihr Samstag einen Tisch für 6?", "Ab welchem Alter darf man rein?"],
+    winback: "Hallo {{1}}, neue Cocktailkarte in der {business}! Sollen wir dir einen Tisch freihalten? Antworte einfach hier.",
+    landing_slug: "restaurant",
+  },
+  {
+    code: "escape_room",
+    name: "Escape Room",
+    icon: "key-round",
+    group: "gastro",
+    model: "slot",
+    keywords: ["rätsel", "erlebnis", "teamevent", "exit"],
+    vocabulary: vocab("Escape Room", "m", {
+      resource: "Raum",
+      resource_plural: "Räume",
+      booking: "Buchung",
+      booking_plural: "Buchungen",
+      booking_verb: "buchen",
+      customer: "Gast",
+      customer_plural: "Gäste",
+      intro_service: "Spiel",
+    }),
+    questionnaire: [
+      q("rooms", "Räume", "Welche Räume gibt es?", "„Das Labor“ (2–6 Personen, 60 Min.), „Der Tresor“ (3–8 Personen, 75 Min.)."),
+      PRICES("2 Personen 60 €, jede weitere Person 20 €. Firmenevents auf Anfrage."),
+      q("minimum_age", "Mindestalter", "Ab welchem Alter?", "Ab 14 Jahren, unter 16 mit erwachsener Begleitung."),
+      RULES("Bitte 15 Minuten vorher da sein. Absagen bis 48 Stunden vorher kostenlos."),
+      HOURS("Mo–Fr 14–22 Uhr, Sa und So 10–23 Uhr."),
+      HANDOFF("Bei Firmenevents, Gutscheinen und Kindergeburtstagen."),
+    ],
+    services: [{ code: "spiel", name: "Escape-Spiel", duration_minutes: 90, capacity: 8 }],
+    resources: [
+      { name: "Das Labor", kind: "room", capacity: 6 },
+      { name: "Der Tresor", kind: "room", capacity: 8 },
+    ],
+    suggestions: ["Habt ihr Samstag Abend was für 5 Leute?", "Ab welchem Alter?", "Was kostet es?"],
+    winback: "Hallo {{1}}, neuer Raum im {business}! Traut ihr euch? Antworte einfach hier.",
+    landing_slug: "escape-room",
+    landing: L({
+      title: "KI-Rezeption für Escape Rooms",
+      headline: "Gruppen buchen, ohne dass du ans Telefon musst.",
+      subline: "Deine Assistentin bucht Räume nach Gruppengröße, erklärt Mindestalter und Preise und gibt Firmenevents an dein Team weiter.",
+      pains: [
+        { title: "Du betreust gerade ein Spiel", text: "Während der Einweisung kannst du keine Anfragen beantworten." },
+        { title: "Gruppen planen per Chat", text: "Wie viele seid ihr? Welcher Raum? Welche Uhrzeit? – das dauert." },
+        { title: "Teamevents brauchen Angebote", text: "Firmenanfragen gehen im Alltag unter." },
+      ],
+      solutions: [
+        { title: "Raum nach Gruppengröße", text: "Die Assistentin bucht den passenden Raum mit genug Plätzen." },
+        { title: "Regeln klar", text: "Mindestalter, Pünktlichkeit und Absagen aus deinem Wissen." },
+        { title: "Firmen ans Team", text: "Eventanfragen werden mit allen Angaben übergeben." },
+      ],
+      chat: [
+        { from: "customer", text: "Habt ihr Samstag Abend was für 5 Leute?" },
+        { from: "assistant", text: "Ja! „Der Tresor“ ist Samstag um 19:00 Uhr frei (bis 8 Personen). Soll ich ihn für euch buchen?" },
+        { from: "customer", text: "Ja, perfekt" },
+        { from: "assistant", text: "Gebucht – „Der Tresor“ am Samstag um 19:00 Uhr für 5 Personen. Bitte 15 Minuten vorher da sein." },
+      ],
+      meta_description: "Tresen AI bucht Escape-Room-Spiele nach Gruppengröße auf WhatsApp & Instagram und gibt Firmenevents ans Team.",
+    }),
+  },
+  // ── Übernachten ──
+  {
+    code: "hotel",
+    name: "Hotel",
+    icon: "bed-double",
+    group: "unterkunft",
+    model: "stay",
+    keywords: ["übernachtung", "zimmer", "unterkunft", "gasthof"],
+    vocabulary: STAY_VOCAB("Hotel", "n", "Zimmer", "Zimmer"),
+    questionnaire: STAY_QUESTIONS("Zimmer"),
+    services: [{ code: "uebernachtung", name: "Übernachtung", duration_minutes: 24 * 60 }],
+    resources: [
+      { name: "Zimmer 101 (Einzel)", kind: "room", capacity: 1 },
+      { name: "Zimmer 102 (Doppel)", kind: "room", capacity: 2 },
+      { name: "Zimmer 103 (Doppel)", kind: "room", capacity: 2 },
+      { name: "Zimmer 201 (Familie)", kind: "room", capacity: 4 },
+    ],
+    suggestions: ["Habt ihr vom 12. bis 14. ein Doppelzimmer frei?", "Wann ist Check-in?", "Sind Hunde erlaubt?", "Gibt es Parkplätze?"],
+    winback: "Hallo {{1}}, Lust auf eine Auszeit? Im {business} sind an den nächsten Wochenenden noch Zimmer frei. Antworte einfach hier.",
+    greeting: "Hallo, ich bin {assistant}, die digitale Assistenz (KI) von {business}. Ich helfe dir bei Fragen und Buchungen.",
+    landing_slug: "hotel",
+    landing: L({
+      title: "KI-Rezeption für Hotels & Pensionen",
+      headline: "Die Rezeption, die nachts nicht schläft.",
+      subline: "Deine Assistentin prüft freie Zimmer, beantwortet Fragen zu Check-in, Parken, Frühstück und Haustieren und bucht direkt – ohne Provision an Buchungsportale.",
+      pains: [
+        { title: "Anfragen außerhalb der Rezeptionszeiten", text: "Gäste schreiben abends und am Wochenende – und buchen dann beim Portal." },
+        { title: "Provisionen an Portale", text: "Für jede Buchung über ein Portal zahlst du 15 % oder mehr." },
+        { title: "Gleiche Fragen jeden Tag", text: "Wann ist Check-in? Gibt es Parkplätze? Darf der Hund mit?" },
+      ],
+      solutions: [
+        { title: "Direkt buchen statt Portal", text: "Die Assistentin prüft den Belegungsplan und bucht die Nächte direkt." },
+        { title: "Alle Gästefragen beantwortet", text: "Check-in, Frühstück, Parken, Haustiere und Storno – aus deinem Wissen." },
+        { title: "Sonderwünsche ans Team", text: "Gruppen, Rechnungen und Beschwerden gehen direkt an dich." },
+      ],
+      chat: [
+        { from: "customer", text: "Hallo, habt ihr vom 12. bis 14. ein Doppelzimmer frei?" },
+        { from: "assistant", text: "Ja, vom 12. bis 14. (2 Nächte) ist ein Doppelzimmer frei – 99 € pro Nacht, zusammen 198 €. Soll ich es für dich buchen?" },
+        { from: "customer", text: "Ja bitte, gibt es Parkplätze?" },
+        { from: "assistant", text: "Gebucht! Parkplätze haben wir direkt am Haus (8 € pro Nacht). Check-in ist ab 15 Uhr." },
+      ],
+      meta_description: "Tresen AI beantwortet Gästefragen und bucht Zimmer direkt auf WhatsApp & Instagram – für Hotels, Pensionen und Motels.",
+    }),
+  },
+  {
+    code: "motel",
+    name: "Motel",
+    icon: "bed",
+    group: "unterkunft",
+    model: "stay",
+    keywords: ["übernachtung", "zimmer", "durchreise"],
+    vocabulary: STAY_VOCAB("Motel", "n", "Zimmer", "Zimmer"),
+    questionnaire: STAY_QUESTIONS("Zimmer"),
+    services: [{ code: "uebernachtung", name: "Übernachtung", duration_minutes: 24 * 60 }],
+    resources: [
+      { name: "Zimmer 1", kind: "room", capacity: 2 },
+      { name: "Zimmer 2", kind: "room", capacity: 2 },
+    ],
+    winback: "Hallo {{1}}, wieder unterwegs? Im {business} ist ein Zimmer für dich frei. Antworte einfach hier.",
+    landing_slug: "hotel",
+  },
+  {
+    code: "pension",
+    name: "Pension",
+    icon: "home",
+    group: "unterkunft",
+    model: "stay",
+    keywords: ["gästehaus", "zimmer", "bed and breakfast"],
+    vocabulary: STAY_VOCAB("Pension", "f", "Zimmer", "Zimmer"),
+    questionnaire: STAY_QUESTIONS("Zimmer"),
+    services: [{ code: "uebernachtung", name: "Übernachtung", duration_minutes: 24 * 60 }],
+    resources: [
+      { name: "Zimmer 1", kind: "room", capacity: 2 },
+      { name: "Zimmer 2", kind: "room", capacity: 2 },
+      { name: "Zimmer 3", kind: "room", capacity: 3 },
+    ],
+    winback: "Hallo {{1}}, Lust auf ein paar ruhige Tage? In {business} sind noch Zimmer frei. Antworte einfach hier.",
+    landing_slug: "hotel",
+  },
+  {
+    code: "ferienwohnung",
+    name: "Ferienwohnung",
+    icon: "house",
+    group: "unterkunft",
+    model: "stay",
+    keywords: ["fewo", "ferienhaus", "apartment", "urlaub"],
+    vocabulary: STAY_VOCAB("Ferienwohnung", "f", "Wohnung", "Wohnungen"),
+    questionnaire: [
+      q("check_in_out", "Anreise & Abreise", "Wann ist An- und Abreise?", "Anreise ab 16 Uhr, Abreise bis 10 Uhr. Schlüssel aus der Schlüsselbox."),
+      q("minimum_stay", "Mindestaufenthalt", "Wie lange muss man mindestens bleiben?", "Mindestens 3 Nächte, in den Sommerferien 7 Nächte."),
+      q("cleaning", "Endreinigung & Wäsche", "Was kostet die Endreinigung?", "Endreinigung 60 €, Bettwäsche und Handtücher 15 € pro Person."),
+      q("pets", "Haustiere", "Sind Haustiere erlaubt?", "Ein Hund nach Absprache, 10 € pro Nacht."),
+      q("cancellation", "Stornierung", "Wie sind die Stornobedingungen?", "Kostenlos bis 30 Tage vor Anreise, danach 50 %."),
+      q("services", "Ausstattung", "Wie ist die Wohnung ausgestattet?", "2 Schlafzimmer, Küche, Balkon mit Seeblick, WLAN, Waschmaschine."),
+      q("pricing", "Preise", "Was kostet eine Nacht?", "Nebensaison 89 €, Hauptsaison 129 € pro Nacht für bis zu 4 Personen."),
+      HANDOFF("Bei Schäden, Langzeitmieten und Beschwerden."),
+    ],
+    services: [{ code: "aufenthalt", name: "Aufenthalt", duration_minutes: 24 * 60 }],
+    resources: [{ name: "Wohnung Seeblick", kind: "unit", capacity: 4 }],
+    suggestions: ["Ist die Wohnung vom 3. bis 10. August frei?", "Was kostet die Endreinigung?", "Dürfen wir unseren Hund mitbringen?"],
+    winback: "Hallo {{1}}, schon Urlaubspläne? {business} hat noch freie Termine. Antworte einfach hier.",
+    landing_slug: "ferienwohnung",
+    landing: L({
+      title: "KI-Rezeption für Ferienwohnungen & Camping",
+      headline: "Direktbuchungen, auch wenn du nicht vor Ort bist.",
+      subline: "Deine Assistentin prüft freie Zeiträume, nennt den Preis für den Aufenthalt, erklärt Anreise und Endreinigung und bucht direkt.",
+      pains: [
+        { title: "Anfragen zu jeder Uhrzeit", text: "Gäste fragen abends nach freien Zeiträumen – du antwortest erst am nächsten Tag." },
+        { title: "Portale nehmen Provision", text: "Jede Portalbuchung kostet dich einen guten Teil deiner Einnahmen." },
+        { title: "Immer gleiche Rückfragen", text: "Schlüsselübergabe, Endreinigung, Haustiere – jedes Mal neu erklärt." },
+      ],
+      solutions: [
+        { title: "Belegung im Blick", text: "Keine Doppelbuchungen dank Belegungsplan mit Mindestaufenthalt." },
+        { title: "Preis sofort", text: "Nächte × Preis plus Endreinigung – transparent im Chat." },
+        { title: "Du bleibst entspannt", text: "Sonderfälle und Schäden gehen an dich, alles andere erledigt die Assistentin." },
+      ],
+      chat: [
+        { from: "customer", text: "Ist die Wohnung vom 3. bis 10. August frei? Wir sind zu dritt mit Hund." },
+        { from: "assistant", text: "Ja, vom 3. bis 10. August (7 Nächte) ist frei. 129 € pro Nacht, dazu 60 € Endreinigung und 10 € pro Nacht für den Hund. Soll ich buchen?" },
+        { from: "customer", text: "Ja!" },
+        { from: "assistant", text: "Gebucht – 3. bis 10. August. Den Code für die Schlüsselbox bekommst du am Anreisetag." },
+      ],
+      meta_description: "Tresen AI beantwortet Anfragen für Ferienwohnungen und Campingplätze auf WhatsApp & Instagram und bucht direkt.",
+    }),
+  },
+  {
+    code: "camping",
+    name: "Camping",
+    icon: "tent",
+    group: "unterkunft",
+    model: "stay",
+    keywords: ["campingplatz", "stellplatz", "wohnmobil", "zelt"],
+    vocabulary: STAY_VOCAB("Campingplatz", "m", "Stellplatz", "Stellplätze"),
+    questionnaire: [
+      q("check_in_out", "An- und Abreise", "Wann ist An- und Abreise?", "Anreise 14–20 Uhr, Abreise bis 12 Uhr. Mittagsruhe 13–15 Uhr."),
+      q("services", "Stellplätze", "Welche Stellplätze gibt es?", "Wohnmobil (80 m², Strom), Zelt (50 m²), Mietcaravan."),
+      q("pets", "Hunde", "Sind Hunde erlaubt?", "Ja, an der Leine, 4 € pro Nacht."),
+      q("pricing", "Preise", "Was kostet eine Nacht?", "Stellplatz 18 €, je Person 8 €, Strom 4 €."),
+      q("cancellation", "Stornierung", "Wie sind die Stornobedingungen?", "Kostenlos bis 14 Tage vorher."),
+      HANDOFF("Bei Dauercamping, Gruppen und Beschwerden."),
+    ],
+    services: [{ code: "stellplatz", name: "Stellplatz", duration_minutes: 24 * 60 }],
+    resources: [
+      { name: "Stellplatz A1", kind: "unit", capacity: 4 },
+      { name: "Stellplatz A2", kind: "unit", capacity: 4 },
+    ],
+    winback: "Hallo {{1}}, die Saison beginnt! Auf {business} sind noch Stellplätze frei. Antworte einfach hier.",
+    landing_slug: "ferienwohnung",
+  },
+  // ── Mieten & Verleihen ──
+  {
+    code: "autovermietung",
+    name: "Autovermietung",
+    icon: "car-front",
+    group: "vermietung",
+    model: "stay",
+    keywords: ["mietwagen", "transporter", "leihwagen", "car rental"],
+    vocabulary: STAY_VOCAB("Vermietung", "f", "Fahrzeug", "Fahrzeuge", "Kund·in", "Kund·innen"),
+    questionnaire: RENTAL_QUESTIONS("ein Mietwagen"),
+    services: [{ code: "miete", name: "Miete", duration_minutes: 24 * 60 }],
+    resources: [
+      { name: "Kleinwagen (VW Polo)", kind: "vehicle", capacity: 4 },
+      { name: "Kombi (Skoda Octavia)", kind: "vehicle", capacity: 5 },
+      { name: "Transporter (Ford Transit)", kind: "vehicle", capacity: 3 },
+    ],
+    suggestions: ["Ich brauche einen Transporter von Freitag bis Sonntag.", "Wie hoch ist die Kaution?", "Ab welchem Alter kann ich mieten?"],
+    winback: "Hallo {{1}}, bald unterwegs? Bei {business} sind noch Fahrzeuge frei. Antworte einfach hier.",
+    landing_slug: "autovermietung",
+    landing: L({
+      title: "KI-Rezeption für Autovermietungen",
+      headline: "Fahrzeuge vermieten, auch wenn die Station geschlossen ist.",
+      subline: "Deine Assistentin prüft freie Fahrzeuge für den Wunschzeitraum, erklärt Kaution, Führerschein, Mindestalter und Kilometer – und bucht direkt.",
+      pains: [
+        { title: "Anrufe zu Kaution und Alter", text: "Wie hoch ist die Kaution? Ab wann darf ich mieten? Jeden Tag dieselben Fragen." },
+        { title: "Anfragen außerhalb der Öffnungszeiten", text: "Wer abends einen Transporter braucht, mietet woanders." },
+        { title: "Doppelbuchungen", text: "Zettel und Excel führen zu Überschneidungen." },
+      ],
+      solutions: [
+        { title: "Zeiträume ohne Überschneidung", text: "Der Belegungsplan verhindert Doppelbuchungen technisch." },
+        { title: "Bedingungen klar erklärt", text: "Kaution, Versicherung, Kilometer und Abholort aus deinem Wissen." },
+        { title: "Schäden ans Team", text: "Unfälle, Schäden und Rechnungen landen direkt bei dir." },
+      ],
+      chat: [
+        { from: "customer", text: "Ich bräuchte einen Transporter von Freitag bis Sonntag." },
+        { from: "assistant", text: "Der Ford Transit ist von Freitag bis Sonntag (2 Tage) frei – 79 € pro Tag, 300 € Kaution. Du brauchst den Führerschein seit mindestens einem Jahr. Soll ich buchen?" },
+        { from: "customer", text: "Ja, bitte" },
+        { from: "assistant", text: "Gebucht! Abholung Freitag ab 8 Uhr an unserer Station." },
+      ],
+      meta_description: "Tresen AI vermietet Autos und Transporter per WhatsApp: freie Fahrzeuge, Kaution, Mindestalter und direkte Buchung.",
+    }),
+  },
+  {
+    code: "verleih",
+    name: "Fahrrad- & Bootsverleih",
+    icon: "bike",
+    group: "vermietung",
+    model: "stay",
+    keywords: ["fahrradverleih", "e-bike", "bootsverleih", "kanu", "sup"],
+    vocabulary: STAY_VOCAB("Verleih", "m", "Mietobjekt", "Mietobjekte", "Kund·in", "Kund·innen"),
+    questionnaire: [
+      q("services", "Angebot", "Was kann man bei dir mieten?", "E-Bikes, Trekkingräder, Kinderräder, Kanus (2er), SUP-Boards."),
+      q("pricing", "Preise", "Was kostet die Miete?", "E-Bike 35 €/Tag, Trekkingrad 18 €/Tag, Kanu 45 €/Tag, ab 3 Tagen 10 % Rabatt."),
+      q("deposit", "Kaution", "Wie hoch ist die Kaution?", "50 € pro Rad, 100 € pro Boot, bar oder Karte."),
+      q("pickup", "Abholung & Rückgabe", "Wann wird abgeholt und zurückgegeben?", "Abholung ab 9 Uhr, Rückgabe bis 18 Uhr. Helm und Schloss inklusive."),
+      q("weather", "Wetter", "Was gilt bei schlechtem Wetter?", "Bei Gewitter oder Sturm kostenlos verschieben."),
+      HANDOFF("Bei Schäden, Gruppen und Touren-Beratung."),
+    ],
+    services: [{ code: "miete", name: "Miete", duration_minutes: 24 * 60 }],
+    resources: [
+      { name: "E-Bike 1", kind: "vehicle", capacity: 1 },
+      { name: "E-Bike 2", kind: "vehicle", capacity: 1 },
+      { name: "Kanu 1", kind: "boat", capacity: 2 },
+    ],
+    suggestions: ["Habt ihr morgen zwei E-Bikes frei?", "Wie hoch ist die Kaution?"],
+    winback: "Hallo {{1}}, das Wetter wird schön! Bei {business} sind noch Räder und Boote frei. Antworte einfach hier.",
+    landing_slug: "verleih",
+    landing: L({
+      title: "KI-Rezeption für Fahrrad- & Bootsverleih",
+      headline: "Vermieten, während du draußen bist.",
+      subline: "Deine Assistentin prüft freie Räder und Boote, erklärt Kaution und Abholung und bucht direkt – auf WhatsApp und deiner Website.",
+      pains: [
+        { title: "Du stehst am Steg", text: "Während du Boote ausgibst, klingelt das Handy – und die nächste Familie wartet." },
+        { title: "Wetterabhängige Anfragen", text: "Bei Sonne wollen alle gleichzeitig – und fragen alle dasselbe." },
+        { title: "Zettelwirtschaft", text: "Wer hat welches Rad wann? Überschneidungen passieren." },
+      ],
+      solutions: [
+        { title: "Belegung je Rad und Boot", text: "Freie Mietobjekte für den Wunschzeitraum, ohne Überschneidungen." },
+        { title: "Kaution & Regeln erklärt", text: "Antworten aus deinem Wissen, freundlich und kurz." },
+        { title: "Gruppen ans Team", text: "Schulklassen und Firmen gehen an dich." },
+      ],
+      chat: [
+        { from: "customer", text: "Habt ihr morgen zwei E-Bikes frei?" },
+        { from: "assistant", text: "Ja, morgen sind zwei E-Bikes frei – je 35 € pro Tag, 50 € Kaution pro Rad. Soll ich beide für dich reservieren?" },
+        { from: "customer", text: "Ja" },
+        { from: "assistant", text: "Gebucht – zwei E-Bikes für morgen. Abholung ab 9 Uhr, Helm und Schloss sind dabei." },
+      ],
+      meta_description: "Tresen AI vermietet Fahrräder, E-Bikes, Kanus und SUPs per WhatsApp – mit Belegungsplan ohne Doppelbuchungen.",
+    }),
+  },
+  {
+    code: "raumvermietung",
+    name: "Raumvermietung",
+    icon: "door-open",
+    group: "vermietung",
+    model: "stay",
+    keywords: ["eventlocation", "seminarraum", "coworking", "partyraum"],
+    vocabulary: STAY_VOCAB("Location", "f", "Raum", "Räume", "Kund·in", "Kund·innen"),
+    questionnaire: [
+      q("services", "Räume", "Welche Räume vermietest du?", "Seminarraum (20 Personen), Partyraum (60 Personen) mit Küche."),
+      q("pricing", "Preise", "Was kostet die Miete?", "Seminarraum 180 €/Tag, Partyraum 350 €/Tag inkl. Endreinigung."),
+      q("deposit", "Kaution", "Wie hoch ist die Kaution?", "300 € Kaution, Rückzahlung nach Abnahme."),
+      q("rules", "Hausregeln", "Welche Regeln gelten?", "Musik bis 23 Uhr in Zimmerlautstärke, kein Konfetti, Rauchen nur draußen."),
+      HANDOFF("Bei Catering, Technik, Verträgen und Schäden."),
+    ],
+    services: [{ code: "miete", name: "Raummiete", duration_minutes: 24 * 60 }],
+    resources: [{ name: "Seminarraum", kind: "room", capacity: 20 }],
+    winback: "Hallo {{1}}, schon die nächste Feier geplant? In {business} sind noch Termine frei. Antworte einfach hier.",
+    landing_slug: "verleih",
+  },
+  // ── Anfragen & Angebote ──
+  {
+    code: "handwerk",
+    name: "Handwerk",
+    icon: "hammer",
+    group: "anfrage",
+    model: "lead",
+    keywords: ["elektriker", "maler", "sanitär", "dachdecker", "tischler", "heizung"],
+    vocabulary: LEAD_VOCAB("Betrieb", "m"),
+    questionnaire: [
+      SERVICES("Badsanierung, Heizungstausch, Wartung, Notdienst. Einzugsgebiet 30 km um Musterstadt."),
+      q("area", "Einzugsgebiet", "Wo bist du unterwegs?", "Musterstadt und 30 km Umkreis, darüber hinaus nach Absprache."),
+      q("process", "Ablauf", "Wie läuft eine Anfrage ab?", "Wir melden uns innerhalb von 2 Werktagen, kommen zur Besichtigung und schicken ein Angebot."),
+      q("emergency", "Notdienst", "Gibt es einen Notdienst?", "Notdienst bei Wasserschaden und Heizungsausfall unter 01234 567890."),
+      PRICES("Besichtigung kostenlos, Anfahrt im Einzugsgebiet 39 €, Stundensatz 68 €."),
+      HOURS("Mo–Fr 7–16 Uhr."),
+      HANDOFF("Bei Notfällen, Reklamationen, Angeboten und Rechnungen."),
+    ],
+    lead_fields: [
+      ...LEAD_FIELDS_BASE,
+      { key: "photos", label: "Fotos vorhanden?", required: false },
+    ],
+    suggestions: ["Unsere Heizung macht komische Geräusche.", "Kommt ihr auch nach Musterdorf?", "Habt ihr einen Notdienst?"],
+    winback: "Hallo {{1}}, steht bei dir wieder etwas an? {business} hat im nächsten Monat noch Kapazität. Antworte einfach hier.",
+    landing_slug: "handwerk",
+    landing: L({
+      title: "KI-Rezeption für Handwerksbetriebe",
+      headline: "Anfragen aufnehmen, während du auf der Baustelle bist.",
+      subline: "Deine Assistentin sammelt alle Angaben – was, wo, wann, Fotos – beantwortet Fragen zu Ablauf und Einzugsgebiet und übergibt eine fertige Anfrage an dein Büro.",
+      pains: [
+        { title: "Anrufe auf der Baustelle", text: "Mit Werkzeug in der Hand gehst du nicht ans Telefon – der Auftrag geht zur Konkurrenz." },
+        { title: "Unvollständige Anfragen", text: "„Mein Bad ist kaputt“ – ohne Adresse, ohne Fotos, ohne Zeitraum." },
+        { title: "Abends Büro", text: "Rückrufe und Nachfragen fressen deine Feierabende." },
+      ],
+      solutions: [
+        { title: "Fertige Anfrage", text: "Name, Kontakt, Ort, Anliegen und Wunschzeitraum landen strukturiert bei dir." },
+        { title: "Kein Kalender nötig", text: "Du entscheidest selbst, wann du zurückrufst oder besichtigst." },
+        { title: "Notfälle sofort", text: "Wasserschaden & Co. gehen mit Vorrang an dein Team." },
+      ],
+      chat: [
+        { from: "customer", text: "Hallo, unsere Heizung macht komische Geräusche. Könnt ihr mal schauen?" },
+        { from: "assistant", text: "Gern! Damit wir planen können: In welchem Ort bist du, und wann passt es dir ungefähr?" },
+        { from: "customer", text: "Musterstadt, am liebsten nächste Woche vormittags" },
+        { from: "assistant", text: "Danke! Ich habe deine Anfrage an unser Team gegeben – wir melden uns innerhalb von 2 Werktagen für einen Termin." },
+      ],
+      meta_description: "Tresen AI nimmt Anfragen für Handwerksbetriebe auf WhatsApp entgegen – vollständig, mit Ort und Zeitraum, direkt an dein Büro.",
+    }),
+  },
+  {
+    code: "reinigung",
+    name: "Reinigung",
+    icon: "spray-can",
+    group: "anfrage",
+    model: "lead",
+    keywords: ["gebäudereinigung", "putzfirma", "fensterputzer", "haushaltshilfe"],
+    vocabulary: LEAD_VOCAB("Betrieb", "m"),
+    questionnaire: [
+      SERVICES("Unterhaltsreinigung, Grundreinigung, Fensterreinigung, Endreinigung nach Umzug."),
+      q("area", "Einzugsgebiet", "Wo bist du unterwegs?", "Musterstadt und Umgebung (20 km)."),
+      PRICES("Unterhaltsreinigung ab 32 €/Stunde, Fenster ab 3 € je Fenster, Angebot nach Besichtigung."),
+      q("process", "Ablauf", "Wie läuft eine Anfrage ab?", "Wir melden uns innerhalb von 24 Stunden mit einem Angebot oder Besichtigungstermin."),
+      HOURS("Büro Mo–Fr 8–16 Uhr."),
+      HANDOFF("Bei Reklamationen, Schlüsselübergabe und Verträgen."),
+    ],
+    lead_fields: [
+      ...LEAD_FIELDS_BASE,
+      { key: "size", label: "Fläche (m²)", required: false },
+      { key: "frequency", label: "Wie oft?", required: false },
+    ],
+    suggestions: ["Was kostet eine Büroreinigung?", "Putzt ihr auch Fenster?"],
+    winback: "Hallo {{1}}, Frühjahrsputz fällig? {business} hat noch Termine frei. Antworte einfach hier.",
+    landing_slug: "reinigung",
+    landing: L({
+      title: "KI-Rezeption für Reinigungsfirmen",
+      headline: "Jede Anfrage komplett – ohne Rückruf.",
+      subline: "Deine Assistentin fragt Fläche, Häufigkeit, Ort und Wunschtermin ab, erklärt deine Preise und gibt eine vollständige Anfrage an dein Büro.",
+      pains: [
+        { title: "Angebote ohne Angaben", text: "Ohne Fläche und Häufigkeit kannst du kein Angebot schreiben." },
+        { title: "Dein Team ist unterwegs", text: "Niemand ist im Büro, wenn Interessierte anrufen." },
+        { title: "Viele Kleinanfragen", text: "Fensterputzen für eine Wohnung? Du willst schnell wissen, ob es sich lohnt." },
+      ],
+      solutions: [
+        { title: "Strukturierte Anfrage", text: "Alle Angaben, die du für ein Angebot brauchst – in einer Nachricht an dich." },
+        { title: "Preise & Ablauf erklärt", text: "Interessierte wissen vorher, was sie erwartet." },
+        { title: "Reklamationen ans Team", text: "Beschwerden gehen sofort an dich, nicht an die Assistentin." },
+      ],
+      chat: [
+        { from: "customer", text: "Was kostet bei euch eine Büroreinigung?" },
+        { from: "assistant", text: "Unterhaltsreinigung startet bei 32 € pro Stunde. Wie groß ist das Büro ungefähr und wie oft soll gereinigt werden?" },
+        { from: "customer", text: "120 m², zweimal die Woche, in Musterstadt" },
+        { from: "assistant", text: "Danke! Deine Anfrage ist bei unserem Team – du bekommst innerhalb von 24 Stunden ein Angebot." },
+      ],
+      meta_description: "Tresen AI nimmt Anfragen für Reinigungsfirmen auf WhatsApp entgegen – mit Fläche, Häufigkeit und Ort für dein Angebot.",
+    }),
+  },
+  {
+    code: "immobilien",
+    name: "Immobilien",
+    icon: "building",
+    group: "anfrage",
+    model: "lead",
+    keywords: ["makler", "besichtigung", "hausverwaltung", "wohnung"],
+    vocabulary: LEAD_VOCAB("Büro", "n"),
+    questionnaire: [
+      SERVICES("Verkauf und Vermietung von Wohnungen und Häusern, kostenlose Wertermittlung."),
+      q("process", "Ablauf", "Wie läuft eine Anfrage ab?", "Wir schicken das Exposé und melden uns für einen Besichtigungstermin."),
+      q("documents", "Unterlagen", "Welche Unterlagen brauchen Interessierte?", "Für Mietwohnungen: Selbstauskunft, Einkommensnachweis, Schufa-Auskunft."),
+      HOURS("Mo–Fr 9–18 Uhr."),
+      HANDOFF("Bei Preisverhandlungen, Verträgen und Eigentümeranfragen."),
+    ],
+    lead_fields: [...LEAD_FIELDS_BASE, { key: "property", label: "Objekt / Inserat", required: false }],
+    winback: "Hallo {{1}}, noch auf der Suche? {business} hat neue Objekte. Antworte einfach hier.",
+  },
+  {
+    code: "autohandel",
+    name: "Autohandel",
+    icon: "car",
+    group: "anfrage",
+    model: "lead",
+    keywords: ["autohaus", "gebrauchtwagen", "probefahrt", "inzahlungnahme"],
+    vocabulary: LEAD_VOCAB("Autohaus", "n"),
+    questionnaire: [
+      SERVICES("Gebrauchtwagen aller Marken, Inzahlungnahme, Finanzierung."),
+      q("test_drive", "Probefahrt", "Wie läuft eine Probefahrt?", "Probefahrt nach Terminabsprache mit Führerschein und Ausweis."),
+      q("financing", "Finanzierung", "Bietest du Finanzierung an?", "Finanzierung über unsere Partnerbank, Anfrage im Autohaus."),
+      HOURS("Mo–Fr 9–18 Uhr, Sa 10–14 Uhr."),
+      HANDOFF("Bei Preisverhandlungen, Inzahlungnahme und Garantie."),
+    ],
+    lead_fields: [...LEAD_FIELDS_BASE, { key: "vehicle", label: "Fahrzeug / Inserat", required: false }],
+    winback: "Hallo {{1}}, neue Fahrzeuge bei {business}! Lust auf eine Probefahrt? Antworte einfach hier.",
+  },
+];
+
+export const BRANCH_PACKAGES: BranchPackage[] = INPUT.map((p, i) => ({
+  code: p.code,
+  name: p.name,
+  icon: p.icon,
+  group_code: GROUPS[p.group].code,
+  group_name: GROUPS[p.group].name,
+  keywords: p.keywords ?? [],
+  booking_model: p.model,
+  vocabulary: p.vocabulary,
+  questionnaire: p.questionnaire,
+  services: p.services ?? [],
+  resources: (p.resources ?? []).map((r) => ({ ...r, capacity: r.capacity ?? 1 })),
+  templates: templates(p.vocabulary, { greeting: p.greeting, winback: p.winback }),
+  kpis: p.model === "stay" ? STAY_KPIS : p.model === "lead" ? LEAD_KPIS : SLOT_KPIS,
+  lead_fields: p.lead_fields ?? [],
+  suggestions: p.suggestions ?? DEFAULT_SUGGESTIONS[p.model],
+  features: p.features ?? {},
+  landing_slug: p.landing_slug ?? null,
+  landing: p.landing ?? null,
+  sort: (i + 1) * 10,
+}));

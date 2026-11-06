@@ -1,11 +1,11 @@
 import "server-only";
 import Stripe from "stripe";
 import type { AppConfig } from "@/server/config";
-import { chainPosition } from "@/server/onboarding/studio";
+import { chainPosition } from "@/server/onboarding/business";
 import type { Db } from "@/server/supabase/clients";
 
 /**
- * Stripe-Abos je Studio (Billing + Checkout, Kundenportal). Ohne STRIPE_SECRET_KEY ist alles deaktiviert.
+ * Stripe-Abos je Betrieb (Billing + Checkout, Kundenportal). Ohne STRIPE_SECRET_KEY ist alles deaktiviert.
  * Grundsätze: Ein Produkt/Preis je Tarif (plans.stripe_price_id), keine payment_method_types (dynamische
  * Zahlungsarten), Zustand ausschließlich über Webhooks; Zuordnung über Stripe-IDs (Subscription/Customer).
  */
@@ -24,30 +24,30 @@ export class BillingError extends Error {
   }
 }
 
-export async function createCheckoutSession(db: Db, config: AppConfig, studioId: string, actorEmail: string | null): Promise<string> {
+export async function createCheckoutSession(db: Db, config: AppConfig, businessId: string, actorEmail: string | null): Promise<string> {
   const stripe = getStripe(config);
   if (!stripe) throw new BillingError("Zahlung ist noch nicht eingerichtet.");
   const { data: sub } = await db
-    .from("studio_subscriptions")
+    .from("business_subscriptions")
     .select("status, stripe_subscription_id, billing_account_id, plans(code, stripe_price_id), billing_accounts(id, stripe_customer_id)")
-    .eq("studio_id", studioId)
+    .eq("business_id", businessId)
     .single();
   if (!sub) throw new BillingError("Kein Tarif gewählt.");
-  if (sub.stripe_subscription_id && sub.status !== "canceled") throw new BillingError("Für dieses Studio besteht bereits ein Abo.");
+  if (sub.stripe_subscription_id && sub.status !== "canceled") throw new BillingError("Für diesen Betrieb besteht bereits ein Abo.");
   const priceId = sub.plans?.stripe_price_id;
   if (!priceId) throw new BillingError("Für diesen Tarif ist noch kein Stripe-Preis hinterlegt.");
 
-  const position = await chainPosition(db, studioId);
+  const position = await chainPosition(db, businessId);
   const coupon = position > 1 ? config.stripe?.chainCouponId : undefined;
   const customer = sub.billing_accounts?.stripe_customer_id ?? undefined;
 
   const session = await stripe.checkout.sessions.create({
     mode: "subscription",
     line_items: [{ price: priceId, quantity: 1 }],
-    client_reference_id: studioId,
+    client_reference_id: businessId,
     ...(customer ? { customer } : { customer_email: actorEmail ?? undefined }),
     ...(coupon ? { discounts: [{ coupon }] } : { allow_promotion_codes: true }),
-    subscription_data: { metadata: { studio_id: studioId } },
+    subscription_data: { metadata: { business_id: businessId } },
     automatic_tax: { enabled: Boolean(config.stripe?.automaticTax) },
     ...(config.stripe?.automaticTax ? { tax_id_collection: { enabled: true } } : {}),
     billing_address_collection: "required",
@@ -60,10 +60,10 @@ export async function createCheckoutSession(db: Db, config: AppConfig, studioId:
   return session.url;
 }
 
-export async function createPortalSession(db: Db, config: AppConfig, studioId: string): Promise<string> {
+export async function createPortalSession(db: Db, config: AppConfig, businessId: string): Promise<string> {
   const stripe = getStripe(config);
   if (!stripe) throw new BillingError("Zahlung ist noch nicht eingerichtet.");
-  const { data } = await db.from("studio_subscriptions").select("billing_accounts(stripe_customer_id)").eq("studio_id", studioId).single();
+  const { data } = await db.from("business_subscriptions").select("billing_accounts(stripe_customer_id)").eq("business_id", businessId).single();
   const customer = data?.billing_accounts?.stripe_customer_id;
   if (!customer) throw new BillingError("Noch kein Kundenkonto bei Stripe.");
   const portal = await stripe.billingPortal.sessions.create({ customer, return_url: `${config.baseUrl}/einstellungen#tarif`, locale: "de" });
@@ -81,7 +81,7 @@ const STATUS_MAP: Record<string, "trialing" | "active" | "past_due" | "canceled"
   paused: "past_due",
 };
 
-export type StripeEventResult = { handled: boolean; studioId?: string };
+export type StripeEventResult = { handled: boolean; businessId?: string };
 
 function subscriptionPeriodEnd(sub: Stripe.Subscription): string | null {
   const end = sub.items?.data?.[0]?.current_period_end;
@@ -92,8 +92,8 @@ function idOf(v: string | { id: string } | null | undefined): string | null {
   return typeof v === "string" ? v : (v?.id ?? null);
 }
 
-async function auditBilling(db: Db, studioId: string, action: string, details: Record<string, unknown> = {}) {
-  await db.from("audit_events").insert({ studio_id: studioId, actor_type: "system", action, details: details as never });
+async function auditBilling(db: Db, businessId: string, action: string, details: Record<string, unknown> = {}) {
+  await db.from("audit_events").insert({ business_id: businessId, actor_type: "system", action, details: details as never });
 }
 
 /** Verarbeitet ein verifiziertes Stripe-Ereignis (idempotent). */
@@ -108,61 +108,61 @@ export async function handleStripeEvent(db: Db, event: Stripe.Event, stripe?: St
 
 async function processStripeEvent(db: Db, event: Stripe.Event, stripe?: Stripe | null): Promise<StripeEventResult> {
 
-  const studioBySubscription = async (subscriptionId: string | null) => {
+  const businessBySubscription = async (subscriptionId: string | null) => {
     if (!subscriptionId) return null;
-    const { data } = await db.from("studio_subscriptions").select("studio_id").eq("stripe_subscription_id", subscriptionId).maybeSingle();
-    return data?.studio_id ?? null;
+    const { data } = await db.from("business_subscriptions").select("business_id").eq("stripe_subscription_id", subscriptionId).maybeSingle();
+    return data?.business_id ?? null;
   };
 
   switch (event.type) {
     case "checkout.session.completed": {
       const s = event.data.object;
       if (s.mode !== "subscription") return { handled: false };
-      const studioId = s.client_reference_id;
+      const businessId = s.client_reference_id;
       const subscriptionId = idOf(s.subscription);
       const customerId = idOf(s.customer);
-      if (!studioId || !subscriptionId) return { handled: false };
-      const { data: sub } = await db.from("studio_subscriptions").select("billing_account_id").eq("studio_id", studioId).maybeSingle();
+      if (!businessId || !subscriptionId) return { handled: false };
+      const { data: sub } = await db.from("business_subscriptions").select("billing_account_id").eq("business_id", businessId).maybeSingle();
       if (!sub) return { handled: false };
-      await db.from("studio_subscriptions").update({ stripe_subscription_id: subscriptionId, status: "active" }).eq("studio_id", studioId);
+      await db.from("business_subscriptions").update({ stripe_subscription_id: subscriptionId, status: "active" }).eq("business_id", businessId);
       if (customerId && sub.billing_account_id) {
         await db.from("billing_accounts").update({ stripe_customer_id: customerId }).eq("id", sub.billing_account_id).is("stripe_customer_id", null);
       }
-      await auditBilling(db, studioId, "billing.checkout_completed");
-      return { handled: true, studioId };
+      await auditBilling(db, businessId, "billing.checkout_completed");
+      return { handled: true, businessId };
     }
     case "customer.subscription.created":
     case "customer.subscription.updated":
     case "customer.subscription.deleted": {
       const sub = event.data.object;
-      const studioId = await studioBySubscription(sub.id);
-      if (!studioId) return { handled: false };
+      const businessId = await businessBySubscription(sub.id);
+      if (!businessId) return { handled: false };
       const status = event.type === "customer.subscription.deleted" ? "canceled" : (STATUS_MAP[sub.status] ?? "past_due");
       const priceId = sub.items?.data?.[0]?.price?.id;
       const { data: plan } = priceId ? await db.from("plans").select("code").eq("stripe_price_id", priceId).maybeSingle() : { data: null };
       await db
-        .from("studio_subscriptions")
+        .from("business_subscriptions")
         .update({ status, current_period_end: subscriptionPeriodEnd(sub), ...(plan ? { plan_code: plan.code } : {}) })
-        .eq("studio_id", studioId);
-      await auditBilling(db, studioId, "billing.subscription_changed", { status });
-      return { handled: true, studioId };
+        .eq("business_id", businessId);
+      await auditBilling(db, businessId, "billing.subscription_changed", { status });
+      return { handled: true, businessId };
     }
     case "invoice.paid":
     case "invoice.payment_failed": {
       const inv = event.data.object;
       const subscriptionId = idOf(inv.parent?.subscription_details?.subscription ?? null);
-      const studioId = await studioBySubscription(subscriptionId);
-      if (!studioId) return { handled: false };
+      const businessId = await businessBySubscription(subscriptionId);
+      if (!businessId) return { handled: false };
       if (event.type === "invoice.payment_failed") {
-        await db.from("studio_subscriptions").update({ status: "past_due" }).eq("studio_id", studioId);
+        await db.from("business_subscriptions").update({ status: "past_due" }).eq("business_id", businessId);
       }
-      await auditBilling(db, studioId, event.type === "invoice.paid" ? "billing.invoice_paid" : "billing.payment_failed");
-      return { handled: true, studioId };
+      await auditBilling(db, businessId, event.type === "invoice.paid" ? "billing.invoice_paid" : "billing.payment_failed");
+      return { handled: true, businessId };
     }
     case "charge.dispute.created":
     case "charge.refunded":
     case "radar.early_fraud_warning.created": {
-      // Risikoereignisse: Kunde über den Charge auflösen und im Audit-Log aller Studios des Kontos festhalten
+      // Risikoereignisse: Kunde über den Charge auflösen und im Audit-Log aller Betriebe des Kontos festhalten
       const obj = event.data.object as { customer?: string | { id: string } | null; charge?: string | { id: string } | null };
       let customerId = idOf(obj.customer ?? null);
       const chargeId = idOf(obj.charge ?? null);
@@ -173,8 +173,8 @@ async function processStripeEvent(db: Db, event: Stripe.Event, stripe?: Stripe |
       if (!customerId) return { handled: false };
       const { data: account } = await db.from("billing_accounts").select("id").eq("stripe_customer_id", customerId).maybeSingle();
       if (!account) return { handled: false };
-      const { data: subs } = await db.from("studio_subscriptions").select("studio_id").eq("billing_account_id", account.id);
-      for (const s of subs ?? []) await auditBilling(db, s.studio_id, `billing.risk.${event.type}`);
+      const { data: subs } = await db.from("business_subscriptions").select("business_id").eq("billing_account_id", account.id);
+      for (const s of subs ?? []) await auditBilling(db, s.business_id, `billing.risk.${event.type}`);
       return { handled: true };
     }
     default:

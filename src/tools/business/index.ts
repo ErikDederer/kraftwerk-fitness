@@ -3,23 +3,23 @@ import { z } from "zod";
 import { TIME_OF_DAY_WINDOWS } from "@/domain/date-hints";
 import { computeSlots, pickSuggestions } from "@/domain/slots";
 import { addDaysYmd, berlinToUtc, berlinYmd, formatSlotLong } from "@/lib/time";
-import { findLinkByStudio, type ClientFactory } from "@/server/chatwoot/links";
+import { findLinkByBusiness, type ClientFactory } from "@/server/chatwoot/links";
 import { deliverOutbox } from "@/server/chatwoot/outbox";
 import type { AppConfig } from "@/server/config";
 import { getCrmProvider } from "@/server/crm";
 import type { Db } from "@/server/supabase/clients";
-import { KNOWLEDGE_TOPICS } from "@/tools/schemas";
+import { knowledgeTopic } from "@/tools/schemas";
 import { SERVICE_CODES } from "@/assistant/types";
 
 /**
- * Studio-weite Werkzeuge (ohne laufendes Gespräch) – Grundlage des MCP-Endpunkts.
- * Das Studio stammt IMMER aus dem Serverkontext (MCP-Token), nie aus Argumenten.
+ * Betriebsweite Werkzeuge (ohne laufendes Gespräch) – Grundlage des MCP-Endpunkts.
+ * Der Betrieb stammt IMMER aus dem Serverkontext (MCP-Token), nie aus Argumenten.
  * Alle Schemas sind strikt. Schreibende Werkzeuge brauchen den Scope „write“ und werden protokolliert.
  */
-export type StudioToolContext = {
+export type BusinessToolContext = {
   db: Db;
   config: AppConfig;
-  studioId: string;
+  businessId: string;
   scopes: readonly ("read" | "write")[];
   clientFactory: ClientFactory;
   now: Date;
@@ -34,26 +34,26 @@ export class ToolError extends Error {
   }
 }
 
-type StudioTool<S extends z.ZodObject> = {
+type BusinessTool<S extends z.ZodObject> = {
   name: string;
   title: string;
   description: string;
   scope: "read" | "write";
   input: S;
-  handler: (ctx: StudioToolContext, args: z.infer<S>) => Promise<Record<string, unknown>>;
+  handler: (ctx: BusinessToolContext, args: z.infer<S>) => Promise<Record<string, unknown>>;
 };
 
-function tool<S extends z.ZodObject>(t: StudioTool<S>): StudioTool<z.ZodObject> {
-  return t as unknown as StudioTool<z.ZodObject>;
+function tool<S extends z.ZodObject>(t: BusinessTool<S>): BusinessTool<z.ZodObject> {
+  return t as unknown as BusinessTool<z.ZodObject>;
 }
 
 const uuid = z.uuid();
 const ymd = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format YYYY-MM-DD");
 const contactRef = z.string().min(1).max(60).describe("Kontakt-ID aus crm_find_contacts");
 
-async function audit(ctx: StudioToolContext, action: string, entity: { type: string; id?: string }, details: Record<string, unknown> = {}) {
+async function audit(ctx: BusinessToolContext, action: string, entity: { type: string; id?: string }, details: Record<string, unknown> = {}) {
   await ctx.db.from("audit_events").insert({
-    studio_id: ctx.studioId,
+    business_id: ctx.businessId,
     actor_type: "system",
     action,
     entity_type: entity.type,
@@ -62,36 +62,36 @@ async function audit(ctx: StudioToolContext, action: string, entity: { type: str
   });
 }
 
-async function chatwootConversation(ctx: StudioToolContext, conversationId: string) {
+async function chatwootConversation(ctx: BusinessToolContext, conversationId: string) {
   const { data } = await ctx.db
     .from("conversations")
     .select("id, status, ai_epoch, chatwoot_conversation_id")
-    .eq("studio_id", ctx.studioId)
+    .eq("business_id", ctx.businessId)
     .eq("id", conversationId)
     .maybeSingle();
   if (!data) throw new ToolError("Gespräch nicht gefunden");
   return data;
 }
 
-async function deliver(ctx: StudioToolContext) {
-  const link = await findLinkByStudio(ctx.db, ctx.studioId);
+async function deliver(ctx: BusinessToolContext) {
+  const link = await findLinkByBusiness(ctx.db, ctx.businessId);
   if (link) await deliverOutbox(ctx.db, link, ctx.clientFactory(link));
 }
 
-export const STUDIO_TOOLS: StudioTool<z.ZodObject>[] = [
+export const BUSINESS_TOOLS: BusinessTool<z.ZodObject>[] = [
   // ── Wissen & Regeln ────────────────────────────────────────────────────
   tool({
     name: "knowledge_get",
     title: "Wissen & Regeln lesen",
-    description: "Liefert die hinterlegten Studio-Informationen (alle Themen oder ein bestimmtes). Nur diese Inhalte sind verbindlich.",
+    description: "Liefert die hinterlegten Betriebsinformationen (alle Themen oder ein bestimmtes). Nur diese Inhalte sind verbindlich.",
     scope: "read",
-    input: z.object({ topic: z.enum(KNOWLEDGE_TOPICS).optional() }).strict(),
+    input: z.object({ topic: knowledgeTopic.optional() }).strict(),
     async handler(ctx, { topic }) {
-      let q = ctx.db.from("knowledge_items").select("key, title, content, updated_at").eq("studio_id", ctx.studioId).order("sort");
+      let q = ctx.db.from("knowledge_items").select("key, title, content, updated_at").eq("business_id", ctx.businessId).order("sort");
       if (topic) q = q.eq("key", topic);
       const { data } = await q;
-      const { data: studio } = await ctx.db.from("studios").select("name, assistant_name, address_form, assistant_enabled").eq("id", ctx.studioId).single();
-      return { studio, items: data ?? [] };
+      const { data: business } = await ctx.db.from("businesses").select("name, assistant_name, address_form, assistant_enabled").eq("id", ctx.businessId).single();
+      return { business, items: data ?? [] };
     },
   }),
 
@@ -103,20 +103,20 @@ export const STUDIO_TOOLS: StudioTool<z.ZodObject>[] = [
     scope: "read",
     input: z.object({ query: z.string().max(60), limit: z.number().int().min(1).max(25).optional() }).strict(),
     async handler(ctx, { query, limit }) {
-      const crm = await getCrmProvider(ctx.db, ctx.config, ctx.studioId);
-      return { provider: crm.name, simulated: crm.simulated, contacts: await crm.findContacts(ctx.studioId, query, limit ?? 10) };
+      const crm = await getCrmProvider(ctx.db, ctx.config, ctx.businessId);
+      return { provider: crm.name, simulated: crm.simulated, contacts: await crm.findContacts(ctx.businessId, query, limit ?? 10) };
     },
   }),
   tool({
     name: "crm_get_contact",
     title: "Kontakt-Details",
-    description: "Details zu einem Kontakt: Status, Mitgliedschaft, letzte Besuche, kommende Termine.",
+    description: "Details zu einem Kontakt: Status, Online-Anmeldung, letzte Besuche, kommende Termine.",
     scope: "read",
     input: z.object({ contact_id: contactRef }).strict(),
     async handler(ctx, { contact_id }) {
-      const crm = await getCrmProvider(ctx.db, ctx.config, ctx.studioId);
+      const crm = await getCrmProvider(ctx.db, ctx.config, ctx.businessId);
       if (crm.name === "internal" && !uuid.safeParse(contact_id).success) throw new ToolError("Ungültige Kontakt-ID");
-      const contact = await crm.getContact(ctx.studioId, contact_id);
+      const contact = await crm.getContact(ctx.businessId, contact_id);
       if (!contact) throw new ToolError("Kontakt nicht gefunden");
       return { provider: crm.name, simulated: crm.simulated, contact };
     },
@@ -124,12 +124,12 @@ export const STUDIO_TOOLS: StudioTool<z.ZodObject>[] = [
   tool({
     name: "crm_list_visits",
     title: "Besuche (Check-ins)",
-    description: "Letzte Besuche eines Kontakts laut Studiosoftware. null = von diesem CRM nicht erfasst.",
+    description: "Letzte Besuche eines Kontakts laut Buchungssoftware. null = von diesem CRM nicht erfasst.",
     scope: "read",
     input: z.object({ contact_id: contactRef, limit: z.number().int().min(1).max(50).optional() }).strict(),
     async handler(ctx, { contact_id, limit }) {
-      const crm = await getCrmProvider(ctx.db, ctx.config, ctx.studioId);
-      return { provider: crm.name, simulated: crm.simulated, visits: await crm.listVisits(ctx.studioId, contact_id, limit ?? 10) };
+      const crm = await getCrmProvider(ctx.db, ctx.config, ctx.businessId);
+      return { provider: crm.name, simulated: crm.simulated, visits: await crm.listVisits(ctx.businessId, contact_id, limit ?? 10) };
     },
   }),
   tool({
@@ -150,15 +150,15 @@ export const STUDIO_TOOLS: StudioTool<z.ZodObject>[] = [
       const from = args.date_from < today ? today : args.date_from;
       let to = args.date_to < from ? from : args.date_to;
       if (to > addDaysYmd(from, 14)) to = addDaysYmd(from, 14);
-      const scheduling = (await getCrmProvider(ctx.db, ctx.config, ctx.studioId)).scheduling;
+      const scheduling = (await getCrmProvider(ctx.db, ctx.config, ctx.businessId)).scheduling;
       const [service, trainers, lead] = await Promise.all([
-        scheduling.getService(ctx.studioId, args.service),
-        scheduling.getTrainers(ctx.studioId),
-        scheduling.getBookingLeadMinutes(ctx.studioId),
+        scheduling.getService(ctx.businessId, args.service),
+        scheduling.getTrainers(ctx.businessId),
+        scheduling.getBookingLeadMinutes(ctx.businessId),
       ]);
       if (!service || !trainers.length) return { service: args.service, slots: [] };
       const ids = trainers.map((t) => t.id);
-      const { rules, busy } = await scheduling.getAvailability(ctx.studioId, ids, berlinToUtc(from, "00:00"), berlinToUtc(addDaysYmd(to, 1), "00:00"));
+      const { rules, busy } = await scheduling.getAvailability(ctx.businessId, ids, berlinToUtc(from, "00:00"), berlinToUtc(addDaysYmd(to, 1), "00:00"));
       const tod = args.time_of_day ?? "any";
       const slots = pickSuggestions(
         computeSlots({
@@ -201,13 +201,13 @@ export const STUDIO_TOOLS: StudioTool<z.ZodObject>[] = [
       })
       .strict(),
     async handler(ctx, args) {
-      const scheduling = (await getCrmProvider(ctx.db, ctx.config, ctx.studioId)).scheduling;
-      const service = await scheduling.getService(ctx.studioId, args.service);
+      const scheduling = (await getCrmProvider(ctx.db, ctx.config, ctx.businessId)).scheduling;
+      const service = await scheduling.getService(ctx.businessId, args.service);
       if (!service) throw new ToolError("Leistung nicht buchbar");
-      const { data: contact } = await ctx.db.from("contacts").select("id").eq("studio_id", ctx.studioId).eq("id", args.contact_id).maybeSingle();
+      const { data: contact } = await ctx.db.from("contacts").select("id").eq("business_id", ctx.businessId).eq("id", args.contact_id).maybeSingle();
       if (!contact) throw new ToolError("Kontakt nicht gefunden");
       const r = await scheduling.book({
-        studioId: ctx.studioId,
+        businessId: ctx.businessId,
         contactId: args.contact_id,
         conversationId: null,
         trainerId: args.trainer_id,
@@ -232,7 +232,7 @@ export const STUDIO_TOOLS: StudioTool<z.ZodObject>[] = [
       const { data } = await ctx.db
         .from("communication_permissions")
         .select("kind, status, source, updated_at")
-        .eq("studio_id", ctx.studioId)
+        .eq("business_id", ctx.businessId)
         .eq("contact_id", contact_id);
       const byKind = Object.fromEntries((data ?? []).map((p) => [p.kind, p]));
       return {
@@ -252,12 +252,12 @@ export const STUDIO_TOOLS: StudioTool<z.ZodObject>[] = [
       const { data: conv } = await ctx.db
         .from("conversations")
         .select("id, contact_id")
-        .eq("studio_id", ctx.studioId)
+        .eq("business_id", ctx.businessId)
         .eq("id", conversation_id)
         .maybeSingle();
       if (!conv) throw new ToolError("Gespräch nicht gefunden");
       const { data, error } = await ctx.db.rpc("channel_record_opt_out", {
-        p_studio_id: ctx.studioId,
+        p_business_id: ctx.businessId,
         p_contact_id: conv.contact_id,
         p_conversation_id: conv.id,
         p_message_id: null as never,
@@ -272,7 +272,7 @@ export const STUDIO_TOOLS: StudioTool<z.ZodObject>[] = [
   tool({
     name: "conversations_list",
     title: "Gespräche auflisten",
-    description: "Neueste Gespräche des Studios (ohne Nachrichteninhalte), optional nach Status gefiltert.",
+    description: "Neueste Gespräche des Betriebs (ohne Nachrichteninhalte), optional nach Status gefiltert.",
     scope: "read",
     input: z
       .object({
@@ -284,7 +284,7 @@ export const STUDIO_TOOLS: StudioTool<z.ZodObject>[] = [
       let q = ctx.db
         .from("conversations")
         .select("id, status, channel, handoff_reason, last_message_at, chatwoot_conversation_id, contacts(id, display_name)")
-        .eq("studio_id", ctx.studioId)
+        .eq("business_id", ctx.businessId)
         .order("last_message_at", { ascending: false })
         .limit(limit ?? 20);
       if (status) q = q.eq("status", status);
@@ -303,12 +303,12 @@ export const STUDIO_TOOLS: StudioTool<z.ZodObject>[] = [
       if (!conv.chatwoot_conversation_id) throw new ToolError("Gespräch ist nicht mit der Team-Inbox verbunden");
       const { data, error } = await ctx.db
         .from("messages")
-        .insert({ studio_id: ctx.studioId, conversation_id: conv.id, role: "staff", body: text, meta: { via: "mcp" } })
+        .insert({ business_id: ctx.businessId, conversation_id: conv.id, role: "staff", body: text, meta: { via: "mcp" } })
         .select("id")
         .single();
       if (error || !data) throw new ToolError("Antwort konnte nicht gespeichert werden");
-      await ctx.db.from("usage_events").insert({ studio_id: ctx.studioId, kind: "whatsapp_outbound" });
-      await ctx.db.from("conversations").update({ last_message_at: new Date().toISOString() }).eq("id", conv.id).eq("studio_id", ctx.studioId);
+      await ctx.db.from("usage_events").insert({ business_id: ctx.businessId, kind: "whatsapp_outbound" });
+      await ctx.db.from("conversations").update({ last_message_at: new Date().toISOString() }).eq("id", conv.id).eq("business_id", ctx.businessId);
       await audit(ctx, "mcp.reply", { type: "conversation", id: conv.id });
       await deliver(ctx);
       const { data: m } = await ctx.db.from("messages").select("delivery_status").eq("id", data.id).single();
@@ -326,7 +326,7 @@ export const STUDIO_TOOLS: StudioTool<z.ZodObject>[] = [
     async handler(ctx, { conversation_id, labels }) {
       const conv = await chatwootConversation(ctx, conversation_id);
       if (!conv.chatwoot_conversation_id) throw new ToolError("Gespräch ist nicht mit der Team-Inbox verbunden");
-      const link = await findLinkByStudio(ctx.db, ctx.studioId);
+      const link = await findLinkByBusiness(ctx.db, ctx.businessId);
       const client = link ? ctx.clientFactory(link) : null;
       if (!client) throw new ToolError("Team-Inbox nicht konfiguriert");
       await client.addLabels(Number(conv.chatwoot_conversation_id), labels);
@@ -344,7 +344,7 @@ export const STUDIO_TOOLS: StudioTool<z.ZodObject>[] = [
       const conv = await chatwootConversation(ctx, conversation_id);
       if (conv.status !== "ai_active") return { status: "not_needed", conversation_status: conv.status };
       const { data } = await ctx.db.rpc("assistant_handoff", {
-        p_studio_id: ctx.studioId,
+        p_business_id: ctx.businessId,
         p_conversation_id: conv.id,
         p_expected_epoch: conv.ai_epoch,
         p_reason: reason,
@@ -367,7 +367,7 @@ export const STUDIO_TOOLS: StudioTool<z.ZodObject>[] = [
     async handler(ctx) {
       const ymdNow = berlinYmd(ctx.now);
       const since = berlinToUtc(`${ymdNow.slice(0, 8)}01` as never, "00:00").toISOString();
-      const { data } = await ctx.db.from("usage_events").select("kind, units").eq("studio_id", ctx.studioId).gte("created_at", since).limit(50_000);
+      const { data } = await ctx.db.from("usage_events").select("kind, units").eq("business_id", ctx.businessId).gte("created_at", since).limit(50_000);
       const sum = (k: string) => (data ?? []).filter((e) => e.kind === k);
       const modelTokens = sum("model_call").reduce((a, e) => a + e.units, 0);
       return {
@@ -381,17 +381,17 @@ export const STUDIO_TOOLS: StudioTool<z.ZodObject>[] = [
   }),
 ];
 
-export const STUDIO_TOOL_MAP = new Map(STUDIO_TOOLS.map((t) => [t.name, t]));
+export const BUSINESS_TOOL_MAP = new Map(BUSINESS_TOOLS.map((t) => [t.name, t]));
 
-export function studioToolJsonSchema(t: StudioTool<z.ZodObject>): Record<string, unknown> {
+export function businessToolJsonSchema(t: BusinessTool<z.ZodObject>): Record<string, unknown> {
   return z.toJSONSchema(t.input, { target: "draft-7" }) as Record<string, unknown>;
 }
 
-export type StudioToolResult = { ok: true; data: Record<string, unknown> } | { ok: false; error: string };
+export type BusinessToolResult = { ok: true; data: Record<string, unknown> } | { ok: false; error: string };
 
-/** Validiert, prüft den Scope und führt ein Studio-Werkzeug aus. */
-export async function callStudioTool(ctx: StudioToolContext, name: string, args: unknown): Promise<StudioToolResult> {
-  const t = STUDIO_TOOL_MAP.get(name);
+/** Validiert, prüft den Scope und führt ein Betriebswerkzeug aus. */
+export async function callBusinessTool(ctx: BusinessToolContext, name: string, args: unknown): Promise<BusinessToolResult> {
+  const t = BUSINESS_TOOL_MAP.get(name);
   if (!t) return { ok: false, error: "Unbekanntes Werkzeug" };
   if (t.scope === "write" && !ctx.scopes.includes("write")) return { ok: false, error: "Für dieses Werkzeug fehlt die Berechtigung „write“" };
   const parsed = t.input.safeParse(args ?? {});

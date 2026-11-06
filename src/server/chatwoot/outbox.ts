@@ -10,24 +10,24 @@ function errorText(e: unknown): string {
 }
 
 /**
- * Stellt ausstehende Antworten eines Studios über Chatwoot zu und führt danach vorgemerkte
+ * Stellt ausstehende Antworten eines Betriebs über Chatwoot zu und führt danach vorgemerkte
  * Aktionen aus (Übergabe: Notiz, Label, Team, Status „open“). Mehrfache parallele Läufe sind sicher
  * (Sperre in der Datenbank). Fehler werden mit Backoff erneut versucht (Scheduler).
  */
 export async function deliverOutbox(db: Db, link: ChatwootLink, client: ChatwootClient | null): Promise<OutboxResult> {
   const result: OutboxResult = { sent: 0, failed: 0, actions: 0, actionsFailed: 0 };
   if (!client || link.status !== "active") return result;
-  const studioId = link.studioId;
+  const businessId = link.businessId;
 
   for (let round = 0; round < 5; round++) {
-    const { data: batch, error } = await db.rpc("outbox_claim_messages", { p_studio_id: studioId, p_limit: 20 });
+    const { data: batch, error } = await db.rpc("outbox_claim_messages", { p_business_id: businessId, p_limit: 20 });
     if (error || !batch?.length) break;
     for (const m of batch) {
       try {
         if (!m.chatwoot_conversation_id) throw new Error("Gespräch ohne Chatwoot-Zuordnung");
         const { id } = await client.sendMessage(Number(m.chatwoot_conversation_id), m.body);
         await db.rpc("outbox_complete_message", {
-          p_studio_id: studioId,
+          p_business_id: businessId,
           p_message_id: m.message_id,
           p_ok: true,
           p_external_id: String(id),
@@ -36,7 +36,7 @@ export async function deliverOutbox(db: Db, link: ChatwootLink, client: Chatwoot
         result.sent++;
       } catch (e) {
         await db.rpc("outbox_complete_message", {
-          p_studio_id: studioId,
+          p_business_id: businessId,
           p_message_id: m.message_id,
           p_ok: false,
           p_external_id: "",
@@ -47,7 +47,7 @@ export async function deliverOutbox(db: Db, link: ChatwootLink, client: Chatwoot
     }
   }
 
-  const { data: actions } = await db.rpc("outbox_claim_actions", { p_studio_id: studioId, p_limit: 20 });
+  const { data: actions } = await db.rpc("outbox_claim_actions", { p_business_id: businessId, p_limit: 20 });
   for (const a of actions ?? []) {
     try {
       const conv = Number(a.chatwoot_conversation_id);
@@ -58,11 +58,11 @@ export async function deliverOutbox(db: Db, link: ChatwootLink, client: Chatwoot
         if (link.handoffTeamId) await client.assignTeam(conv, link.handoffTeamId);
         await client.toggleStatus(conv, "open");
       }
-      await db.rpc("outbox_complete_action", { p_studio_id: studioId, p_action_id: a.action_id, p_ok: true, p_error: "" });
+      await db.rpc("outbox_complete_action", { p_business_id: businessId, p_action_id: a.action_id, p_ok: true, p_error: "" });
       result.actions++;
     } catch (e) {
       await db.rpc("outbox_complete_action", {
-        p_studio_id: studioId,
+        p_business_id: businessId,
         p_action_id: a.action_id,
         p_ok: false,
         p_error: errorText(e),

@@ -3,7 +3,7 @@ import { budgetState, periodStartOf, summarizeUsage, type BudgetState, type Cost
 import { berlinToUtc, type Ymd } from "@/lib/time";
 import type { Db } from "@/server/supabase/clients";
 
-export type StudioBilling = {
+export type BusinessBilling = {
   plan: PlanRow | null;
   status: string | null;
   policy: OveragePolicy;
@@ -13,16 +13,16 @@ export type StudioBilling = {
 };
 
 /** Tarif, Budgetregel und Verbrauch des laufenden Monats (Europe/Berlin). */
-export async function getStudioBilling(db: Db, studioId: string, now: Date): Promise<StudioBilling> {
+export async function getBusinessBilling(db: Db, businessId: string, now: Date): Promise<BusinessBilling> {
   const periodStart = periodStartOf(now);
   const since = berlinToUtc(periodStart as Ymd, "00:00").toISOString();
   const [{ data: sub }, { data: usage }] = await Promise.all([
     db
-      .from("studio_subscriptions")
+      .from("business_subscriptions")
       .select("status, overage_policy, plans(code, name, monthly_price_cents, included_budget_cents, chain_discount_percent, features)")
-      .eq("studio_id", studioId)
+      .eq("business_id", businessId)
       .maybeSingle(),
-    db.from("usage_events").select("kind, units, cost_eur").eq("studio_id", studioId).gte("created_at", since).limit(100_000),
+    db.from("usage_events").select("kind, units, cost_eur").eq("business_id", businessId).gte("created_at", since).limit(100_000),
   ]);
   const plan = (sub?.plans as PlanRow | null) ?? null;
   const policy: OveragePolicy = sub?.overage_policy === "pay_as_you_go" ? "pay_as_you_go" : "stop_marketing";
@@ -38,26 +38,26 @@ export async function getStudioBilling(db: Db, studioId: string, now: Date): Pro
 }
 
 /** Legt fällige Budgetwarnungen (80 %/100 %) einmal je Monat an. Gibt neue Warnungen zurück. */
-export async function recordBudgetAlerts(db: Db, studioId: string, billing: StudioBilling): Promise<number> {
+export async function recordBudgetAlerts(db: Db, businessId: string, billing: BusinessBilling): Promise<number> {
   let created = 0;
   for (const threshold of billing.budget.thresholds) {
     const { data } = await db
       .from("budget_alerts")
       .upsert(
         {
-          studio_id: studioId,
+          business_id: businessId,
           period_start: billing.periodStart,
           threshold_percent: threshold,
           spent_eur: billing.budget.spentEur,
           budget_eur: billing.budget.budgetEur,
         },
-        { onConflict: "studio_id,period_start,threshold_percent", ignoreDuplicates: true },
+        { onConflict: "business_id,period_start,threshold_percent", ignoreDuplicates: true },
       )
       .select("id");
     if (data?.length) {
       created++;
       await db.from("audit_events").insert({
-        studio_id: studioId,
+        business_id: businessId,
         actor_type: "system",
         action: "budget.threshold_reached",
         details: { threshold, policy: billing.policy },

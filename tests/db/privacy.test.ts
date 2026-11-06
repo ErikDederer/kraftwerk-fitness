@@ -1,17 +1,17 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { addDaysYmd, berlinToUtc, berlinYmd } from "@/lib/time";
-import { anonDb, cleanupFixtures, createStudioFixture, serviceDb, userDb, type StudioFixture } from "../support/db";
+import { anonDb, cleanupFixtures, createBusinessFixture, serviceDb, userDb, type BusinessFixture } from "../support/db";
 import { send } from "../support/engine";
 
-let a: StudioFixture;
-let b: StudioFixture;
+let a: BusinessFixture;
+let b: BusinessFixture;
 
 beforeAll(async () => {
-  a = await createStudioFixture("privacy-a");
-  b = await createStudioFixture("privacy-b");
+  a = await createBusinessFixture("privacy-a");
+  b = await createBusinessFixture("privacy-b");
   await serviceDb()
     .from("trainer_availability")
-    .insert([1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ studio_id: a.studioId, trainer_id: a.trainerId, weekday, start_time: "08:00", end_time: "20:00" })))
+    .insert([1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ business_id: a.businessId, trainer_id: a.trainerId, weekday, start_time: "08:00", end_time: "20:00" })))
     .throwOnError();
 });
 afterAll(cleanupFixtures);
@@ -22,17 +22,17 @@ async function richContact() {
   const phone = `+493023125${phoneCounter++}`;
   const { data: contact } = await db
     .from("contacts")
-    .insert({ studio_id: a.studioId, display_name: "Erika Beispiel", phone, source: "website", notes: "Notiz" })
+    .insert({ business_id: a.businessId, display_name: "Erika Beispiel", phone, source: "website", notes: "Notiz" })
     .select("id")
     .single()
     .throwOnError();
-  const { data: conv } = await db.from("conversations").insert({ studio_id: a.studioId, contact_id: contact.id }).select("id").single().throwOnError();
-  await send(a.studioId, conv.id, "Was kostet eine Mitgliedschaft?");
-  await send(a.studioId, conv.id, "Ja, schick mir den Link.");
-  await send(a.studioId, conv.id, "Ja");
+  const { data: conv } = await db.from("conversations").insert({ business_id: a.businessId, contact_id: contact.id }).select("id").single().throwOnError();
+  await send(a.businessId, conv.id, "Was kostet eine Mitgliedschaft?");
+  await send(a.businessId, conv.id, "Ja, schick mir den Link.");
+  await send(a.businessId, conv.id, "Ja");
   const start = berlinToUtc(addDaysYmd(berlinYmd(new Date()), 2), "10:00");
   await db.rpc("book_appointment", {
-    p_studio_id: a.studioId, p_contact_id: contact.id, p_conversation_id: conv.id, p_trainer_id: a.trainerId,
+    p_business_id: a.businessId, p_contact_id: contact.id, p_conversation_id: conv.id, p_trainer_id: a.trainerId,
     p_service_id: a.serviceId, p_starts_at: start.toISOString(), p_idempotency_key: `priv:${contact.id}`, p_created_by: "staff",
   });
   return { contactId: contact.id, conversationId: conv.id };
@@ -97,10 +97,10 @@ describe("Widerspruch durch das Team", () => {
 });
 
 describe("Einwilligung durch das Team erfassen", () => {
-  async function plainContact(studioId = a.studioId) {
+  async function plainContact(businessId = a.businessId) {
     const { data } = await serviceDb()
       .from("contacts")
-      .insert({ studio_id: studioId, display_name: "Eva Einwilligung", phone: `+493023125${phoneCounter++}`, source: "website" })
+      .insert({ business_id: businessId, display_name: "Eva Einwilligung", phone: `+493023125${phoneCounter++}`, source: "website" })
       .select("id")
       .single()
       .throwOnError();
@@ -147,7 +147,7 @@ describe("Einwilligung durch das Team erfassen", () => {
     expect((await foreign.rpc("staff_grant_permission", { p_contact_id: contactId, p_kind: "marketing", p_method: "reception" })).error).not.toBeNull();
     const direct = await staff
       .from("communication_permissions")
-      .insert({ studio_id: a.studioId, contact_id: await plainContact(), kind: "marketing", status: "granted", source: "staff" })
+      .insert({ business_id: a.businessId, contact_id: await plainContact(), kind: "marketing", status: "granted", source: "staff" })
       .select("id");
     expect(direct.error).not.toBeNull();
     expect((await anonDb().rpc("staff_grant_permission", { p_contact_id: contactId, p_kind: "marketing", p_method: "reception" })).error).not.toBeNull();
@@ -159,17 +159,17 @@ describe("Aufbewahrung", () => {
     const db = serviceDb();
     const { conversationId } = await richContact();
     await db.from("conversations").update({ status: "closed", last_message_at: new Date(Date.now() - 40 * 86_400_000).toISOString() }).eq("id", conversationId);
-    expect((await db.rpc("apply_retention", { p_studio_id: a.studioId, p_now: new Date().toISOString() })).data).toBe(0);
+    expect((await db.rpc("apply_retention", { p_business_id: a.businessId, p_now: new Date().toISOString() })).data).toBe(0);
     const owner = await userDb(a.ownerEmail);
-    await owner.from("studios").update({ retention_days_closed_conversations: 30 }).eq("id", a.studioId).throwOnError();
-    expect((await db.rpc("apply_retention", { p_studio_id: a.studioId, p_now: new Date().toISOString() })).data).toBeGreaterThan(0);
+    await owner.from("businesses").update({ retention_days_closed_conversations: 30 }).eq("id", a.businessId).throwOnError();
+    expect((await db.rpc("apply_retention", { p_business_id: a.businessId, p_now: new Date().toISOString() })).data).toBeGreaterThan(0);
     const { data: msgs } = await db.from("messages").select("body").eq("conversation_id", conversationId);
     expect(msgs!.every((m) => m.body.startsWith("["))).toBe(true);
-    await owner.from("studios").update({ retention_days_closed_conversations: null }).eq("id", a.studioId).throwOnError();
+    await owner.from("businesses").update({ retention_days_closed_conversations: null }).eq("id", a.businessId).throwOnError();
   });
 
   it("Audit-Ereignisse enthalten keine Nachrichtentexte oder Telefonnummern", async () => {
-    const { data } = await serviceDb().from("audit_events").select("details").eq("studio_id", a.studioId);
+    const { data } = await serviceDb().from("audit_events").select("details").eq("business_id", a.businessId);
     const s = JSON.stringify(data);
     expect(s).not.toContain("+49");
     expect(s).not.toContain("Mitgliedschaft?");

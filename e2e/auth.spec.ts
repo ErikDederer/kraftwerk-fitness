@@ -29,12 +29,12 @@ test("Kette: Inhaber·in wechselt das Studio und sieht nur dessen Daten", async 
   await login(page);
   await page.goto("/gespraeche");
   await expect(page.getByText("Lea Schneider").first()).toBeVisible();
-  await page.getByLabel("Studio").first().selectOption({ label: "Demo-Studio Süd" });
+  await page.getByLabel("Betrieb", { exact: true }).first().selectOption({ label: "Demo-Studio Süd" });
   await expect(page.getByRole("heading", { level: 1, name: "Start" })).toBeVisible();
   await page.goto("/gespraeche");
   await expect(page.getByText("Mara Vogt").first()).toBeVisible();
   await expect(page.getByText("Lea Schneider")).toHaveCount(0);
-  await page.getByLabel("Studio").first().selectOption({ label: "Demo-Studio Nord" });
+  await page.getByLabel("Betrieb", { exact: true }).first().selectOption({ label: "Demo-Studio Nord" });
   await expect(page.getByRole("heading", { level: 1, name: "Start" })).toBeVisible();
 });
 
@@ -43,22 +43,24 @@ test("Team eines Studios sieht keine Daten eines anderen Studios", async ({ page
   await page.goto("/gespraeche");
   await expect(page.getByText("Mara Vogt").first()).toBeVisible();
   await expect(page.getByText("Lea Schneider")).toHaveCount(0);
-  await expect(page.getByLabel("Studio")).toHaveCount(0);
+  await expect(page.getByLabel("Betrieb", { exact: true })).toHaveCount(0);
 });
 
 test("Self-Service: registrieren, Studio anlegen, Inbox einrichten, Wissen eintragen", async ({ page }) => {
   const email = `neu-${Date.now()}@studio-e2e.test`;
   await page.goto("/registrieren");
+  await page.locator("[data-branch=fitness]").click();
+  await page.getByRole("button", { name: "Weiter als Fitnessstudio" }).click();
   await page.getByLabel("E-Mail").fill(email);
   await page.getByLabel(/Passwort/).fill("e2e-passwort-sicher-123");
   await page.getByLabel(/AGB/).check();
   await page.getByRole("button", { name: "Konto anlegen" }).click();
   await expect(page).toHaveURL(/\/onboarding/);
 
-  await page.getByLabel("Name des Studios").fill("E2E Studio Mitte");
+  await page.getByLabel("Name des Betriebs").fill("E2E Studio Mitte");
   await page.getByLabel("Dein Name").fill("Pat Tester");
   await page.getByText("Start · 249 €/Monat").click();
-  await page.getByRole("button", { name: "Studio anlegen" }).click();
+  await page.getByRole("button", { name: "Betrieb anlegen" }).click();
   await expect(page.getByRole("heading", { name: "Einrichtung – E2E Studio Mitte" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Kanäle verbinden" })).toBeVisible();
 
@@ -92,6 +94,8 @@ test("Self-Service: registrieren, Studio anlegen, Inbox einrichten, Wissen eintr
 test("Angemeldet ohne Studio → Einrichtung", async ({ page }) => {
   const email = `ohne-${Date.now()}@studio-e2e.test`;
   await page.goto("/registrieren");
+  await page.locator("[data-branch=fitness]").click();
+  await page.getByRole("button", { name: "Weiter als Fitnessstudio" }).click();
   await page.getByLabel("E-Mail").fill(email);
   await page.getByLabel(/Passwort/).fill("e2e-passwort-sicher-123");
   await page.getByLabel(/AGB/).check();
@@ -106,7 +110,7 @@ test("Landingpage ist öffentlich und zeigt die Tarife aus der Datenbank", async
   await expect(page.getByRole("heading", { level: 1, name: "Die KI-Rezeption für dein Fitnessstudio" })).toBeVisible();
   await expect(page.getByText("249 €").first()).toBeVisible();
   await expect(page.getByText("449 €").first()).toBeVisible();
-  await expect(page.getByText(/Ketten: jedes weitere Studio −20 %/).first()).toBeVisible();
+  await expect(page.getByText(/Ketten: jeder weitere Betrieb −20 %/).first()).toBeVisible();
   await page.getByRole("link", { name: "Impressum" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Impressum" })).toBeVisible();
 });
@@ -116,4 +120,19 @@ test("Landingpage: Barrierefreiheit (axe, WCAG A/AA)", async ({ page }) => {
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
   const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
   expect(serious.map((v) => v.id)).toEqual([]);
+});
+
+test("Registrierung: alle Branchen als Kacheln mit Suche; ?branche=hotel startet mit Hotel", async ({ page }) => {
+  await page.goto("/registrieren");
+  await expect(page.getByRole("heading", { name: "Was für ein Betrieb bist du?" })).toBeVisible();
+  await expect(page.locator("[data-branch]")).toHaveCount(30);
+  await page.getByLabel("Branche suchen").fill("zimmer");
+  await expect(page.locator("[data-branch=hotel]")).toBeVisible();
+  await expect(page.locator("[data-branch=friseur]")).toHaveCount(0);
+
+  await page.goto("/registrieren?branche=hotel");
+  await expect(page.getByTestId("chosen-branch")).toContainText("Hotel");
+  await expect(page.getByRole("heading", { name: "Konto anlegen" })).toBeVisible();
+  await page.getByRole("button", { name: "Ändern" }).click();
+  await expect(page.locator("[data-branch=hotel] input")).toBeChecked();
 });

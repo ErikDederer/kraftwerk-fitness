@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import { getBranchPackage } from "@/server/branches";
 import { notFound } from "next/navigation";
-import { CircleCheck, Dumbbell, ShieldAlert } from "lucide-react";
+import { CircleCheck, Store, ShieldAlert } from "lucide-react";
 import { DemoBanner } from "@/components/app-shell/demo-banner";
 import { ConfigError } from "@/components/config-error";
 import { getConfigResult } from "@/server/config";
@@ -25,7 +26,7 @@ export default async function MembershipPage({ params }: PageProps<"/mitgliedsch
   const db = createServiceClient();
   const { data: flow } = await db
     .from("membership_flows")
-    .select("studio_id, status, studios(name)")
+    .select("business_id, status, businesses(name, branch_code)")
     .eq("token", token)
     .maybeSingle();
   if (!flow) notFound();
@@ -34,10 +35,12 @@ export default async function MembershipPage({ params }: PageProps<"/mitgliedsch
   const { data: pricing } = await db
     .from("knowledge_items")
     .select("content")
-    .eq("studio_id", flow.studio_id)
+    .eq("business_id", flow.business_id)
     .eq("key", "pricing")
     .maybeSingle();
 
+  const pkg = await getBranchPackage(db, flow.businesses?.branch_code ?? "");
+  const v = pkg.vocabulary;
   const isDemo = result.config.isDemo;
   const completed = flow.status === "completed";
 
@@ -48,10 +51,10 @@ export default async function MembershipPage({ params }: PageProps<"/mitgliedsch
         <div className="rounded-2xl border bg-card p-6 shadow-sm">
           <div className="flex items-center gap-2.5">
             <span className="grid size-9 place-items-center rounded-lg bg-primary text-primary-foreground">
-              <Dumbbell className="size-5" aria-hidden />
+              <Store className="size-5" aria-hidden />
             </span>
             <div>
-              <p className="font-semibold">{flow.studios?.name}</p>
+              <p className="font-semibold">{flow.businesses?.name}</p>
               <p className="text-xs text-muted-foreground">Online-Anmeldung</p>
             </div>
           </div>
@@ -65,7 +68,7 @@ export default async function MembershipPage({ params }: PageProps<"/mitgliedsch
             </div>
           ) : (
             <>
-              <h1 className="mt-6 text-xl font-semibold">Mitglied werden</h1>
+              <h1 className="mt-6 text-xl font-semibold">{v.signup_cta ?? "Jetzt anmelden"}</h1>
               <h2 className="mt-4 text-sm font-semibold">Aktuelle Tarife</h2>
               <p className="mt-1 whitespace-pre-line text-sm text-muted-foreground">{pricing?.content || "Tarifinformationen folgen."}</p>
               {isDemo ? (
@@ -74,7 +77,7 @@ export default async function MembershipPage({ params }: PageProps<"/mitgliedsch
                     <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
                     <p>
                       Dies ist eine lokale <strong>Simulation</strong>. Es werden keine Zahlungsdaten abgefragt, keine Zahlung
-                      ausgelöst und kein Vertrag geschlossen. Im Echtbetrieb erfolgt die Anmeldung beim Anmeldeanbieter des Studios.
+                      ausgelöst und kein Vertrag geschlossen. Im Echtbetrieb erfolgt die Anmeldung beim Anmeldeanbieter des Betriebs.
                     </p>
                   </div>
                   <div className="mt-5">
@@ -83,7 +86,7 @@ export default async function MembershipPage({ params }: PageProps<"/mitgliedsch
                 </>
               ) : (
                 <p className="mt-5 rounded-lg bg-muted p-3 text-sm">
-                  In dieser Umgebung ist noch kein Anmeldeanbieter angebunden. Bitte wende dich an das Studio.
+                  In dieser Umgebung ist noch kein Anmeldeanbieter angebunden. Bitte wende dich direkt an den Betrieb.
                 </p>
               )}
             </>

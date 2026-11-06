@@ -44,7 +44,7 @@ let serviceClient: Db | undefined;
 /**
  * Service-Client: UMGEHT RLS. Nur für Abläufe ohne Nutzersitzung (eingehende
  * Kanal-Nachrichten, Hintergrundjobs) oder nach expliziter Rechteprüfung.
- * Jede Abfrage muss auf eine vertrauenswürdig ermittelte studio_id begrenzt sein.
+ * Jede Abfrage muss auf eine vertrauenswürdig ermittelte business_id begrenzt sein.
  */
 export function createServiceClient(): Db {
   if (!serviceClient) {

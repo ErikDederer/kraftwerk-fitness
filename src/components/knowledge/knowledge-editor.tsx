@@ -29,7 +29,7 @@ export function KnowledgeEditor({
   initial: string;
   updatedAt: string;
   canEdit: boolean;
-  /** Verständliche Frage statt Thema (Fragebogen „Über dein Studio“) */
+  /** Verständliche Frage statt Thema (Fragebogen „Über deinen Betrieb“) */
   question?: string;
   example?: string;
 }) {
