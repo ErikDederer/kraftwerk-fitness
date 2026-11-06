@@ -16,46 +16,57 @@ export type ConversationListItem = {
   handoffReason: string | null;
 };
 
+/** Seitengröße der Gesprächsliste (weitere Seiten per Cursor beim Scrollen). */
+export const CONVERSATION_PAGE = 50;
+/** Seitengröße des Verlaufs: zuerst die letzten 50, ältere beim Hochscrollen. */
+export const MESSAGE_PAGE = 50;
+
+/** Cursor für Keyset-Pagination: „<timestamptz>|<uuid>“ – kein OFFSET, stabil bei neuen Einträgen. */
+export function encodeCursor(at: string, id: string) {
+  return `${at}|${id}`;
+}
+export function decodeCursor(cursor: string | null | undefined): { at: string; id: string } | null {
+  if (!cursor) return null;
+  const m = /^(\d{4}-\d{2}-\d{2}T[\d:.]+(?:Z|[+-]\d{2}:?\d{2})?)\|([0-9a-f-]{36})$/i.exec(cursor);
+  return m ? { at: m[1], id: m[2] } : null;
+}
+/** Für PostgREST-Filter: Zeitstempel in Anführungszeichen (enthält „+“ und „:“). */
+const q = (v: string) => `"${v.replace(/"/g, "")}"`;
+
 export async function listConversations(
   ctx: StaffContext,
-  filter: { q?: string; status?: ConversationStatus },
-): Promise<ConversationListItem[]> {
+  filter: { q?: string; status?: ConversationStatus; cursor?: string | null },
+): Promise<{ items: ConversationListItem[]; nextCursor: string | null }> {
   let query = ctx.db
     .from("conversations")
-    .select("id, status, last_message_at, handoff_reason, contacts!inner(display_name, source, lifecycle)")
+    .select("id, status, last_message_at, handoff_reason, last_message_preview, last_message_role, contacts!inner(display_name, source, lifecycle)")
     .eq("business_id", ctx.businessId)
     .order("last_message_at", { ascending: false })
-    .limit(100);
+    .order("id", { ascending: false })
+    .limit(CONVERSATION_PAGE + 1);
   if (filter.status) query = query.eq("status", filter.status);
   if (filter.q) query = query.ilike("contacts.display_name", `%${filter.q.replace(/[%_\\]/g, "")}%`);
+  const after = decodeCursor(filter.cursor);
+  if (after) query = query.or(`last_message_at.lt.${q(after.at)},and(last_message_at.eq.${q(after.at)},id.lt.${after.id})`);
   const { data, error } = await query;
   if (error) throw new Error("Gespräche konnten nicht geladen werden");
-  const ids = (data ?? []).map((c) => c.id);
-
-  const previews = new Map<string, { body: string; role: string }>();
-  if (ids.length) {
-    const { data: msgs } = await ctx.db
-      .from("messages")
-      .select("conversation_id, body, role, created_at, meta")
-      .eq("business_id", ctx.businessId)
-      .in("conversation_id", ids)
-      .neq("role", "system")
-      .order("created_at", { ascending: false })
-      .limit(600);
-    for (const m of msgs ?? []) if (!previews.has(m.conversation_id)) previews.set(m.conversation_id, { body: m.body, role: isCampaign(m.meta) ? "campaign" : m.role });
-  }
-
-  return (data ?? []).map((c) => ({
-    id: c.id,
-    status: c.status as ConversationStatus,
-    lastMessageAt: c.last_message_at,
-    contactName: c.contacts.display_name,
-    source: c.contacts.source,
-    lifecycle: c.contacts.lifecycle,
-    preview: previews.get(c.id)?.body ?? "",
-    previewRole: previews.get(c.id)?.role ?? "",
-    handoffReason: c.handoff_reason,
-  }));
+  const rows = data ?? [];
+  const page = rows.slice(0, CONVERSATION_PAGE);
+  const last = page.at(-1);
+  return {
+    items: page.map((c) => ({
+      id: c.id,
+      status: c.status as ConversationStatus,
+      lastMessageAt: c.last_message_at,
+      contactName: c.contacts.display_name,
+      source: c.contacts.source,
+      lifecycle: c.contacts.lifecycle,
+      preview: c.last_message_preview,
+      previewRole: c.last_message_role,
+      handoffReason: c.handoff_reason,
+    })),
+    nextCursor: rows.length > CONVERSATION_PAGE && last ? encodeCursor(last.last_message_at, last.id) : null,
+  };
 }
 
 /** Kampagnen-Nachrichten (Vorlagen) tragen meta.kind = "campaign" */
@@ -68,6 +79,8 @@ export type ThreadMessage = {
   role: "customer" | "assistant" | "staff" | "system";
   body: string;
   createdAt: string;
+  /** Keyset-Cursor (created_at|id) dieser Nachricht */
+  cursor: string;
   authorName: string | null;
   possibleHealthData: boolean;
   /** Vorlage aus „Kunden zurückholen“ statt einer Antwort der Assistentin */
@@ -84,13 +97,7 @@ export async function getConversationDetail(ctx: StaffContext, conversationId: s
   if (!conv) return null;
 
   const [messages, contact, staff, membership, appointments, permissions, followups] = await Promise.all([
-    ctx.db
-      .from("messages")
-      .select("id, role, body, created_at, author_user_id, meta")
-      .eq("business_id", ctx.businessId)
-      .eq("conversation_id", conversationId)
-      .order("created_at", { ascending: true })
-      .limit(500),
+    ctx.db.rpc("messages_page", { p_conversation_id: conversationId, p_limit: MESSAGE_PAGE + 1 }),
     ctx.db
       .from("contacts")
       .select("id, display_name, phone, source, lifecycle, notes, created_at, anonymized_at")
@@ -140,15 +147,9 @@ export async function getConversationDetail(ctx: StaffContext, conversationId: s
       chatwootConversationId: conv.chatwoot_conversation_id,
       channel: conv.channel,
     },
-    messages: (messages.data ?? []).map<ThreadMessage>((m) => ({
-      id: m.id,
-      role: m.role as ThreadMessage["role"],
-      body: m.body,
-      createdAt: m.created_at,
-      authorName: m.author_user_id ? (names.get(m.author_user_id) ?? "Team") : null,
-      possibleHealthData: Boolean((m.meta as Record<string, unknown> | null)?.possible_health_data),
-      campaign: isCampaign(m.meta),
-    })),
+    messages: (messages.data ?? []).slice(0, MESSAGE_PAGE).reverse().map((m) => toThreadMessage(m, names)),
+    /** Cursor für ältere Nachrichten (null = Anfang des Verlaufs erreicht) */
+    olderCursor: (messages.data ?? []).length > MESSAGE_PAGE ? cursorOf((messages.data ?? [])[MESSAGE_PAGE - 1]) : null,
     contact: contact.data!,
     membership: membership.data,
     appointments: (appointments.data ?? []).map((a) => ({
@@ -162,6 +163,58 @@ export async function getConversationDetail(ctx: StaffContext, conversationId: s
     permissions: permissions.data ?? [],
     followups: followups.data ?? [],
   };
+}
+
+type MessageRow = { id: string; role: string; body: string; created_at: string; author_user_id: string | null; meta: unknown };
+
+function cursorOf(m: MessageRow) {
+  return encodeCursor(m.created_at, m.id);
+}
+
+function toThreadMessage(m: MessageRow, names: Map<string, string>): ThreadMessage {
+  return {
+    id: m.id,
+    role: m.role as ThreadMessage["role"],
+    body: m.body,
+    createdAt: m.created_at,
+    cursor: cursorOf(m),
+    authorName: m.author_user_id ? (names.get(m.author_user_id) ?? "Team") : null,
+    possibleHealthData: Boolean((m.meta as Record<string, unknown> | null)?.possible_health_data),
+    campaign: isCampaign(m.meta),
+  };
+}
+
+async function staffNames(ctx: StaffContext) {
+  const { data } = await ctx.db.from("staff_memberships").select("user_id, display_name").eq("business_id", ctx.businessId);
+  const names = new Map((data ?? []).map((s) => [s.user_id, s.display_name]));
+  names.set(ctx.userId, ctx.displayName);
+  return names;
+}
+
+/** Ältere Nachrichten vor einem Cursor (Keyset), älteste zuerst zurückgegeben. */
+export async function loadOlderMessages(ctx: StaffContext, conversationId: string, cursor: string) {
+  const before = decodeCursor(cursor);
+  if (!before) return { messages: [] as ThreadMessage[], olderCursor: null };
+  const [{ data }, names] = await Promise.all([
+    ctx.db.rpc("messages_page", { p_conversation_id: conversationId, p_before_created_at: before.at, p_before_id: before.id, p_limit: MESSAGE_PAGE + 1 }),
+    staffNames(ctx),
+  ]);
+  const rows = (data ?? []).filter((m) => m.business_id === ctx.businessId);
+  return {
+    messages: rows.slice(0, MESSAGE_PAGE).reverse().map((m) => toThreadMessage(m, names)),
+    olderCursor: rows.length > MESSAGE_PAGE ? cursorOf(rows[MESSAGE_PAGE - 1]) : null,
+  };
+}
+
+/** Neue Nachrichten nach einem Cursor (Live-Updates), älteste zuerst. */
+export async function loadNewerMessages(ctx: StaffContext, conversationId: string, cursor: string) {
+  const after = decodeCursor(cursor);
+  if (!after) return [] as ThreadMessage[];
+  const [{ data }, names] = await Promise.all([
+    ctx.db.rpc("messages_after", { p_conversation_id: conversationId, p_after_created_at: after.at, p_after_id: after.id, p_limit: 100 }),
+    staffNames(ctx),
+  ]);
+  return (data ?? []).filter((m) => m.business_id === ctx.businessId).map((m) => toThreadMessage(m, names));
 }
 
 export type ConversationDetail = NonNullable<Awaited<ReturnType<typeof getConversationDetail>>>;

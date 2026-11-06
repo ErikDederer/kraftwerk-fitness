@@ -18,7 +18,7 @@ Medizin/Physiotherapie bewusst nicht (Gesundheitsdaten).
 | # | Branch | Inhalt | Status | PR |
 |---|---|---|---|---|
 | 31 | `feat/business-branches` | `studios` → `businesses` (Migration, Daten bleiben), `branch_packages` + Seed (30 Branchen), Wörterbuch in UI/Assistentin, Registrierung mit Branchenwahl, Demo-Betriebe je Modell | 🚧 | |
-| 32 | `perf/pagination-virtualization` | Keyset-Pagination, Virtualisierung, Indizes, serverseitige Suche (pg_trgm), Large-Seed, Lasttests | ⏳ | |
+| 32 | `perf/pagination-virtualization` | Keyset-Pagination, Virtualisierung, Indizes, serverseitige Suche (pg_trgm), Large-Seed, Lasttests | 🚧 | |
 | 33 | `feat/slot-model` | Ressourcen-Typen, Kapazität; Pakete Beauty, Tattoo, Restaurant, Werkstatt funktionsfähig | ⏳ | |
 | 34 | `feat/lead-and-external-link` | Lead-Modus (Anfragen statt Kalender), externer Buchungslink | ⏳ | |
 | 35 | `feat/stay-model` | Stay für Hotel/Ferienwohnung/Autovermietung/Verleih, Belegungsplan | ⏳ | |
@@ -99,6 +99,13 @@ Leitprinzip: so einfach wie möglich, eine klare Aktion pro Bildschirm, Details 
 - UI-Begriffe aus dem Wörterbuch (Navigation, Start, Kontakte, Termine, Assistentin, Zurückholen, Kontaktkarte, Testchat); Systemprompt, Werkzeuge und Demo-Modell aus dem Paket
 - Registrierung: „Was für ein Betrieb bist du?“ (Kacheln nach Gruppen, Suche), `?branche=hotel` übernimmt die Branche bis in die Einrichtung; Anlage nutzt Fragebogen, Leistungen, Ressourcen und Vorlage des Pakets
 - Demo-Betriebe Friseur, Restaurant, Hotel, Handwerk zusätzlich zum Fitness-Demo, Wechsel in der Sidebar
+
+### 32. Pagination & Virtualisierung
+- Verlauf: zuerst die letzten 50 Nachrichten (`messages_page`, Keyset über `created_at, id`), ältere beim Hochscrollen mit gehaltener Scrollposition, neue live (Supabase Realtime serverseitig → Server-Sent Events `/api/live`, Polling-Fallback)
+- Gesprächs- und Kontaktliste: Cursor-Pagination + Virtualisierung (TanStack Virtual); Suche serverseitig mit Debounce (Trigramm-Index über Name + Telefon)
+- Indizes für alle Listen nach `business_id` + Zeit/Status; RLS als Mengenprüfung (`business_id IN (SELECT private.member_business_ids())`) statt Funktionsaufruf je Zeile
+- Kennzahlen, Kontaktzähler, Kampagnen- und Nutzungsstatistik als Aggregations-RPCs; Vorschau/erste Rolle je Gespräch vorberechnet (Trigger)
+- `pnpm db:seed --large` (1 Gespräch mit 3.000 Nachrichten, 10.000 Kontakte, 500 Gespräche), `pnpm perf:explain`; Playwright-Lasttest in CI: Seiten < 2 s, keine Abfrage > 200 ms
 
 ### 0. Produktplan
 - docs/ARCHITECTURE.md (Zielbild, Datenfluss einer Nachricht, Abgrenzung Chatwoot ↔ App ↔ Supabase)

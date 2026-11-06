@@ -16,6 +16,7 @@
     "db:status": "supabase status",
     "db:reset": "supabase db reset && pnpm db:seed",
     "db:seed": "tsx scripts/seed.ts",
+    "perf:explain": "tsx scripts/perf-explain.ts",
     "branches:sql": "tsx scripts/branch-packages/generate.ts",
     "db:types": "supabase gen types typescript --local > src/lib/database.types.ts",
     "check": "pnpm lint && pnpm typecheck && pnpm test"
@@ -25,6 +26,7 @@
     "@date-fns/tz": "1.5.0",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.117.3",
+    "@tanstack/react-virtual": "^3.14.26",
     "class-variance-authority": "0.7.1",
     "cn": "0.4.0",
     "date-fns": "4.4.0",

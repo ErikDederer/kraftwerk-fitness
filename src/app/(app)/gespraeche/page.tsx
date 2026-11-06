@@ -3,10 +3,10 @@ import { branchView } from "@/server/branches";
 import Link from "next/link";
 import { ArrowLeft, IdCard, MessagesSquare } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
-import { AutoRefresh } from "@/components/inbox/auto-refresh";
 import { ContactCard } from "@/components/inbox/contact-card";
 import { ConversationList } from "@/components/inbox/conversation-list";
-import { MessageList } from "@/components/inbox/message-list";
+import { ChatThread } from "@/components/inbox/chat-thread";
+import { LiveProvider } from "@/components/inbox/live-updates";
 import { NewConversationButton } from "@/components/inbox/new-conversation-button";
 import { Simulator } from "@/components/inbox/simulator";
 import { StaffComposer } from "@/components/inbox/staff-composer";
@@ -31,7 +31,7 @@ export default async function GespraechePage({ searchParams }: PageProps<"/gespr
   const status = isConversationStatus(sp.status) ? sp.status : undefined;
   const selectedId = typeof sp.c === "string" && UUID_RE.test(sp.c) ? sp.c : undefined;
 
-  const [items, detail] = await Promise.all([
+  const [{ items, nextCursor }, detail] = await Promise.all([
     listConversations(ctx, { q, status }),
     selectedId ? getConversationDetail(ctx, selectedId) : Promise.resolve(null),
   ]);
@@ -45,8 +45,8 @@ export default async function GespraechePage({ searchParams }: PageProps<"/gespr
   const backHref = `/gespraeche${q || status ? `?${new URLSearchParams({ ...(q ? { q } : {}), ...(status ? { status } : {}) })}` : ""}`;
 
   return (
+    <LiveProvider conversationId={detail?.conversation.id}>
     <div className="-mx-4 -my-6 flex h-[calc(100dvh-var(--banner-h)-3.25rem)] sm:-mx-6 lg:-mx-8 lg:h-[calc(100dvh-var(--banner-h))]">
-      <AutoRefresh />
       {/* Liste */}
       <section
         aria-label="Gesprächsliste"
@@ -56,7 +56,7 @@ export default async function GespraechePage({ searchParams }: PageProps<"/gespr
           <h1 className="text-lg font-semibold">Gespräche</h1>
           {simulatorEnabled && <NewConversationButton />}
         </div>
-        <ConversationList items={items} selectedId={selectedId} q={q} status={status} />
+        <ConversationList items={items} nextCursor={nextCursor} selectedId={selectedId} q={q} status={status} />
       </section>
 
       {/* Verlauf */}
@@ -121,9 +121,13 @@ export default async function GespraechePage({ searchParams }: PageProps<"/gespr
                 </Sheet>
               </div>
             </header>
-            <div className="min-h-0 flex-1 overflow-y-auto bg-background px-4 py-4">
-              <MessageList messages={detail.messages} allowedOrigin={allowedOrigin} />
-            </div>
+            <ChatThread
+              key={detail.conversation.id}
+              conversationId={detail.conversation.id}
+              initialMessages={detail.messages}
+              olderCursor={detail.olderCursor}
+              allowedOrigin={allowedOrigin}
+            />
             {detail.conversation.status !== "closed" && (
               <StaffComposer
                 conversationId={detail.conversation.id}
@@ -141,5 +145,6 @@ export default async function GespraechePage({ searchParams }: PageProps<"/gespr
         </aside>
       )}
     </div>
+    </LiveProvider>
   );
 }

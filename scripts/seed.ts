@@ -1,11 +1,13 @@
 /**
- * Legt fiktive Demo-Daten im lokalen Supabase an (setzt das Demo-Studio zurück).
+ * Legt fiktive Demo-Daten im lokalen Supabase an (setzt die Demo-Betriebe zurück).
+ * `--large`: zusätzlich Lasttest-Daten (scripts/seed-large.ts).
  * Schutz: Läuft nur gegen lokale URLs, außer SEED_ALLOW_REMOTE=true ist ausdrücklich gesetzt.
  */
 import { loadEnvConfig } from "@next/env";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "../src/lib/database.types";
 import { applyDemoSeed } from "../src/server/demo/apply-seed";
+import { LARGE, seedLarge } from "./seed-large";
 
 loadEnvConfig(process.cwd());
 
@@ -28,8 +30,17 @@ if (password.length < 12) {
 }
 
 const db = createClient<Database>(url, secret, { auth: { persistSession: false, autoRefreshToken: false } });
+const large = process.argv.includes("--large");
 applyDemoSeed(db, { now: new Date(), staffPassword: password })
-  .then((r) => console.log(`✔ Demo-Studio angelegt (${r.contacts} fiktive Kontakte).`))
+  .then(async (r) => {
+    console.log(`✔ Demo-Betriebe angelegt (${r.contacts} fiktive Kontakte im Fitness-Demo).`);
+    if (!large) return;
+    const dbUrl = process.env.SUPABASE_DB_URL;
+    if (!dbUrl || !isLocal) throw new Error("--large nur lokal mit SUPABASE_DB_URL.");
+    const t = Date.now();
+    await seedLarge(dbUrl);
+    console.log(`✔ Lasttest-Daten: ${LARGE.contacts} Kontakte, ${LARGE.conversations} Gespräche, 1 Gespräch mit ${LARGE.longThread} Nachrichten (${Date.now() - t} ms).`);
+  })
   .catch((e: unknown) => {
     console.error(e instanceof Error ? e.message : e);
     process.exit(1);
