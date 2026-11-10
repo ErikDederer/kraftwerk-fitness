@@ -22,7 +22,7 @@ Medizin/Physiotherapie bewusst nicht (Gesundheitsdaten).
 | 33 | `feat/slot-model` | Ressourcen-Typen, Kapazität; Pakete Beauty, Tattoo, Restaurant, Werkstatt funktionsfähig | ✅ | [#36](https://github.com/ErikDederer/kraftwerk-fitness/pull/36) |
 | 34 | `feat/lead-and-external-link` | Lead-Modus (Anfragen statt Kalender), externer Buchungslink | ✅ | [#37](https://github.com/ErikDederer/kraftwerk-fitness/pull/37) |
 | 35 | `feat/stay-model` | Stay für Hotel/Ferienwohnung/Autovermietung/Verleih, Belegungsplan | 🚧 | |
-| 36 | `perf/model-context-summary` | Kontextbegrenzung + fortlaufende Zusammenfassung | ⏳ | |
+| 36 | `perf/model-context-summary` | Kontextbegrenzung + fortlaufende Zusammenfassung | 🚧 | |
 | 37 | `feat/branch-landing-pages` | Neutrale Startseite, 14 Branchen-Unterseiten | ⏳ | |
 | 38 | `fix/small-review` | Tageszeiten, „Widerspruch erfassen“ nur mit Einwilligung, Kostenvergleich | ⏳ | |
 | 39 | `docs/branches` | ARCHITECTURE.md, README, DEMO.md (Demo je Modell), HANDOFF.md | ⏳ | |
@@ -130,6 +130,13 @@ Leitprinzip: so einfach wie möglich, eine klare Aktion pro Bildschirm, Details 
 - Belegungsplan statt Wochenraster (14 Tage, Zeilen = Einheiten, mobil als Liste); Testbuchungen gekennzeichnet; Einheiten ohne Wochenzeiten
 - Tests: jedes Stay-Paket wird nach der Selbstregistrierung im Chat bis zur bestätigten Buchung geprüft (`tests/db/stay.test.ts`); E2E Demo-Hotel
 - Offen (Phase C): mehrere Einheiten in einer Buchung („zwei E-Bikes“), Preise je Nacht, eigene An-/Abreisezeiten
+
+### 36. Modellkontext & Zusammenfassung
+- Das Modell erhält die letzten N Nachrichten (`ASSISTANT_MAX_HISTORY_MESSAGES`, Standard 12) und die gespeicherte Zusammenfassung des Früheren (`conversations.summary`) – unabhängig von der Länge des Gesprächs
+- Die Zusammenfassung wird nach der Antwort fortgeschrieben, sobald sich mindestens 6 ältere Nachrichten angesammelt haben; bereits Zusammengefasstes wird nicht erneut gelesen. Mit freigegebenem Modell fasst das Modell zusammen (als Nutzung erfasst), sonst ein Auszug ohne Modell
+- Nachrichten mit möglicher Gesundheitsangabe erreichen das Modell auch später nicht (Platzhalter im Fenster, nicht in der Zusammenfassung)
+- Löschen eines Kontakts und die Aufbewahrungsfrist entfernen die Zusammenfassung
+- `pnpm perf:explain` prüft Kontextfenster, Zusammenfassung, Anfragen und Belegungsplan gegen den Large-Seed
 
 ### 0. Produktplan
 - docs/ARCHITECTURE.md (Zielbild, Datenfluss einer Nachricht, Abgrenzung Chatwoot ↔ App ↔ Supabase)

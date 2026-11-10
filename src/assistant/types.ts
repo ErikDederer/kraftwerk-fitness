@@ -101,4 +101,9 @@ export interface ModelAdapter {
     context: ModelContext;
     signal: AbortSignal;
   }): Promise<ModelResponse>;
+  /**
+   * Freitext ohne Werkzeuge (für die fortlaufende Zusammenfassung). Fehlt die Methode (Mock),
+   * fasst der Server ohne Modell zusammen.
+   */
+  summarize?(req: { instructions: string; input: string; signal: AbortSignal }): Promise<{ text: string; usage?: ModelUsage }>;
 }

@@ -8,6 +8,7 @@ import { runAssistant } from "@/assistant/runner";
 import type { AssistantState, ModelAdapter, ModelContext, ModelMessage } from "@/assistant/types";
 import { isAffirmative, isNegative, isOptOut, mentionsHealth } from "@/domain/intents";
 import { cleanLeadFields, usableContactName } from "@/domain/leads";
+import { cleanSummary, extractiveSummary, HEALTH_PLACEHOLDER, SUMMARY_INSTRUCTIONS, SUMMARY_MAX_BATCH, SUMMARY_MIN_BATCH, summaryPrompt } from "@/domain/summary";
 import { isDayRental } from "@/domain/stays";
 import { berlinToUtc, berlinYmd, formatBerlin } from "@/lib/time";
 import type { AppConfig } from "@/server/config";
@@ -66,7 +67,7 @@ export function getModelAdapter(config: AppConfig): ModelAdapter {
 async function loadContext(db: Db, businessId: string, conversationId: string) {
   const { data: conv, error } = await db
     .from("conversations")
-    .select("id, business_id, contact_id, status, ai_epoch, assistant_state, businesses(name, assistant_name, address_form, assistant_enabled, branch_code, external_booking_url), contacts(phone, display_name)")
+    .select("id, business_id, contact_id, status, ai_epoch, assistant_state, summary, summary_upto, businesses(name, assistant_name, address_form, assistant_enabled, branch_code, external_booking_url), contacts(phone, display_name)")
     .eq("id", conversationId)
     .eq("business_id", businessId)
     .single();
@@ -80,20 +81,90 @@ async function loadContext(db: Db, businessId: string, conversationId: string) {
   return { conv, hasAssistantMessage: (count ?? 0) > 0 };
 }
 
-async function buildHistory(db: Db, businessId: string, conversationId: string, limit: number): Promise<ModelMessage[]> {
+const flaggedHealth = (meta: unknown) => (meta as { possible_health_data?: boolean } | null)?.possible_health_data === true;
+
+/**
+ * Kontextfenster: nur die letzten `limit` Nachrichten (Keyset über den Index conversation_id, created_at) –
+ * unabhängig von der Länge des Gesprächs. Nachrichten mit möglicher Gesundheitsangabe gehen auch später
+ * nie an das Modell; an ihrer Stelle steht ein Platzhalter.
+ */
+async function buildHistory(db: Db, businessId: string, conversationId: string, limit: number) {
   const { data } = await db
     .from("messages")
-    .select("role, body")
+    .select("role, body, meta, created_at")
     .eq("business_id", businessId)
     .eq("conversation_id", conversationId)
     .in("role", ["customer", "assistant", "staff"])
     .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
     .limit(limit);
-  return (data ?? []).reverse().map((m) =>
-    m.role === "customer"
-      ? { role: "user" as const, content: m.body.slice(0, 1000) }
-      : { role: "assistant" as const, content: (m.role === "staff" ? `[Team] ${m.body}` : m.body).slice(0, 1000) },
-  );
+  const rows = (data ?? []).reverse();
+  const history: ModelMessage[] = rows.map((m) => {
+    const body = flaggedHealth(m.meta) ? HEALTH_PLACEHOLDER : m.body;
+    return m.role === "customer"
+      ? { role: "user" as const, content: body.slice(0, 1000) }
+      : { role: "assistant" as const, content: (m.role === "staff" ? `[Team] ${body}` : body).slice(0, 1000) };
+  });
+  // Ist das Fenster voll, beginnt davor der Teil, den die Zusammenfassung abdeckt
+  return { history, windowStart: rows.length >= limit ? rows[0]?.created_at : undefined };
+}
+
+/**
+ * Schreibt die Zusammenfassung fort: alles vor dem Kontextfenster, das noch nicht zusammengefasst ist.
+ * Läuft nach der Antwort (kostet die Kundin keine Wartezeit) und nur, wenn sich genug angesammelt hat.
+ * Mit freigegebenem Modell fasst das Modell zusammen (Aufruf wird als Nutzung erfasst), sonst ein Auszug.
+ */
+async function updateSummary(
+  db: Db,
+  config: AppConfig,
+  adapter: ModelAdapter,
+  conv: { id: string; business_id: string; summary: string; summary_upto: string | null },
+  windowStart: string | undefined,
+) {
+  if (!windowStart) return;
+  let query = db
+    .from("messages")
+    .select("id, role, body, meta, created_at")
+    .eq("business_id", conv.business_id)
+    .eq("conversation_id", conv.id)
+    .in("role", ["customer", "assistant", "staff"])
+    .lt("created_at", windowStart)
+    .order("created_at", { ascending: true })
+    .order("id", { ascending: true })
+    .limit(SUMMARY_MAX_BATCH);
+  if (conv.summary_upto) query = query.gt("created_at", conv.summary_upto);
+  const { data: pending } = await query;
+  if (!pending || pending.length < SUMMARY_MIN_BATCH) return;
+
+  const usable = pending
+    .filter((m) => !flaggedHealth(m.meta) && !m.body.startsWith("[gelöscht]") && !m.body.startsWith("[nach Aufbewahrungsfrist"))
+    .map((m) => ({ role: m.role, body: m.body }));
+  let summary = conv.summary;
+  if (usable.length) {
+    if (adapter.isExternal && adapter.summarize) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), config.assistant.timeoutMs);
+      try {
+        const r = await adapter.summarize({ instructions: SUMMARY_INSTRUCTIONS, input: summaryPrompt(conv.summary, usable), signal: controller.signal });
+        const tokens = (r.usage?.inputTokens ?? 0) + (r.usage?.outputTokens ?? 0);
+        await db.from("usage_events").insert({ business_id: conv.business_id, kind: "model_call", units: tokens, cost_eur: modelCallCostEur(tokens, config.costs.modelEurPer1kTokens) });
+        const cleaned = cleanSummary(r.text);
+        // Leere Antwort (z. B. Ablehnung): beim nächsten Mal erneut versuchen
+        if (!cleaned) return;
+        summary = cleaned;
+      } finally {
+        clearTimeout(timer);
+      }
+    } else {
+      summary = extractiveSummary(conv.summary, usable);
+    }
+  }
+  const last = pending[pending.length - 1];
+  await db
+    .from("conversations")
+    .update({ summary, summary_upto: last.created_at, summary_upto_id: last.id })
+    .eq("id", conv.id)
+    .eq("business_id", conv.business_id);
 }
 
 /**
@@ -277,12 +348,22 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
     branch,
     known: { phone: Boolean(conv.contacts?.phone), name: Boolean(usableContactName(conv.contacts?.display_name)) },
   };
-  const history = await buildHistory(db, input.businessId, input.conversationId, config.assistant.maxHistoryMessages);
+  const { history, windowStart } = await buildHistory(db, input.businessId, input.conversationId, config.assistant.maxHistoryMessages);
   const messages: ModelMessage[] = [
     { role: "system", content: buildSystemPrompt(voice, branch) },
     { role: "system", content: buildContextMessage(modelContext) },
+    // Älteres steht nicht im Fenster, sondern in der gespeicherten Zusammenfassung
+    ...(conv.summary.trim() ? [{ role: "system" as const, content: `Bisheriger Verlauf (Zusammenfassung, ältere Nachrichten):\n${conv.summary.trim()}` }] : []),
     ...history,
   ];
+  // Zusammenfassung nach der Antwort fortschreiben; ein Fehler dabei darf die Antwort nie gefährden
+  const refreshSummary = async () => {
+    try {
+      await updateSummary(db, config, adapter, conv, windowStart);
+    } catch {
+      /* nächster Versuch bei der nächsten Nachricht */
+    }
+  };
 
   const isStillActive = async () => {
     const { data } = await db
@@ -375,6 +456,7 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
       if (!next.awaiting) delete next.awaiting;
       if (next.awaiting !== "booking_confirmation") delete next.pendingSlotId;
       await saveState(next);
+      await refreshSummary();
       return "replied";
     }
   }

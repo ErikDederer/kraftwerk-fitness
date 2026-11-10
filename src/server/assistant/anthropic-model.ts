@@ -67,6 +67,18 @@ export function createAnthropicModel(opts: {
         .trim();
       return { type: "text", text, usage };
     },
+    async summarize({ instructions, input, signal }) {
+      const response = await client.messages.create(
+        { model: opts.model, max_tokens: 500, system: instructions, messages: [{ role: "user", content: input }], output_config: { effort: "low" } },
+        { signal },
+      );
+      const text = response.content
+        .filter((b): b is Anthropic.TextBlock => b.type === "text")
+        .map((b) => b.text)
+        .join("\n")
+        .trim();
+      return { text: response.stop_reason === "refusal" ? "" : text, usage: { inputTokens: response.usage.input_tokens, outputTokens: response.usage.output_tokens } };
+    },
   };
 }
 
