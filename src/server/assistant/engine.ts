@@ -8,6 +8,7 @@ import { runAssistant } from "@/assistant/runner";
 import type { AssistantState, ModelAdapter, ModelContext, ModelMessage } from "@/assistant/types";
 import { isAffirmative, isNegative, isOptOut, mentionsHealth } from "@/domain/intents";
 import { cleanLeadFields, usableContactName } from "@/domain/leads";
+import { isDayRental } from "@/domain/stays";
 import { berlinToUtc, berlinYmd, formatBerlin } from "@/lib/time";
 import type { AppConfig } from "@/server/config";
 import type { Db } from "@/server/supabase/clients";
@@ -263,6 +264,7 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
     topics: questionnaireFor(pkg).map((q) => ({ key: q.key, title: q.title })),
     services: (services ?? []).map((s) => ({ code: s.code, name: s.name, maxParty: s.max_party })),
     leadFields: pkg.lead_fields,
+    dayRental: pkg.booking_model === "stay" && isDayRental(pkg.resources[0]?.kind ?? ""),
     externalBooking: Boolean(conv.businesses?.external_booking_url),
   };
   const tools = availableTools(branch);

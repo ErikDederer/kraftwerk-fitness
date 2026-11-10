@@ -47,3 +47,42 @@ export async function getCalendarWeek(ctx: StaffContext, weekStart: string) {
     })),
   };
 }
+
+export type OccupancyBooking = CalendarBooking & { isTest: boolean };
+
+/**
+ * Belegungsplan (Stay-Modell): Einheiten und alle Aufenthalte, die den Zeitraum berühren.
+ * Testbuchungen aus dem Testchat sind enthalten und gekennzeichnet – sie blockieren nichts Echtes.
+ */
+export async function getOccupancy(ctx: StaffContext, from: string, days: number) {
+  const start = berlinToUtc(from, "00:00").toISOString();
+  const end = berlinToUtc(addDaysYmd(from, days), "00:00").toISOString();
+  const [resources, bookings] = await Promise.all([
+    ctx.db.from("resources").select("id, name, color, capacity, kind").eq("business_id", ctx.businessId).eq("active", true).order("sort").order("name"),
+    ctx.db
+      .from("bookings")
+      .select("id, resource_id, starts_at, ends_at, conversation_id, created_by, party_size, is_test, contacts(display_name), services(name)")
+      .eq("business_id", ctx.businessId)
+      .eq("status", "confirmed")
+      .lt("starts_at", end)
+      .gt("ends_at", start)
+      .order("starts_at")
+      .limit(500),
+  ]);
+  if (resources.error || bookings.error) throw new Error("Belegungsplan konnte nicht geladen werden");
+  return {
+    resources: resources.data,
+    bookings: bookings.data.map<OccupancyBooking>((a) => ({
+      id: a.id,
+      resourceId: a.resource_id,
+      startsAt: a.starts_at,
+      endsAt: a.ends_at,
+      contactName: a.contacts?.display_name ?? "—",
+      serviceName: a.services?.name ?? "",
+      conversationId: a.conversation_id,
+      createdBy: a.created_by,
+      partySize: a.party_size,
+      isTest: a.is_test,
+    })),
+  };
+}

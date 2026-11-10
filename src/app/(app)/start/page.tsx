@@ -121,7 +121,7 @@ export default async function StartPage({ searchParams }: PageProps<"/start">) {
         ) : linksSent !== null ? (
           <Metric icon={Link2} label="Buchungslink gesendet" value={linksSent} hint="letzte 7 Tage" href="/termine" />
         ) : (
-          <Metric icon={CalendarCheck} label={`Gebuchte ${v.booking_plural}`} value={o.metrics.booked7} hint="letzte 7 Tage" href="/termine" />
+          <Metric icon={CalendarCheck} label={v.booking_plural === "Buchungen" ? "Neue Buchungen" : `Gebuchte ${v.booking_plural}`} value={o.metrics.booked7} hint="letzte 7 Tage" href="/termine" />
         )}
         <Metric
           icon={Hand}

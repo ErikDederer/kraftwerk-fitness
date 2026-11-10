@@ -85,14 +85,14 @@ isOneToOne: false
                   ]
                 },"bookings": {
                   Row: {
-                    "business_id": string,"cancelled_at": string | null,"contact_id": string,"conversation_id": string | null,"created_at": string,"created_by": string,"ends_at": string,"exclusive": boolean,"id": string,"idempotency_key": string,"is_test": boolean,"party_size": number,"resource_id": string,"service_id": string,"starts_at": string,"status": string
+                    "business_id": string,"cancelled_at": string | null,"contact_id": string,"conversation_id": string | null,"created_at": string,"created_by": string,"ends_at": string,"exclusive": boolean,"id": string,"idempotency_key": string,"is_test": boolean,"kind": string,"party_size": number,"resource_id": string,"service_id": string,"starts_at": string,"status": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "business_id": string,"cancelled_at"?: string | null,"contact_id": string,"conversation_id"?: string | null,"created_at"?: string,"created_by": string,"ends_at": string,"exclusive"?: boolean,"id"?: string,"idempotency_key": string,"is_test"?: boolean,"party_size"?: number,"resource_id": string,"service_id": string,"starts_at": string,"status"?: string
+                    "business_id": string,"cancelled_at"?: string | null,"contact_id": string,"conversation_id"?: string | null,"created_at"?: string,"created_by": string,"ends_at": string,"exclusive"?: boolean,"id"?: string,"idempotency_key": string,"is_test"?: boolean,"kind"?: string,"party_size"?: number,"resource_id": string,"service_id": string,"starts_at": string,"status"?: string
                   }
                   Update: {
-                    "business_id"?: string,"cancelled_at"?: string | null,"contact_id"?: string,"conversation_id"?: string | null,"created_at"?: string,"created_by"?: string,"ends_at"?: string,"exclusive"?: boolean,"id"?: string,"idempotency_key"?: string,"is_test"?: boolean,"party_size"?: number,"resource_id"?: string,"service_id"?: string,"starts_at"?: string,"status"?: string
+                    "business_id"?: string,"cancelled_at"?: string | null,"contact_id"?: string,"conversation_id"?: string | null,"created_at"?: string,"created_by"?: string,"ends_at"?: string,"exclusive"?: boolean,"id"?: string,"idempotency_key"?: string,"is_test"?: boolean,"kind"?: string,"party_size"?: number,"resource_id"?: string,"service_id"?: string,"starts_at"?: string,"status"?: string
                   }
                   Relationships: [
                     {
@@ -760,6 +760,11 @@ isOneToOne: false
                            },
 "book_slot":
 { Args: { "p_business_id": string,"p_contact_id": string,"p_conversation_id": string,"p_created_by": string,"p_idempotency_key": string,"p_party_size": number,"p_resource_id": string,"p_service_id": string,"p_starts_at": string }; Returns: {
+              "booking_id": string,"status": string
+            }[]
+                           },
+"book_stay":
+{ Args: { "p_business_id": string,"p_contact_id": string,"p_conversation_id": string,"p_created_by": string,"p_from": string,"p_idempotency_key": string,"p_party_size": number,"p_resource_id": string,"p_service_id": string,"p_to": string }; Returns: {
               "booking_id": string,"status": string
             }[]
                            },

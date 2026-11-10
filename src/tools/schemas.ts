@@ -39,6 +39,14 @@ export const toolSchemas = {
       party_size: z.number().int().min(1).max(50).optional().describe("Personenzahl (Tisch, Gruppe, Kursplätze); Standard 1"),
     })
     .strict(),
+  find_stay: z
+    .object({
+      date_from: ymd.describe("Anreise bzw. erster Miettag (Europe/Berlin)"),
+      date_to: ymd.describe("Abreise bzw. letzter Miettag; bei Übernachtungen nach date_from"),
+      party_size: z.number().int().min(1).max(50).optional().describe("Personenzahl; Standard 1"),
+      resource_name: z.string().max(60).optional().describe("Gewünschte Art oder Einheit, falls genannt (z. B. „Doppel“, „Transporter“)"),
+    })
+    .strict(),
   select_slot: z.object({ slot_id: z.string().regex(/^S[1-3]$/) }).strict(),
   create_booking: z.object({ slot_id: z.string().regex(/^S[1-3]$/) }).strict(),
   get_membership_status: z.object({}).strict(),
@@ -62,6 +70,8 @@ export const toolDescriptions: Record<ToolName, string> = {
     "Liefert die aktuell hinterlegte Betriebsinformation zu einem Thema. Nur diese Inhalte dürfen für Antworten zu Preisen, Zeiten, Adresse, Leistungen und Regeln verwendet werden.",
   find_availability:
     "Sucht freie Termine. Liefert höchstens drei Vorschläge mit slot_id (S1–S3). Vorher Tag und Tageszeit erfragen.",
+  find_stay:
+    "Sucht freie Einheiten (Zimmer, Wohnung, Stellplatz, Fahrzeug …) für einen Zeitraum. Liefert höchstens drei Vorschläge mit slot_id (S1–S3). Vorher An- und Abreise bzw. Mietbeginn und -ende erfragen.",
   select_slot:
     "Merkt den vom Kunden gewählten Vorschlag vor und liefert die Details für die Bestätigungsrückfrage. Bucht noch nicht.",
   create_booking:

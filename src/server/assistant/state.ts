@@ -11,6 +11,7 @@ const offerSchema = z.object({
   resourceName: z.string().max(80),
   serviceName: z.string().max(80),
   partySize: z.number().int().min(1).max(500).optional(),
+  stay: z.object({ from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).optional(),
 });
 
 const stateSchema = z.object({

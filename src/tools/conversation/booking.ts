@@ -3,6 +3,7 @@ import type { SlotOffer } from "@/assistant/types";
 import { TIME_OF_DAY_WINDOWS } from "@/domain/date-hints";
 import { isAffirmative } from "@/domain/intents";
 import { computeSlots, pickSuggestions } from "@/domain/slots";
+import { formatStay, freeForStay, matchResourcesByText, stayInterval, validStayRange } from "@/domain/stays";
 import { addDaysYmd, berlinToUtc, berlinYmd, formatSlotLong } from "@/lib/time";
 import { getCrmProvider } from "@/server/crm";
 import type { HandlerMap } from ".";
@@ -88,10 +89,74 @@ export const bookingHandlers: HandlerMap = {
     };
   },
 
+  /**
+   * Stay-Modell: freie Einheiten für einen Zeitraum. Jede Einheit ist ein Vorschlag (S1–S3) –
+   * Auswahl und Buchung laufen danach wie bei Terminen über select_slot und create_booking.
+   */
+  async find_stay(ctx, args) {
+    const today = berlinYmd(ctx.now);
+    const scheduling = (await getCrmProvider(ctx.db, ctx.config, ctx.businessId)).scheduling;
+    const [resources, { data: services }] = await Promise.all([
+      scheduling.getResources(ctx.businessId),
+      ctx.db.from("services").select("id, name, code").eq("business_id", ctx.businessId).eq("active", true).order("sort").order("name").limit(1),
+    ]);
+    const service = services?.[0];
+    if (!service || !resources.length || !scheduling.bookStay) return { result: { error: "Derzeit nicht online buchbar" } };
+
+    const party = args.party_size ?? ctx.state.bookingParty ?? 1;
+    let candidates = resources;
+    if (args.resource_name) {
+      // „Doppelzimmer“ passt zu „Zimmer 102 (Doppel)“ – über die unterscheidenden Wörter der Einheiten
+      const match = matchResourcesByText(resources, args.resource_name);
+      if (match.length) candidates = match;
+    }
+    const fits = candidates.filter((r) => party <= r.capacity);
+    if (!fits.length) {
+      const max = Math.max(...candidates.map((r) => r.capacity));
+      return { result: { error: `Höchstens ${max} Personen je Einheit – größere Gruppen übernimmt das Team`, max_party: max } };
+    }
+    // Zeitraum gegen die Art der ersten passenden Einheit prüfen (ein Betrieb mischt Nächte und Tagesmiete nicht)
+    const range = validStayRange(fits[0].kind, args.date_from, args.date_to, today);
+    if (range === "past") return { result: { error: "Der Zeitraum liegt in der Vergangenheit" } };
+    if (range === "order") return { result: { error: "Das Ende muss nach dem Beginn liegen (mindestens eine Nacht)" } };
+    if (range === "too_long") return { result: { error: "Online höchstens 30 Nächte und bis zu einem Jahr im Voraus – längere Zeiträume übernimmt das Team" } };
+
+    const span = stayInterval(fits[0].kind, args.date_from, args.date_to);
+    const { busy } = await scheduling.getAvailability(ctx.businessId, fits.map((r) => r.id), span.startsAt, span.endsAt);
+    const free = freeForStay(fits, busy, args.date_from, args.date_to, party).slice(0, 3);
+    const offers: SlotOffer[] = free.map((r, i) => {
+      const iv = stayInterval(r.kind, args.date_from, args.date_to);
+      return {
+        slotId: `S${i + 1}`,
+        resourceId: r.id,
+        serviceId: service.id,
+        startsAt: iv.startsAt.toISOString(),
+        endsAt: iv.endsAt.toISOString(),
+        label: formatStay(r.kind, args.date_from, args.date_to),
+        resourceName: r.name,
+        serviceName: service.name,
+        partySize: party,
+        stay: { from: args.date_from, to: args.date_to },
+      };
+    });
+    ctx.state = { ...ctx.state, bookingService: service.code, bookingParty: party, offers, offersCreatedAt: ctx.now.toISOString(), pendingSlotId: undefined };
+    return {
+      result: {
+        stay: true,
+        period: formatStay(fits[0].kind, args.date_from, args.date_to),
+        party_size: party,
+        options: offers.map((o) => ({ slot_id: o.slotId, resource: o.resourceName })),
+      },
+    };
+  },
+
   async select_slot(ctx, { slot_id }) {
     const offer = validOffer(ctx.state.offers, ctx.state.offersCreatedAt, ctx.now, slot_id);
     if (!offer) return { result: { error: "Vorschlag nicht (mehr) gültig – bitte neue Termine suchen" } };
     ctx.state = { ...ctx.state, pendingSlotId: slot_id };
+    if (offer.stay) {
+      return { result: { slot_id, stay: true, label: offer.label, resource: offer.resourceName, service: offer.serviceName, party_size: offer.partySize ?? 1 } };
+    }
     const minutes = Math.round((new Date(offer.endsAt).getTime() - new Date(offer.startsAt).getTime()) / 60_000);
     return {
       result: { slot_id, label: offer.label, resource: offer.resourceName, service: offer.serviceName, duration_minutes: minutes, party_size: offer.partySize ?? 1 },
@@ -109,17 +174,22 @@ export const bookingHandlers: HandlerMap = {
     const offer = validOffer(ctx.state.offers, ctx.state.offersCreatedAt, ctx.now, slot_id);
     if (!offer) return { result: { status: "invalid", error: "Vorschlag abgelaufen – bitte neue Termine suchen" } };
 
-    const { status } = await (await getCrmProvider(ctx.db, ctx.config, ctx.businessId)).scheduling.book({
+    const scheduling = (await getCrmProvider(ctx.db, ctx.config, ctx.businessId)).scheduling;
+    const base = {
       businessId: ctx.businessId,
       contactId: ctx.contactId,
       conversationId: ctx.conversationId,
       resourceId: offer.resourceId,
       serviceId: offer.serviceId,
-      startsAt: offer.startsAt,
       partySize: offer.partySize ?? 1,
       idempotencyKey: `conv:${ctx.conversationId}:${offer.resourceId}:${offer.startsAt}`,
-      createdBy: "assistant",
-    });
+      createdBy: "assistant" as const,
+    };
+    const { status } = offer.stay
+      ? scheduling.bookStay
+        ? await scheduling.bookStay({ ...base, from: offer.stay.from, to: offer.stay.to })
+        : { status: "error" as const }
+      : await scheduling.book({ ...base, startsAt: offer.startsAt });
     if (status === "booked" || status === "already_booked") {
       ctx.state = { bookingService: ctx.state.bookingService };
     } else if (status === "conflict" || status === "too_soon" || status === "outside_hours") {
@@ -128,6 +198,7 @@ export const bookingHandlers: HandlerMap = {
     return {
       result: {
         status: status === "too_soon" || status === "outside_hours" ? "conflict" : status,
+        ...(offer.stay ? { stay: true } : {}),
         label: offer.label,
         resource: offer.resourceName,
         service: offer.serviceName,
