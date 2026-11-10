@@ -23,51 +23,7 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "appointments": {
-                  Row: {
-                    "business_id": string,"cancelled_at": string | null,"contact_id": string,"conversation_id": string | null,"created_at": string,"created_by": string,"ends_at": string,"id": string,"idempotency_key": string,"is_test": boolean,"service_id": string,"starts_at": string,"status": string,"trainer_id": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "business_id": string,"cancelled_at"?: string | null,"contact_id": string,"conversation_id"?: string | null,"created_at"?: string,"created_by": string,"ends_at": string,"id"?: string,"idempotency_key": string,"is_test"?: boolean,"service_id": string,"starts_at": string,"status"?: string,"trainer_id": string
-                  }
-                  Update: {
-                    "business_id"?: string,"cancelled_at"?: string | null,"contact_id"?: string,"conversation_id"?: string | null,"created_at"?: string,"created_by"?: string,"ends_at"?: string,"id"?: string,"idempotency_key"?: string,"is_test"?: boolean,"service_id"?: string,"starts_at"?: string,"status"?: string,"trainer_id"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "appointments_business_id_contact_id_fkey"
-      columns: ["business_id","contact_id"]
-isOneToOne: false
-      referencedRelation: "contacts"
-      referencedColumns: ["business_id","id"]
-    },{
-      foreignKeyName: "appointments_business_id_conversation_id_fkey"
-      columns: ["business_id","conversation_id"]
-isOneToOne: false
-      referencedRelation: "conversations"
-      referencedColumns: ["business_id","id"]
-    },{
-      foreignKeyName: "appointments_business_id_fkey"
-      columns: ["business_id"]
-isOneToOne: false
-      referencedRelation: "businesses"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "appointments_business_id_service_id_fkey"
-      columns: ["business_id","service_id"]
-isOneToOne: false
-      referencedRelation: "services"
-      referencedColumns: ["business_id","id"]
-    },{
-      foreignKeyName: "appointments_business_id_trainer_id_fkey"
-      columns: ["business_id","trainer_id"]
-isOneToOne: false
-      referencedRelation: "trainers"
-      referencedColumns: ["business_id","id"]
-    }
-                  ]
-                },"audit_events": {
+            "audit_events": {
                   Row: {
                     "action": string,"actor_type": string,"actor_user_id": string | null,"business_id": string,"created_at": string,"details": NonNullable<Json>,"entity_id": string | null,"entity_type": string | null,"id": number
                   }
@@ -87,6 +43,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"availability": {
+                  Row: {
+                    "business_id": string,"end_time": string,"id": string,"resource_id": string,"start_time": string,"weekday": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "business_id": string,"end_time": string,"id"?: string,"resource_id": string,"start_time": string,"weekday": number
+                  }
+                  Update: {
+                    "business_id"?: string,"end_time"?: string,"id"?: string,"resource_id"?: string,"start_time"?: string,"weekday"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "availability_business_id_fkey"
+      columns: ["business_id"]
+isOneToOne: false
+      referencedRelation: "businesses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "availability_business_id_resource_id_fkey"
+      columns: ["business_id","resource_id"]
+isOneToOne: false
+      referencedRelation: "resources"
+      referencedColumns: ["business_id","id"]
+    }
+                  ]
                 },"billing_accounts": {
                   Row: {
                     "created_at": string,"id": string,"name": string,"owner_user_id": string | null,"stripe_customer_id": string | null
@@ -100,6 +82,50 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"bookings": {
+                  Row: {
+                    "business_id": string,"cancelled_at": string | null,"contact_id": string,"conversation_id": string | null,"created_at": string,"created_by": string,"ends_at": string,"exclusive": boolean,"id": string,"idempotency_key": string,"is_test": boolean,"party_size": number,"resource_id": string,"service_id": string,"starts_at": string,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "business_id": string,"cancelled_at"?: string | null,"contact_id": string,"conversation_id"?: string | null,"created_at"?: string,"created_by": string,"ends_at": string,"exclusive"?: boolean,"id"?: string,"idempotency_key": string,"is_test"?: boolean,"party_size"?: number,"resource_id": string,"service_id": string,"starts_at": string,"status"?: string
+                  }
+                  Update: {
+                    "business_id"?: string,"cancelled_at"?: string | null,"contact_id"?: string,"conversation_id"?: string | null,"created_at"?: string,"created_by"?: string,"ends_at"?: string,"exclusive"?: boolean,"id"?: string,"idempotency_key"?: string,"is_test"?: boolean,"party_size"?: number,"resource_id"?: string,"service_id"?: string,"starts_at"?: string,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bookings_business_id_contact_id_fkey"
+      columns: ["business_id","contact_id"]
+isOneToOne: false
+      referencedRelation: "contacts"
+      referencedColumns: ["business_id","id"]
+    },{
+      foreignKeyName: "bookings_business_id_conversation_id_fkey"
+      columns: ["business_id","conversation_id"]
+isOneToOne: false
+      referencedRelation: "conversations"
+      referencedColumns: ["business_id","id"]
+    },{
+      foreignKeyName: "bookings_business_id_fkey"
+      columns: ["business_id"]
+isOneToOne: false
+      referencedRelation: "businesses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "bookings_business_id_resource_id_fkey"
+      columns: ["business_id","resource_id"]
+isOneToOne: false
+      referencedRelation: "resources"
+      referencedColumns: ["business_id","id"]
+    },{
+      foreignKeyName: "bookings_business_id_service_id_fkey"
+      columns: ["business_id","service_id"]
+isOneToOne: false
+      referencedRelation: "services"
+      referencedColumns: ["business_id","id"]
+    }
                   ]
                 },"branch_packages": {
                   Row: {
@@ -547,6 +573,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"resources": {
+                  Row: {
+                    "active": boolean,"business_id": string,"capacity": number,"color": string,"id": string,"kind": string,"name": string,"shared": boolean,"sort": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"business_id": string,"capacity"?: number,"color"?: string,"id"?: string,"kind"?: string,"name": string,"shared"?: boolean,"sort"?: number
+                  }
+                  Update: {
+                    "active"?: boolean,"business_id"?: string,"capacity"?: number,"color"?: string,"id"?: string,"kind"?: string,"name"?: string,"shared"?: boolean,"sort"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "resources_business_id_fkey"
+      columns: ["business_id"]
+isOneToOne: false
+      referencedRelation: "businesses"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"scheduled_followups": {
                   Row: {
                     "business_id": string,"contact_id": string,"conversation_id": string,"created_at": string,"due_at": string,"id": string,"kind": string,"sent_at": string | null,"status": string,"status_reason": string | null,"updated_at": string
@@ -581,14 +627,14 @@ isOneToOne: false
                   ]
                 },"services": {
                   Row: {
-                    "active": boolean,"business_id": string,"code": string,"duration_minutes": number,"id": string,"name": string
+                    "active": boolean,"business_id": string,"code": string,"duration_minutes": number,"id": string,"max_party": number,"name": string,"sort": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"business_id": string,"code": string,"duration_minutes": number,"id"?: string,"name": string
+                    "active"?: boolean,"business_id": string,"code": string,"duration_minutes": number,"id"?: string,"max_party"?: number,"name": string,"sort"?: number
                   }
                   Update: {
-                    "active"?: boolean,"business_id"?: string,"code"?: string,"duration_minutes"?: number,"id"?: string,"name"?: string
+                    "active"?: boolean,"business_id"?: string,"code"?: string,"duration_minutes"?: number,"id"?: string,"max_party"?: number,"name"?: string,"sort"?: number
                   }
                   Relationships: [
                     {
@@ -639,52 +685,6 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"trainer_availability": {
-                  Row: {
-                    "business_id": string,"end_time": string,"id": string,"start_time": string,"trainer_id": string,"weekday": number
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "business_id": string,"end_time": string,"id"?: string,"start_time": string,"trainer_id": string,"weekday": number
-                  }
-                  Update: {
-                    "business_id"?: string,"end_time"?: string,"id"?: string,"start_time"?: string,"trainer_id"?: string,"weekday"?: number
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "trainer_availability_business_id_fkey"
-      columns: ["business_id"]
-isOneToOne: false
-      referencedRelation: "businesses"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "trainer_availability_business_id_trainer_id_fkey"
-      columns: ["business_id","trainer_id"]
-isOneToOne: false
-      referencedRelation: "trainers"
-      referencedColumns: ["business_id","id"]
-    }
-                  ]
-                },"trainers": {
-                  Row: {
-                    "active": boolean,"business_id": string,"color": string,"id": string,"name": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "active"?: boolean,"business_id": string,"color"?: string,"id"?: string,"name": string
-                  }
-                  Update: {
-                    "active"?: boolean,"business_id"?: string,"color"?: string,"id"?: string,"name"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "trainers_business_id_fkey"
-      columns: ["business_id"]
-isOneToOne: false
-      referencedRelation: "businesses"
-      referencedColumns: ["id"]
-    }
-                  ]
                 },"usage_events": {
                   Row: {
                     "business_id": string,"cost_eur": number,"created_at": string,"id": number,"kind": string,"units": number
@@ -726,9 +726,9 @@ isOneToOne: false
 "assistant_set_state":
 { Args: { "p_business_id": string,"p_conversation_id": string,"p_expected_epoch": number,"p_state": Json }; Returns: boolean
                            },
-"book_appointment":
-{ Args: { "p_business_id": string,"p_contact_id": string,"p_conversation_id": string,"p_created_by": string,"p_idempotency_key": string,"p_service_id": string,"p_starts_at": string,"p_trainer_id": string }; Returns: {
-              "appointment_id": string,"status": string
+"book_slot":
+{ Args: { "p_business_id": string,"p_contact_id": string,"p_conversation_id": string,"p_created_by": string,"p_idempotency_key": string,"p_party_size": number,"p_resource_id": string,"p_service_id": string,"p_starts_at": string }; Returns: {
+              "booking_id": string,"status": string
             }[]
                            },
 "campaign_claim_batch":
@@ -846,14 +846,14 @@ isOneToOne: false
 "process_due_followups":
 { Args: { "p_business_id": string,"p_now": string,"p_reminder_text": string }; Returns: Json
                            },
-"purge_test_appointments":
+"purge_test_bookings":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
 "staff_anonymize_contact":
 { Args: { "p_contact_id": string }; Returns: undefined
                            },
-"staff_cancel_appointment":
-{ Args: { "p_appointment_id": string }; Returns: undefined
+"staff_cancel_booking":
+{ Args: { "p_booking_id": string }; Returns: undefined
                            },
 "staff_close_conversation":
 { Args: { "p_conversation_id": string }; Returns: undefined

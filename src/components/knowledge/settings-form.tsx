@@ -75,7 +75,7 @@ export function SettingsForm({ initial, canEdit }: { initial: Settings; canEdit:
           <Lock className="size-3.5" aria-hidden /> geregelt
         </span>
       </Row>
-      <Row id="lead" label="Mindestvorlauf für Buchungen (Minuten)" hint="So viele Minuten vorher muss ein Termin spätestens gebucht sein.">
+      <Row id="lead" label="Mindestvorlauf für Buchungen (Minuten)" hint="So viele Minuten vorher muss spätestens gebucht werden.">
         <form
           className="flex items-center gap-2"
           onSubmit={(e) => {

@@ -17,8 +17,8 @@ import {
  */
 
 const TABLES = [
-  "businesses", "staff_memberships", "contacts", "conversations", "messages", "trainers", "services",
-  "trainer_availability", "appointments", "membership_flows", "communication_permissions",
+  "businesses", "staff_memberships", "contacts", "conversations", "messages", "resources", "services",
+  "availability", "bookings", "membership_flows", "communication_permissions",
   "scheduled_followups", "knowledge_items", "audit_events", "inbound_events", "usage_events",
 ] as const;
 

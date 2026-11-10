@@ -229,7 +229,7 @@ export default async function StartPage({ searchParams }: PageProps<"/start">) {
                           {a.service} · {showName(a.contact)}
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          {formatSlotLong(new Date(a.startsAt))} · {a.trainer}
+                          {formatSlotLong(new Date(a.startsAt))} · {a.resource}
                         </p>
                       </div>
                       {a.conversationId && (

@@ -57,6 +57,8 @@ export const resourceSchema = z.object({
   name: text,
   kind: z.enum(RESOURCE_KINDS),
   capacity: z.number().int().min(1).max(500).default(1),
+  /** Plätze werden geteilt (Kurs) statt die Ressource exklusiv zu belegen (Termin, Tisch, Raum) */
+  shared: z.boolean().default(false),
 });
 
 export const leadFieldSchema = z.object({

@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Info } from "lucide-react";
-import { AppointmentBlock } from "@/components/calendar/appointment-block";
-import { trainerColor } from "@/components/calendar/trainer-colors";
-import { ScheduleEditor } from "@/components/knowledge/schedule-editor";
+import { BookingBlock } from "@/components/calendar/booking-block";
+import { resourceColor } from "@/components/calendar/resource-colors";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { layoutLanes } from "@/domain/calendar";
@@ -47,27 +46,22 @@ export default async function TerminePage({ searchParams }: PageProps<"/termine"
   const days = Array.from({ length: 7 }, (_, i) => addDaysYmd(weekStart, i));
 
   const data = await getCalendarWeek(ctx, weekStart);
-  const trainerFilter = typeof sp.trainer === "string" && UUID_RE.test(sp.trainer) ? sp.trainer : undefined;
-  const shownTrainers = data.trainers.filter((t) => !trainerFilter || t.id === trainerFilter);
-  const shownIds = new Set(shownTrainers.map((t) => t.id));
-  const appts = data.appointments.filter((a) => shownIds.has(a.trainerId));
-  const trainerById = new Map(data.trainers.map((t) => [t.id, t]));
+  const resourceFilter = typeof sp.resource === "string" && UUID_RE.test(sp.resource) ? sp.resource : undefined;
+  const shownResources = data.resources.filter((t) => !resourceFilter || t.id === resourceFilter);
+  const shownIds = new Set(shownResources.map((t) => t.id));
+  const appts = data.bookings.filter((a) => shownIds.has(a.resourceId));
+  const resourceById = new Map(data.resources.map((t) => [t.id, t]));
 
-  const canEdit = ctx.role === "owner" || ctx.role === "admin";
-  const [{ data: business }, { data: allTrainers }, { data: avail }] = await Promise.all([
-    ctx.db.from("businesses").select("booking_lead_minutes").eq("id", ctx.businessId).single(),
-    ctx.db.from("trainers").select("id, name, active").eq("business_id", ctx.businessId).order("name"),
-    ctx.db.from("trainer_availability").select("id, trainer_id, weekday, start_time, end_time").eq("business_id", ctx.businessId).order("weekday").order("start_time"),
-  ]);
+  const { data: business } = await ctx.db.from("businesses").select("booking_lead_minutes").eq("id", ctx.businessId).single();
   const freeSlots = computeSlots({
     rules: data.rules,
-    busy: data.appointments.map((a) => ({ trainerId: a.trainerId, startsAt: new Date(a.startsAt), endsAt: new Date(a.endsAt) })),
+    busy: data.bookings.map((a) => ({ resourceId: a.resourceId, startsAt: new Date(a.startsAt), endsAt: new Date(a.endsAt) })),
     durationMinutes: 30,
     dateFrom: weekStart,
     dateTo: addDaysYmd(weekStart, 6),
     now,
     leadMinutes: business?.booking_lead_minutes ?? 120,
-    trainerIds: [...shownIds],
+    resourceIds: [...shownIds],
   });
   const freeByDay = new Map<string, number>();
   for (const s of freeSlots) {
@@ -75,12 +69,12 @@ export default async function TerminePage({ searchParams }: PageProps<"/termine"
     freeByDay.set(d, (freeByDay.get(d) ?? 0) + 1);
   }
 
-  const link = (params: { woche?: string; trainer?: string }) => {
+  const link = (params: { woche?: string; resource?: string }) => {
     const q = new URLSearchParams();
     const w = params.woche ?? weekStart;
     if (w !== startOfWeekYmd(today)) q.set("woche", w);
-    const tr = "trainer" in params ? params.trainer : trainerFilter;
-    if (tr) q.set("trainer", tr);
+    const tr = "resource" in params ? params.resource : resourceFilter;
+    if (tr) q.set("resource", tr);
     const s = q.toString();
     return `/termine${s ? `?${s}` : ""}`;
   };
@@ -122,23 +116,23 @@ export default async function TerminePage({ searchParams }: PageProps<"/termine"
         </p>
         <nav aria-label={`Nach ${v.resource} filtern`} className="flex flex-wrap gap-1.5">
           <Link
-            href={link({ trainer: undefined })}
-            aria-current={!trainerFilter ? "true" : undefined}
-            className={cn("rounded-full border px-3 py-1 text-xs font-medium", !trainerFilter ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-muted")}
+            href={link({ resource: undefined })}
+            aria-current={!resourceFilter ? "true" : undefined}
+            className={cn("rounded-full border px-3 py-1 text-xs font-medium", !resourceFilter ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-muted")}
           >
             Alle
           </Link>
-          {data.trainers.map((t) => (
+          {data.resources.map((t) => (
             <Link
               key={t.id}
-              href={link({ trainer: t.id })}
-              aria-current={trainerFilter === t.id ? "true" : undefined}
+              href={link({ resource: t.id })}
+              aria-current={resourceFilter === t.id ? "true" : undefined}
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium",
-                trainerFilter === t.id ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-muted",
+                resourceFilter === t.id ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-muted",
               )}
             >
-              <span className={cn("size-2 rounded-full", trainerColor(t.color).dot)} aria-hidden />
+              <span className={cn("size-2 rounded-full", resourceColor(t.color).dot)} aria-hidden />
               {t.name}
             </Link>
           ))}
@@ -175,10 +169,10 @@ export default async function TerminePage({ searchParams }: PageProps<"/termine"
                   backgroundImage: `repeating-linear-gradient(to bottom, transparent 0, transparent ${ROW_PX * 2 - 1}px, var(--border) ${ROW_PX * 2 - 1}px, var(--border) ${ROW_PX * 2}px)`,
                 }}
               >
-                <div className="absolute inset-0 grid" style={{ gridTemplateColumns: `repeat(${Math.max(shownTrainers.length, 1)}, minmax(0, 1fr))` }}>
-                  {shownTrainers.map((t) => {
-                    const color = trainerColor(t.color);
-                    const rules = data.rules.filter((r) => r.trainerId === t.id && r.weekday === wd);
+                <div className="absolute inset-0 grid" style={{ gridTemplateColumns: `repeat(${Math.max(shownResources.length, 1)}, minmax(0, 1fr))` }}>
+                  {shownResources.map((t) => {
+                    const color = resourceColor(t.color);
+                    const rules = data.rules.filter((r) => r.resourceId === t.id && r.weekday === wd);
                     return (
                       <div key={t.id} className="relative">
                         {rules.map((r, i) => {
@@ -204,14 +198,14 @@ export default async function TerminePage({ searchParams }: PageProps<"/termine"
                   return dayAppts.map((a, i) => {
                     const { start: st, end: en } = spans[i];
                     const { lane, lanes: n } = lanes.get(a.id)!;
-                    const t = trainerById.get(a.trainerId)!;
+                    const t = resourceById.get(a.resourceId)!;
                     const top = clampTop(st);
                     return (
-                      <AppointmentBlock
+                      <BookingBlock
                         key={a.id}
                         appt={a}
-                        trainerName={t.name}
-                        colorClass={trainerColor(t.color).block}
+                        resourceName={t.name}
+                        colorClass={resourceColor(t.color).block}
                         style={{
                           top,
                           height: Math.max(clampTop(en) - top, ROW_PX) - 2,
@@ -252,8 +246,8 @@ export default async function TerminePage({ searchParams }: PageProps<"/termine"
         {mobileDays.map((d) => {
           const wd = isoWeekday(d);
           const dayAppts = appts.filter((a) => berlinYmd(new Date(a.startsAt)) === d);
-          const hours = shownTrainers
-            .map((t) => ({ t, rules: data.rules.filter((r) => r.trainerId === t.id && r.weekday === wd) }))
+          const hours = shownResources
+            .map((t) => ({ t, rules: data.rules.filter((r) => r.resourceId === t.id && r.weekday === wd) }))
             .filter((x) => x.rules.length);
           return (
             <li key={d} className="rounded-xl border bg-card p-3">
@@ -267,8 +261,8 @@ export default async function TerminePage({ searchParams }: PageProps<"/termine"
               {dayAppts.length > 0 && (
                 <div className="mt-2 space-y-1.5">
                   {dayAppts.map((a) => {
-                    const t = trainerById.get(a.trainerId)!;
-                    return <AppointmentBlock key={a.id} appt={a} trainerName={t.name} colorClass={trainerColor(t.color).block} compact />;
+                    const t = resourceById.get(a.resourceId)!;
+                    return <BookingBlock key={a.id} appt={a} resourceName={t.name} colorClass={resourceColor(t.color).block} compact />;
                   })}
                 </div>
               )}
@@ -286,23 +280,13 @@ export default async function TerminePage({ searchParams }: PageProps<"/termine"
         </span>
       </div>
 
-      <details className="rounded-xl border bg-card p-4">
-        <summary className="cursor-pointer font-semibold">Zeiten der {v.resource_plural}</summary>
-        <p className="mt-1 text-sm text-muted-foreground">In diesen Zeiten bucht die Assistentin {v.booking_plural}.</p>
-        <div className="mt-3">
-          <ScheduleEditor
-            canEdit={canEdit}
-            trainers={(allTrainers ?? []).map((t) => ({
-              id: t.id,
-              name: t.name,
-              active: t.active,
-              slots: (avail ?? [])
-                .filter((x) => x.trainer_id === t.id)
-                .map((x) => ({ id: x.id, weekday: x.weekday, start: x.start_time.slice(0, 5), end: x.end_time.slice(0, 5) })),
-            }))}
-          />
-        </div>
-      </details>
+      <p className="text-sm text-muted-foreground">
+        Zeiten und Plätze pflegst du unter{" "}
+        <Link href="/ressourcen" className="font-medium text-primary underline-offset-4 hover:underline">
+          {v.resource_plural}
+        </Link>
+        .
+      </p>
     </div>
   );
 }

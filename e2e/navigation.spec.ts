@@ -4,16 +4,17 @@ const NAV: [string, string][] = [
   ["Start", "/start"],
   ["Gespräche", "/gespraeche"],
   ["Termine", "/termine"],
+  ["Trainer·innen", "/ressourcen"],
   ["Mitglieder", "/kontakte"],
   ["Mitglieder zurückholen", "/zurueckholen"],
   ["Assistentin", "/assistentin"],
   ["Einstellungen", "/einstellungen"],
 ];
 
-test("Hauptnavigation: sieben Punkte, jeder öffnet seine Seite", async ({ page }) => {
+test("Hauptnavigation: acht Punkte, jeder öffnet seine Seite", async ({ page }) => {
   await page.goto("/start");
   const nav = page.getByRole("navigation", { name: "Hauptnavigation" });
-  await expect(nav.getByRole("link")).toHaveCount(7);
+  await expect(nav.getByRole("link")).toHaveCount(8);
   for (const [label, path] of NAV) {
     await nav.getByRole("link", { name: label, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`${path}$`));
@@ -93,6 +94,7 @@ test("Begriffe aus dem Branchenpaket: Hotel sagt Buchungen/Gäste, Handwerk Anfr
   await page.getByLabel("Betrieb", { exact: true }).first().selectOption({ label: "Demo-Hotel am See" });
   await expect(nav.getByRole("link", { name: "Buchungen", exact: true })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Gäste", exact: true })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Zimmer", exact: true })).toBeVisible();
   await page.goto("/assistentin");
   await expect(page.getByRole("heading", { name: "Über dein Hotel" })).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Wann ist Check-in und Check-out?" })).toBeVisible();

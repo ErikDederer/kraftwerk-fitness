@@ -10,8 +10,8 @@ beforeAll(async () => {
   a = await createBusinessFixture("privacy-a");
   b = await createBusinessFixture("privacy-b");
   await serviceDb()
-    .from("trainer_availability")
-    .insert([1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ business_id: a.businessId, trainer_id: a.trainerId, weekday, start_time: "08:00", end_time: "20:00" })))
+    .from("availability")
+    .insert([1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ business_id: a.businessId, resource_id: a.resourceId, weekday, start_time: "08:00", end_time: "20:00" })))
     .throwOnError();
 });
 afterAll(cleanupFixtures);
@@ -31,9 +31,9 @@ async function richContact() {
   await send(a.businessId, conv.id, "Ja, schick mir den Link.");
   await send(a.businessId, conv.id, "Ja");
   const start = berlinToUtc(addDaysYmd(berlinYmd(new Date()), 2), "10:00");
-  await db.rpc("book_appointment", {
-    p_business_id: a.businessId, p_contact_id: contact.id, p_conversation_id: conv.id, p_trainer_id: a.trainerId,
-    p_service_id: a.serviceId, p_starts_at: start.toISOString(), p_idempotency_key: `priv:${contact.id}`, p_created_by: "staff",
+  await db.rpc("book_slot", {
+    p_business_id: a.businessId, p_contact_id: contact.id, p_conversation_id: conv.id, p_resource_id: a.resourceId,
+    p_service_id: a.serviceId, p_starts_at: start.toISOString(), p_party_size: 1, p_idempotency_key: `priv:${contact.id}`, p_created_by: "staff",
   });
   return { contactId: contact.id, conversationId: conv.id };
 }
@@ -44,10 +44,10 @@ describe("Export (Auskunft)", () => {
     const owner = await userDb(a.ownerEmail);
     const { data, error } = await owner.rpc("staff_export_contact", { p_contact_id: contactId });
     expect(error).toBeNull();
-    const exp = data as { contact: { phone: string }; conversations: { messages: unknown[] }[]; appointments: unknown[]; membership: { status: string } };
+    const exp = data as { contact: { phone: string }; conversations: { messages: unknown[] }[]; bookings: unknown[]; membership: { status: string } };
     expect(exp.contact.phone).toMatch(/^\+4930231259\d\d$/);
     expect(exp.conversations[0].messages.length).toBeGreaterThan(3);
-    expect(exp.appointments).toHaveLength(1);
+    expect(exp.bookings).toHaveLength(1);
     expect(exp.membership.status).toBe("sent");
 
     expect((await (await userDb(a.staffEmail)).rpc("staff_export_contact", { p_contact_id: contactId })).error).not.toBeNull();
@@ -73,7 +73,7 @@ describe("Anonymisierung (Löschung)", () => {
     expect(c).toMatchObject({ display_name: "Gelöschter Kontakt", phone: null, notes: "" });
     const { data: msgs } = await db.from("messages").select("body").eq("conversation_id", conversationId);
     expect(msgs!.every((m) => m.body === "[gelöscht]")).toBe(true);
-    const { data: appts } = await db.from("appointments").select("status").eq("contact_id", contactId);
+    const { data: appts } = await db.from("bookings").select("status").eq("contact_id", contactId);
     expect(appts!.every((x) => x.status === "cancelled")).toBe(true);
     const { data: fu } = await db.from("scheduled_followups").select("status").eq("contact_id", contactId);
     expect(fu!.every((x) => x.status === "cancelled")).toBe(true);

@@ -41,7 +41,7 @@ describe("Betrieb anlegen (Self-Service)", () => {
     expect(business?.slug).toMatch(/^neues-studio-ost-[0-9a-f]{6}$/);
     expect((await owner.from("knowledge_items").select("key").eq("business_id", id)).data).toHaveLength(7);
     expect((await owner.from("services").select("code").eq("business_id", id)).data).toHaveLength(2);
-    expect((await owner.from("trainer_availability").select("weekday").eq("business_id", id)).data).toHaveLength(5);
+    expect((await owner.from("availability").select("weekday").eq("business_id", id)).data).toHaveLength(5);
     const { data: sub } = await owner.from("business_subscriptions").select("plan_code, status").eq("business_id", id).single();
     expect(sub).toEqual({ plan_code: "pro", status: "trialing" });
     expect(await chainPosition(serviceDb() as never, id)).toBe(1);
@@ -69,7 +69,7 @@ describe("Betrieb anlegen (Self-Service)", () => {
     expect((await owner.from("businesses").select("branch_code").eq("id", id).single()).data).toEqual({ branch_code: "hotel" });
     const keys = (await owner.from("knowledge_items").select("key").eq("business_id", id)).data?.map((k) => k.key) ?? [];
     expect(keys).toEqual(expect.arrayContaining(["check_in_out", "parking", "breakfast", "pets", "cancellation"]));
-    expect((await owner.from("trainers").select("name").eq("business_id", id)).data?.map((t) => t.name)).toContain("Zimmer 102 (Doppel)");
+    expect((await owner.from("resources").select("name").eq("business_id", id)).data?.map((t) => t.name)).toContain("Zimmer 102 (Doppel)");
     const { data: tpl } = await serviceDb().from("message_templates").select("status, body").eq("business_id", id).single();
     expect(tpl?.status).toBe("draft");
     expect(tpl?.body).toContain("Hotel am See");
@@ -79,7 +79,7 @@ describe("Betrieb anlegen (Self-Service)", () => {
     const r = await createBusinessForUser(serviceDb() as never, { userId, displayName: "Test Inhaber", businessName: "Meisterbetrieb Klein", planCode: "start", branchCode: "handwerk" });
     const id = (r as { businessId: string }).businessId;
     businesses.push(id);
-    expect((await serviceDb().from("trainers").select("id").eq("business_id", id)).data).toHaveLength(0);
+    expect((await serviceDb().from("resources").select("id").eq("business_id", id)).data).toHaveLength(0);
     const keys = (await serviceDb().from("knowledge_items").select("key").eq("business_id", id)).data?.map((k) => k.key) ?? [];
     expect(keys).toEqual(expect.arrayContaining(["area", "process", "emergency"]));
   });

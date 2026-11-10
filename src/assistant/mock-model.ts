@@ -37,13 +37,44 @@ const TOPIC_PATTERNS: [Topic, RegExp][] = [
   ["design", u(/\b(entwurf|motiv|vorlage)\b/)],
 ];
 
-const BOOKING_RE = u(/\b(buchen|termin\w*|probetraining|probe\w*|ausprobieren|vorbeikommen|beratung|personal ?training|einweisung)\b/);
+const BOOKING_RE = u(
+  /\b(buchen|buchung|termin\w*|probetraining|probe\w*|ausprobieren|vorbeikommen|beratung|personal ?training|einweisung|reservier\w*|tisch|plätze|platz|frei)\b/,
+);
 const MEMBERSHIP_STATUS_RE = u(/\b(status|bin ich (schon )?mitglied|anmeldung (ist )?(durch|abgeschlossen|fertig)|hat (es|das) geklappt)\b/);
 
-function detectService(t: string): ServiceCode | undefined {
-  if (u(/\bpersonal ?training\b/).test(t)) return "personal_training";
-  if (u(/\b(beratung|trainingsplan)\b/).test(t)) return "trainingsberatung";
-  if (u(/\b(probetraining|probe\w*|ausprobieren|einweisung)\b/).test(t)) return "probetraining";
+/**
+ * Leistung aus der Nachricht: zuerst über Namen der Leistungen des Betriebs (Paket/Tabelle services),
+ * dann über bekannte Synonyme – nur wenn der Betrieb diese Leistung anbietet.
+ */
+export function detectService(t: string, services?: { code: string; name: string }[]): ServiceCode | undefined {
+  const offered = (code: string) => !services || services.some((s) => s.code === code);
+  if (services) {
+    for (const s of services) {
+      const words = normalize(s.name).split(/[\s-]+/).filter((w) => w.length >= 4);
+      if (words.some((w) => t.includes(w))) return s.code;
+    }
+  }
+  if (u(/\bpersonal ?training\b/).test(t) && offered("personal_training")) return "personal_training";
+  if (u(/\b(beratung|trainingsplan)\b/).test(t) && offered("trainingsberatung")) return "trainingsberatung";
+  if (u(/\b(probetraining|probe\w*|ausprobieren|einweisung)\b/).test(t) && offered("probetraining")) return "probetraining";
+  return undefined;
+}
+
+const NUMBER_WORDS: Record<string, number> = {
+  eine: 1, einen: 1, zwei: 2, drei: 3, vier: 4, fünf: 5, sechs: 6, sieben: 7, acht: 8, neun: 9, zehn: 10, elf: 11, zwölf: 12,
+};
+const TOGETHER: Record<string, number> = { zweit: 2, dritt: 3, viert: 4, fünft: 5, sechst: 6, siebt: 7, acht: 8 };
+
+/** Personenzahl: „für 4“, „4 Personen“, „Tisch für vier“, „zu zweit“. Uhrzeiten („für 4 Uhr“) zählen nicht. */
+export function detectPartySize(text: string): number | undefined {
+  const t = normalize(text);
+  const num = (w: string) => (/^\d{1,2}$/.test(w) ? Number(w) : NUMBER_WORDS[w]);
+  const together = /\bzu (zweit|dritt|viert|fünft|sechst|siebt|acht)\b/u.exec(t);
+  if (together) return TOGETHER[together[1]];
+  const counted = /\b(\d{1,2}|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf)\s+(personen|person|leute|gäste|erwachsene|pers)\b/u.exec(t);
+  if (counted) return num(counted[1]);
+  const forN = /\bfür\s+(\d{1,2}|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf)\b(?!\s*(uhr|h\b|:))/u.exec(t);
+  if (forN) return num(forN[1]);
   return undefined;
 }
 
@@ -89,8 +120,8 @@ export function detectSlotChoice(t: string, offers: { slotId: string; label: str
 }
 
 /** Kurze Wiederholung der Terminvorschläge, wenn die Auswahl nicht eindeutig war. */
-function reofferSlots(offers: { label: string; trainerName: string }[]): ModelResponse {
-  const lines = offers.map((o, i) => `${i + 1}. ${o.label} bei ${o.trainerName}`).join("\n");
+function reofferSlots(offers: { label: string; resourceName: string }[]): ModelResponse {
+  const lines = offers.map((o, i) => `${i + 1}. ${o.label} bei ${o.resourceName}`).join("\n");
   const numbers = offers.length === 1 ? "1" : `${offers.slice(0, -1).map((_, i) => i + 1).join(", ")} oder ${offers.length}`;
   return {
     type: "text",
@@ -138,7 +169,7 @@ function call(name: string, args: Record<string, unknown> = {}): ModelResponse {
 }
 /** Mehrere Wissensthemen in einem Schritt abfragen (z. B. Öffnungszeiten und Preise). */
 function callTopics(topics: Topic[]): ModelResponse {
-  return { type: "tool_calls", calls: topics.slice(0, 3).map((topic) => toolCall("get_business_information", { topic })) };
+  return { type: "tool_calls", calls: topics.slice(0, 3).map((topic) => toolCall("get_info", { topic })) };
 }
 
 /** Hilfetext aus dem Branchenpaket (ohne Paket: Fitness-Standard des Prototyps für alte Tests). */
@@ -150,6 +181,11 @@ function help(ctx: ModelContext): string {
 }
 const UNKNOWN =
   "Dazu habe ich leider keine verlässliche Information. Soll ich dich mit unserem Team verbinden?";
+/** Erste Leistung des Betriebs (Paket-Reihenfolge); ohne Paketdaten der Fitness-Standard des Prototyps. */
+function defaultService(ctx: ModelContext): ServiceCode {
+  return ctx.branch?.services?.[0]?.code ?? "probetraining";
+}
+
 const ASK_WHEN =
   "Gern! An welchem Tag und zu welcher Tageszeit passt es dir am besten? Zum Beispiel „morgen Nachmittag“ oder „Freitag um 17 Uhr“.";
 
@@ -162,7 +198,7 @@ function combinedInformation(results: { data: Record<string, unknown> }[], ctx: 
   const body = parts.map((p) => `${TOPIC_TITLES[p.topic as Topic] ?? "Info"}:\n${p.content}`).join("\n\n");
   const missing = results.length - parts.length;
   const note = missing > 0 ? "\n\nZu einem Teil deiner Frage habe ich leider keine verlässliche Information." : "";
-  if (wantsBooking && ctx.availableTools.includes("get_available_slots")) {
+  if (wantsBooking && ctx.availableTools.includes("find_availability")) {
     return { type: "text", text: `${body}${note}\n\n${ASK_WHEN}`, awaiting: "booking_when", bookingService: ctx.state.bookingService ?? "probetraining" };
   }
   if (parts.some((p) => p.topic === "pricing") && ctx.availableTools.includes("get_membership_link")) {
@@ -182,7 +218,7 @@ const TOPIC_TITLES: Record<Topic, string> = {
 };
 
 function afterTools(results: { name: string; data: Record<string, unknown> }[], ctx: ModelContext, userText: string): ModelResponse {
-  const info = results.filter((r) => r.name === "get_business_information");
+  const info = results.filter((r) => r.name === "get_info");
   const wantsBooking = BOOKING_RE.test(normalize(userText));
   if (info.length > 1 || (info.length === 1 && results.length === 1 && wantsBooking)) {
     return combinedInformation(info, ctx, wantsBooking);
@@ -193,7 +229,7 @@ function afterTools(results: { name: string; data: Record<string, unknown> }[], 
     return { type: "text", text: UNKNOWN, awaiting: "handoff_offer" };
   }
   switch (last.name) {
-    case "get_business_information": {
+    case "get_info": {
       const content = String(d.content ?? "").trim();
       if (!content) return { type: "text", text: UNKNOWN, awaiting: "handoff_offer" };
       if (d.topic === "pricing" && ctx.availableTools.includes("get_membership_link")) {
@@ -205,8 +241,8 @@ function afterTools(results: { name: string; data: Record<string, unknown> }[], 
       }
       return { type: "text", text: `${content}\n\nKann ich dir sonst noch helfen?` };
     }
-    case "get_available_slots": {
-      const slots = (d.slots as { slot_id: string; label: string; trainer: string }[] | undefined) ?? [];
+    case "find_availability": {
+      const slots = (d.slots as { slot_id: string; label: string; resource: string }[] | undefined) ?? [];
       if (slots.length === 0) {
         return {
           type: "text",
@@ -215,24 +251,25 @@ function afterTools(results: { name: string; data: Record<string, unknown> }[], 
           bookingService: ctx.state.bookingService,
         };
       }
-      const lines = slots.map((s, i) => `${i + 1}. ${s.label} bei ${s.trainer}`).join("\n");
+      const lines = slots.map((s, i) => `${i + 1}. ${s.label} · ${s.resource}`).join("\n");
+      const party = Number((d.searched as { party_size?: number } | undefined)?.party_size ?? 1);
       return {
         type: "text",
-        text: `Ich habe folgende freie Termine für dein ${String(d.service)} gefunden:\n${lines}\n\nWelcher passt dir? Antworte einfach mit der Nummer.`,
+        text: `Ich habe folgende freie Zeiten gefunden (${String(d.service)}${party > 1 ? `, ${party} Personen` : ""}):\n${lines}\n\nWelche passt dir? Antworte einfach mit der Nummer.`,
         awaiting: "slot_choice",
       };
     }
     case "select_slot":
       return {
         type: "text",
-        text: `Zur Bestätigung:\n• ${String(d.service)} (${String(d.duration_minutes)} Min.)\n• ${String(d.label)}\n• bei ${String(d.trainer)}\n\nSoll ich den Termin verbindlich buchen? (Ja/Nein)`,
+        text: `Zur Bestätigung:\n• ${String(d.service)} (${String(d.duration_minutes)} Min.)\n• ${String(d.label)}\n• ${String(d.resource)}${Number(d.party_size ?? 1) > 1 ? `\n• ${String(d.party_size)} Personen` : ""}\n\nSoll ich das verbindlich ${ctx.branch?.vocabulary.booking_verb ?? "buchen"}? (Ja/Nein)`,
         awaiting: "booking_confirmation",
       };
-    case "book_appointment":
+    case "create_booking":
       if (d.status === "booked" || d.status === "already_booked") {
         return {
           type: "text",
-          text: `Dein Termin ist bestätigt: ${String(d.service)} am ${String(d.label)} bei ${String(d.trainer)}. Wir freuen uns auf dich!`,
+          text: `Erledigt – ${String(d.service)} am ${String(d.label)} (${String(d.resource)}${Number(d.party_size ?? 1) > 1 ? `, ${String(d.party_size)} Personen` : ""}) ist bestätigt. Wir freuen uns auf dich!`,
         };
       }
       if (d.status === "conflict") {
@@ -266,14 +303,16 @@ function afterTools(results: { name: string; data: Record<string, unknown> }[], 
 function slotSearch(text: string, ctx: ModelContext, service: ServiceCode): ModelResponse | undefined {
   const hint = parseDateHint(text, ctx.today);
   if (!hint) return undefined;
-  const trainer = ctx.trainerNames.find((n) => normalize(text).includes(normalize(n.split(" ")[0])));
-  return call("get_available_slots", {
+  const resource = ctx.resourceNames.find((n) => normalize(text).includes(normalize(n.split(" ")[0])));
+  const party = detectPartySize(text) ?? ctx.state.bookingParty;
+  return call("find_availability", {
     service,
+    ...(party && party > 1 ? { party_size: party } : {}),
     date_from: hint.dateFrom,
     date_to: hint.dateTo,
     time_of_day: hint.timeOfDay,
     ...(hint.around ? { around: hint.around } : {}),
-    ...(trainer ? { trainer_name: trainer } : {}),
+    ...(resource ? { resource_name: resource } : {}),
   });
 }
 
@@ -302,11 +341,11 @@ export function createMockModel(): ModelAdapter {
         if (isAffirmative(t)) return call("get_membership_link");
         if (isNegative(t)) return { type: "text", text: "Kein Problem. Melde dich gern, wenn du Fragen hast." };
       }
-      if (awaiting === "booking_confirmation" && ctx.state.pendingSlotId && has("book_appointment")) {
+      if (awaiting === "booking_confirmation" && ctx.state.pendingSlotId && has("create_booking")) {
         // „die 2 passt“ in der Bestätigung = anderer Termin, kein Ja
         const other = detectSlotChoice(t, offers);
         if (other && other !== ctx.state.pendingSlotId && has("select_slot")) return call("select_slot", { slot_id: other });
-        if (isAffirmative(t)) return call("book_appointment", { slot_id: ctx.state.pendingSlotId });
+        if (isAffirmative(t)) return call("create_booking", { slot_id: ctx.state.pendingSlotId });
         if (isNegative(t)) {
           return { type: "text", text: "Kein Problem, ich buche nichts. Möchtest du einen anderen Termin?", awaiting: "booking_when", bookingService: ctx.state.bookingService };
         }
@@ -319,29 +358,31 @@ export function createMockModel(): ModelAdapter {
         if (isNegative(t)) {
           return { type: "text", text: "Kein Problem. An welchem anderen Tag oder zu welcher Tageszeit soll ich suchen?", awaiting: "booking_when", bookingService: ctx.state.bookingService };
         }
-        const search = has("get_available_slots") ? slotSearch(text, ctx, ctx.state.bookingService ?? "probetraining") : undefined;
+        const search = has("find_availability") ? slotSearch(text, ctx, ctx.state.bookingService ?? defaultService(ctx)) : undefined;
         if (search) return search;
         const topics = detectTopics(t, ctx.branch?.topics.map((x) => x.key));
         if (topics.length > 0) return callTopics(topics);
         // Nicht verstanden: Termine noch einmal kurz anbieten – nicht an das Team übergeben
         return reofferSlots(offers);
       }
-      if (awaiting === "booking_when" && has("get_available_slots")) {
-        const search = slotSearch(text, ctx, ctx.state.bookingService ?? "probetraining");
+      if (awaiting === "booking_when" && has("find_availability")) {
+        const search = slotSearch(text, ctx, ctx.state.bookingService ?? defaultService(ctx));
         if (search) return search;
+        const party = detectPartySize(text);
+        if (party) return { type: "text", text: ASK_WHEN, awaiting: "booking_when", bookingService: ctx.state.bookingService, bookingParty: party };
       }
 
       // Neue Anliegen
       if (has("get_membership_status") && MEMBERSHIP_STATUS_RE.test(t)) return call("get_membership_status");
       const topics = detectTopics(t, ctx.branch?.topics.map((x) => x.key));
-      if (BOOKING_RE.test(t) && has("get_available_slots")) {
-        const service = detectService(t) ?? ctx.state.bookingService ?? "probetraining";
+      if (BOOKING_RE.test(t) && has("find_availability")) {
+        const service = detectService(t, ctx.branch?.services) ?? ctx.state.bookingService ?? defaultService(ctx);
         const search = slotSearch(text, ctx, service);
         if (search) return search;
         // Buchungswunsch plus Frage („was kostet das und wann habt ihr Zeit?“): erst antworten
         const questions = topics.filter((x) => x !== "services");
         if (questions.length > 0) return callTopics(questions);
-        return { type: "text", text: ASK_WHEN, awaiting: "booking_when", bookingService: service };
+        return { type: "text", text: ASK_WHEN, awaiting: "booking_when", bookingService: service, bookingParty: detectPartySize(text) };
       }
       if (topics.length > 0) return callTopics(topics);
       if (isGreetingOnly(t)) return { type: "text", text: help(ctx) };

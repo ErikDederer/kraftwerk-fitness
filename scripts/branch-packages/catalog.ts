@@ -63,7 +63,7 @@ type Input = {
   vocabulary: Vocabulary;
   questionnaire: BranchQuestion[];
   services?: BranchPackage["services"];
-  resources?: { name: string; kind: ResourceKind; capacity?: number }[];
+  resources?: { name: string; kind: ResourceKind; capacity?: number; shared?: boolean }[];
   winback: string;
   greeting?: string;
   lead_fields?: BranchPackage["lead_fields"];
@@ -245,7 +245,7 @@ const INPUT: Input[] = [
     icon: "activity",
     group: "termine",
     model: "slot",
-    keywords: ["coach", "trainer", "ernährung"],
+    keywords: ["coach", "resource", "ernährung"],
     vocabulary: vocab("Studio", "n", {
       resource: "Coach",
       resource_plural: "Coaches",
@@ -714,7 +714,7 @@ const INPUT: Input[] = [
       HANDOFF("Bei Schwangerschaft, Verletzungen, Abos und Kündigungen."),
     ],
     services: [{ code: "probestunde", name: "Probestunde", duration_minutes: 75, capacity: 12 }],
-    resources: [{ name: "Kursraum", kind: "room", capacity: 12 }],
+    resources: [{ name: "Kursraum", kind: "room", capacity: 12, shared: true }],
     winback: "Hallo {{1}}, wir vermissen dich auf der Matte! Bei {business} sind diese Woche noch Plätze frei. Antworte einfach hier.",
     landing_slug: "fitness",
   },
@@ -1281,7 +1281,7 @@ export const BRANCH_PACKAGES: BranchPackage[] = INPUT.map((p, i) => ({
   vocabulary: p.vocabulary,
   questionnaire: p.questionnaire,
   services: p.services ?? [],
-  resources: (p.resources ?? []).map((r) => ({ ...r, capacity: r.capacity ?? 1 })),
+  resources: (p.resources ?? []).map((r) => ({ ...r, capacity: r.capacity ?? 1, shared: r.shared ?? false })),
   templates: templates(p.vocabulary, { greeting: p.greeting, winback: p.winback }),
   kpis: p.model === "stay" ? STAY_KPIS : p.model === "lead" ? LEAD_KPIS : SLOT_KPIS,
   lead_fields: p.lead_fields ?? [],

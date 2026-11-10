@@ -14,15 +14,15 @@ export type CrmContact = {
   phoneMasked: string | null;
 };
 
-export type CrmVisit = { at: string; kind: "checkin" | "appointment" };
+export type CrmVisit = { at: string; kind: "checkin" | "booking" };
 
-export type CrmAppointment = { id: string; startsAt: string; endsAt: string; service: string; trainer: string; status: string };
+export type CrmBooking = { id: string; startsAt: string; endsAt: string; service: string; resource: string; status: string };
 
 export type CrmContactDetails = CrmContact & {
   membershipStatus: "not_sent" | "sent" | "completed" | "unknown" | "external";
   lastVisitAt: string | null;
   visitsLast90Days: number | null;
-  upcomingAppointments: CrmAppointment[];
+  upcomingBookings: CrmBooking[];
 };
 
 export interface CrmProvider {

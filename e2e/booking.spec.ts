@@ -8,19 +8,19 @@ test("A: Probetraining im Testchat buchen – Testbuchung blockiert keinen echte
   await expect(sim.getByText(/An welchem Tag und zu welcher Tageszeit/)).toBeVisible();
 
   await simSay(page, "Nächste Woche nachmittags");
-  await expect(sim.getByText(/Ich habe folgende freie Termine/)).toBeVisible();
+  await expect(sim.getByText(/Ich habe folgende freie Zeiten/)).toBeVisible();
   await expect(sim.getByText(/^1\. /m)).toBeVisible();
 
   await simSay(page, "1");
-  await expect(sim.getByText(/Soll ich den Termin verbindlich buchen\?/)).toBeVisible();
+  await expect(sim.getByText(/Soll ich das verbindlich buchen\?/)).toBeVisible();
 
   await simSay(page, "Ja");
-  await expect(sim.getByText(/Dein Termin ist bestätigt/)).toBeVisible();
+  await expect(sim.getByText(/ist bestätigt/)).toBeVisible();
   await page.keyboard.press("Escape");
 
   const card = page.getByRole("complementary", { name: "Kundenkarte" });
   await expect(card.getByText(/Probetraining ·/)).toBeVisible();
-  await expect(card.getByText(/Testbuchung – blockiert keinen echten Termin/)).toBeVisible();
+  await expect(card.getByText(/Testbuchung – blockiert nichts Echtes/)).toBeVisible();
 
   // Im Kalender erscheint der Testkontakt nicht; der Slot bleibt für echte Kund·innen frei
   await page.getByRole("link", { name: "Termine" }).first().click();
@@ -46,4 +46,26 @@ test("Wochenraster: Termin zeigt Uhrzeit und Name, Details per Klick", async ({ 
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText(name, { exact: true })).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Termin absagen" })).toBeVisible();
+});
+
+test("Restaurant: Testchat reserviert einen Tisch für 4 Personen", async ({ page }) => {
+  await page.goto("/start");
+  await page.getByLabel("Betrieb", { exact: true }).first().selectOption({ label: "Demo-Restaurant Lindenhof" });
+  await expect(page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("link", { name: "Reservierungen", exact: true })).toBeVisible();
+  try {
+    const { sim } = await newTestConversation(page);
+    await simSay(page, "Habt ihr Dienstag um 19 Uhr einen Tisch für 4?");
+    await expect(sim.getByText(/Ich habe folgende freie Zeiten gefunden \(Tischreservierung, 4 Personen\)/)).toBeVisible();
+    // Nur Tische mit mindestens 4 Plätzen (Tisch 3, 4 oder 5 – Tisch 1 und 2 haben 2 Plätze)
+    await expect(sim.getByText(/^1\. .*Tisch [345]/m)).toBeVisible();
+    await simSay(page, "1");
+    await expect(sim.getByText(/4 Personen/).last()).toBeVisible();
+    await expect(sim.getByText(/Soll ich das verbindlich reservieren\?/)).toBeVisible();
+    await simSay(page, "Ja");
+    await expect(sim.getByText(/ist bestätigt/)).toBeVisible();
+    await expect(sim.getByText(/4 Personen\) ist bestätigt/)).toBeVisible();
+  } finally {
+    await page.goto("/start");
+    await page.getByLabel("Betrieb", { exact: true }).first().selectOption({ label: "Demo-Studio Nord" });
+  }
 });

@@ -31,23 +31,23 @@ const stubScheduling: SchedulingProvider = {
     // Fiktive Leistung mit dem angefragten Code (Name aus dem Code, z. B. „beratung“ → „Beratung“)
     if (!/^[a-z][a-z0-9_-]{1,39}$/.test(code)) return null;
     const name = code.charAt(0).toUpperCase() + code.slice(1).replace(/[_-]/g, " ");
-    return { id: "00000000-0000-4000-8000-0000000000a1", name, durationMinutes: 30 };
+    return { id: "00000000-0000-4000-8000-0000000000a1", name, durationMinutes: 30, maxParty: 1 };
   },
-  async getTrainers() {
-    return [{ id: "00000000-0000-4000-8000-0000000000b1", name: "Magicline-Team (fiktiv)" }];
+  async getResources() {
+    return [{ id: "00000000-0000-4000-8000-0000000000b1", name: "Magicline-Team (fiktiv)", kind: "staff", capacity: 1, shared: false }];
   },
   async getBookingLeadMinutes() {
     return 120;
   },
-  async getAvailability(_businessId, trainerIds) {
+  async getAvailability(_businessId, resourceIds) {
     return {
-      rules: trainerIds.flatMap((trainerId) => [1, 2, 3, 4, 5, 6].map((weekday) => ({ trainerId, weekday, start: "09:00:00", end: "19:00:00" }))),
+      rules: resourceIds.flatMap((resourceId) => [1, 2, 3, 4, 5, 6].map((weekday) => ({ resourceId, weekday, start: "09:00:00", end: "19:00:00" }))),
       busy: [],
     };
   },
   async book() {
     // Keine echte Buchung im Stub – nur Demo
-    return { status: "booked", appointmentId: undefined };
+    return { status: "booked", bookingId: undefined };
   },
 };
 
@@ -85,7 +85,7 @@ export function createMagiclineCrm(cfg: MagiclineConfig): CrmProvider {
         membershipStatus: "external",
         lastVisitAt: berlinToUtc(addDaysYmd(berlinYmd(new Date()), -daysAgo), "18:00").toISOString(),
         visitsLast90Days: visits,
-        upcomingAppointments: [],
+        upcomingBookings: [],
       };
     },
     async listVisits(businessId, contactId, limit = 10) {

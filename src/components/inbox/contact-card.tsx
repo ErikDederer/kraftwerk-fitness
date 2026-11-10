@@ -29,7 +29,7 @@ function Row({ icon: Icon, label, children }: { icon: React.ComponentType<{ clas
 
 export function ContactCard({ detail, branch }: { detail: ConversationDetail; branch: BranchView }) {
   const v = branch.vocabulary;
-  const { contact, membership, appointments, permissions, followups, conversation } = detail;
+  const { contact, membership, bookings, permissions, followups, conversation } = detail;
   const perm = (kind: "followup" | "marketing") => permissions.find((p) => p.kind === kind);
   const followupPerm = perm("followup");
   const marketingPerm = perm("marketing");
@@ -62,16 +62,16 @@ export function ContactCard({ detail, branch }: { detail: ConversationDetail; br
         </Row>
         )}
         <Row icon={CalendarClock} label={`Kommende ${v.booking_plural}`}>
-          {appointments[0] ? (
+          {bookings[0] ? (
             <>
-              {appointments[0].service} · {formatSlotLong(new Date(appointments[0].startsAt))}
+              {bookings[0].service} · {formatSlotLong(new Date(bookings[0].startsAt))}
               <span className="block text-xs text-muted-foreground">
-                  bei {appointments[0].trainer}
-                  {appointments[0].isTest && " · Testbuchung – blockiert keinen echten Termin"}
+                  bei {bookings[0].resource}
+                  {bookings[0].isTest && " · Testbuchung – blockiert nichts Echtes"}
                 </span>
             </>
           ) : (
-            "Kein Termin"
+            "Nichts gebucht"
           )}
         </Row>
         <Row icon={followupPerm?.status === "revoked" ? BellOff : BellRing} label="Folgenachrichten">

@@ -91,7 +91,7 @@ const budgetJob: SchedulerJob = {
 const testBookingsJob: SchedulerJob = {
   name: "test-bookings",
   async run(db) {
-    const { data, error } = await db.rpc("purge_test_appointments");
+    const { data, error } = await db.rpc("purge_test_bookings");
     if (error) throw new Error("Testbuchungen konnten nicht entfernt werden");
     return { removed: data ?? 0 };
   },

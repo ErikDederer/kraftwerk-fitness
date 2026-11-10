@@ -8,8 +8,8 @@ const ctx = (over: Partial<ModelContext> = {}): ModelContext => ({
   today: "2026-10-13",
   nowLabel: "Dienstag",
   state: {},
-  availableTools: ["get_business_information", "handoff_to_staff", "get_available_slots", "select_slot", "book_appointment", "get_membership_link"],
-  trainerNames: ["Anna Weber", "Markus Klein"],
+  availableTools: ["get_info", "handoff_to_staff", "find_availability", "select_slot", "create_booking", "get_membership_link"],
+  resourceNames: ["Anna Weber", "Markus Klein"],
   ...over,
 });
 
@@ -34,7 +34,7 @@ describe("sanitizeAssistantText", () => {
 describe("parseToolArgs", () => {
   it("lehnt zusätzliche Felder wie contact_id ab", () => {
     expect(parseToolArgs("get_membership_link", '{"contact_id":"x"}').ok).toBe(false);
-    expect(parseToolArgs("book_appointment", '{"slot_id":"S1","business_id":"y"}').ok).toBe(false);
+    expect(parseToolArgs("create_booking", '{"slot_id":"S1","business_id":"y"}').ok).toBe(false);
   });
   it("lehnt unbekannte Werkzeuge und ungültiges JSON ab", () => {
     expect(parseToolArgs("run_sql", "{}").ok).toBe(false);
@@ -42,7 +42,7 @@ describe("parseToolArgs", () => {
     expect(parseToolArgs("select_slot", '{"slot_id":"S9"}').ok).toBe(false);
   });
   it("akzeptiert gültige Argumente", () => {
-    expect(parseToolArgs("get_business_information", '{"topic":"pricing"}').ok).toBe(true);
+    expect(parseToolArgs("get_info", '{"topic":"pricing"}').ok).toBe(true);
   });
 });
 
@@ -55,14 +55,14 @@ describe("Mock-Modell", () => {
     const r = await ask("morgen nachmittag", ctx({ state: { awaiting: "booking_when", bookingService: "probetraining" } }));
     expect(r.type).toBe("tool_calls");
     if (r.type === "tool_calls") {
-      expect(r.calls[0].name).toBe("get_available_slots");
+      expect(r.calls[0].name).toBe("find_availability");
       expect(JSON.parse(r.calls[0].arguments)).toMatchObject({ date_from: "2026-10-14", time_of_day: "afternoon" });
     }
   });
   it("bucht nur nach Bestätigung des vorgemerkten Termins", async () => {
     const state = { awaiting: "booking_confirmation" as const, pendingSlotId: "S2" };
     const yes = await ask("Ja", ctx({ state }));
-    expect(yes.type === "tool_calls" && yes.calls[0]).toMatchObject({ name: "book_appointment", arguments: '{"slot_id":"S2"}' });
+    expect(yes.type === "tool_calls" && yes.calls[0]).toMatchObject({ name: "create_booking", arguments: '{"slot_id":"S2"}' });
     const no = await ask("Nein", ctx({ state }));
     expect(no.type).toBe("text");
   });
@@ -78,9 +78,9 @@ describe("Mock-Modell", () => {
 
 describe("Mock-Modell – Terminauswahl", () => {
   const offers = [
-    { slotId: "S1", trainerId: "t", serviceId: "s", startsAt: "", endsAt: "", label: "Donnerstag, 5. November, 10:00 Uhr", trainerName: "Anna Weber", serviceName: "Probetraining" },
-    { slotId: "S2", trainerId: "t", serviceId: "s", startsAt: "", endsAt: "", label: "Donnerstag, 5. November, 17:00 Uhr", trainerName: "Markus Klein", serviceName: "Probetraining" },
-    { slotId: "S3", trainerId: "t", serviceId: "s", startsAt: "", endsAt: "", label: "Freitag, 6. November, 9:30 Uhr", trainerName: "Anna Weber", serviceName: "Probetraining" },
+    { slotId: "S1", resourceId: "t", serviceId: "s", startsAt: "", endsAt: "", label: "Donnerstag, 5. November, 10:00 Uhr", resourceName: "Anna Weber", serviceName: "Probetraining" },
+    { slotId: "S2", resourceId: "t", serviceId: "s", startsAt: "", endsAt: "", label: "Donnerstag, 5. November, 17:00 Uhr", resourceName: "Markus Klein", serviceName: "Probetraining" },
+    { slotId: "S3", resourceId: "t", serviceId: "s", startsAt: "", endsAt: "", label: "Freitag, 6. November, 9:30 Uhr", resourceName: "Anna Weber", serviceName: "Probetraining" },
   ];
   offers[2].label = "Freitag, 6. November, 09:30 Uhr";
   const choosing = ctx({ state: { awaiting: "slot_choice", bookingService: "probetraining", offers } });
@@ -136,7 +136,7 @@ describe("Mock-Modell – Terminauswahl", () => {
 
   it("neuer Tag während der Auswahl startet eine neue Suche", async () => {
     const r = await ask("lieber am Freitag nachmittag", choosing);
-    expect(r.type === "tool_calls" && r.calls[0].name).toBe("get_available_slots");
+    expect(r.type === "tool_calls" && r.calls[0].name).toBe("find_availability");
   });
 });
 
@@ -155,8 +155,8 @@ describe("Mock-Modell – mehrere Themen", () => {
       messages: [
         { role: "user", content: "Wann habt ihr am Wochenende auf und was kostet ein Abo?" },
         { role: "assistant", content: "", toolCalls: [] },
-        { role: "tool", toolCallId: "a", name: "get_business_information", content: JSON.stringify({ topic: "opening_hours", content: "Sa–So 9–18 Uhr" }) },
-        { role: "tool", toolCallId: "b", name: "get_business_information", content: JSON.stringify({ topic: "pricing", content: "Basis 29,90 €" }) },
+        { role: "tool", toolCallId: "a", name: "get_info", content: JSON.stringify({ topic: "opening_hours", content: "Sa–So 9–18 Uhr" }) },
+        { role: "tool", toolCallId: "b", name: "get_info", content: JSON.stringify({ topic: "pricing", content: "Basis 29,90 €" }) },
       ],
       tools: [],
       context: ctx(),

@@ -41,8 +41,8 @@ export async function getOverview(ctx: StaffContext, now = new Date()) {
       p_intro_service: ctx.branch.services[0]?.code ?? undefined,
     }),
     ctx.db
-      .from("appointments")
-      .select("id, starts_at, conversation_id, contacts(display_name), services(name), trainers(name)")
+      .from("bookings")
+      .select("id, starts_at, conversation_id, contacts(display_name), services(name), resources(name)")
       .eq("business_id", s)
       .eq("status", "confirmed")
       .eq("is_test", false)
@@ -109,7 +109,7 @@ export async function getOverview(ctx: StaffContext, now = new Date()) {
       conversationId: a.conversation_id,
       contact: a.contacts?.display_name ?? "—",
       service: a.services?.name ?? "",
-      trainer: a.trainers?.name ?? "",
+      resource: a.resources?.name ?? "",
     })),
     events: (events.data ?? []).map((e) => ({
       id: e.id,

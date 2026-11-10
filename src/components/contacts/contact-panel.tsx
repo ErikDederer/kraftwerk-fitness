@@ -25,7 +25,7 @@ function Section({ icon: Icon, title, children }: { icon: React.ComponentType<{ 
 /** Kontaktkarte: alles zu einer Person an einem Ort – Anmeldung, Erlaubnisse, Notizen, Datenschutz. */
 export function ContactPanel({ detail, isAdmin, isDemo, branch }: { detail: ContactDetail; isAdmin: boolean; isDemo: boolean; branch: BranchView }) {
   const v = branch.vocabulary;
-  const { contact, membership, permissions, reminder, appointments, conversation } = detail;
+  const { contact, membership, permissions, reminder, bookings, conversation } = detail;
   const permRecord = (kind: "followup" | "marketing") => permissions.find((p) => p.kind === kind);
   const perm = (kind: "followup" | "marketing") => permRecord(kind)?.status;
   const followup = perm("followup");
@@ -76,16 +76,16 @@ export function ContactPanel({ detail, isAdmin, isDemo, branch }: { detail: Cont
           )}
 
           <Section icon={CalendarClock} title={`Kommende ${v.booking_plural}`}>
-            {appointments[0] ? (
+            {bookings[0] ? (
               <>
-                {appointments[0].service} · {formatSlotLong(new Date(appointments[0].startsAt))}
+                {bookings[0].service} · {formatSlotLong(new Date(bookings[0].startsAt))}
                 <span className="block text-xs text-muted-foreground">
-                  bei {appointments[0].trainer}
-                  {appointments[0].isTest && " · Testbuchung – blockiert keinen echten Termin"}
+                  bei {bookings[0].resource}
+                  {bookings[0].isTest && " · Testbuchung – blockiert nichts Echtes"}
                 </span>
               </>
             ) : (
-              "Kein Termin"
+              "Nichts gebucht"
             )}
           </Section>
 

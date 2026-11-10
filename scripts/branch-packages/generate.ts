@@ -1,6 +1,5 @@
 /**
  * Erzeugt eine Upsert-Migration aus catalog.ts:  pnpm branches:sql <timestamp>_<name>
- * Ohne Argument wird die Datei des ersten Seeds neu geschrieben (nur vor dem Merge sinnvoll).
  * Bestehende Pakete werden aktualisiert, keine werden gelöscht.
  */
 import { writeFileSync } from "node:fs";
@@ -8,7 +7,8 @@ import { join } from "node:path";
 import { branchPackageSchema } from "../../src/domain/branch-schema";
 import { BRANCH_PACKAGES } from "./catalog";
 
-const name = process.argv[2] ?? "20261106110100_branch_packages_seed";
+const name = process.argv[2];
+if (!name) throw new Error("Bitte Namen der neuen Migration angeben, z. B. pnpm branches:sql 20261201090000_branch_packages_update – bestehende Migrationen nie überschreiben.");
 const lit = (s: string) => `'${s.replace(/'/g, "''")}'`;
 const json = (v: unknown) => `${lit(JSON.stringify(v))}::jsonb`;
 

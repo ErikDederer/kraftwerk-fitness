@@ -9,7 +9,7 @@ function fakeFetch(responseBody: unknown, capture: { body?: Record<string, unkno
   }) as typeof fetch;
 }
 
-const ctx = { today: "2026-10-13", nowLabel: "", state: {}, availableTools: [], trainerNames: [] };
+const ctx = { today: "2026-10-13", nowLabel: "", state: {}, availableTools: [], resourceNames: [] };
 
 describe("OpenAI-Adapter", () => {
   it("übersetzt Werkzeugaufrufe und sendet nur Gesprächsinhalt und Werkzeugdefinitionen", async () => {
@@ -28,7 +28,7 @@ describe("OpenAI-Adapter", () => {
             {
               index: 0,
               finish_reason: "tool_calls",
-              message: { role: "assistant", content: null, tool_calls: [{ id: "c1", type: "function", function: { name: "get_business_information", arguments: '{"topic":"pricing"}' } }] },
+              message: { role: "assistant", content: null, tool_calls: [{ id: "c1", type: "function", function: { name: "get_info", arguments: '{"topic":"pricing"}' } }] },
             },
           ],
           usage: { prompt_tokens: 100, completion_tokens: 10, total_tokens: 110 },
@@ -41,13 +41,13 @@ describe("OpenAI-Adapter", () => {
         { role: "system", content: "Regeln" },
         { role: "user", content: "Was kostet das?" },
       ],
-      tools: toolSpecsForModel(["get_business_information"]),
+      tools: toolSpecsForModel(["get_info"]),
       context: ctx,
       signal: new AbortController().signal,
     });
     expect(r).toEqual({
       type: "tool_calls",
-      calls: [{ id: "c1", name: "get_business_information", arguments: '{"topic":"pricing"}' }],
+      calls: [{ id: "c1", name: "get_info", arguments: '{"topic":"pricing"}' }],
       usage: { inputTokens: 100, outputTokens: 10 },
     });
     expect(capture.body?.model).toBe("gpt-4o-mini");

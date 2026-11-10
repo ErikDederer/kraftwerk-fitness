@@ -66,22 +66,24 @@ export async function createBusinessForUser(
     if (pkg.services.length) {
       await must(
         db.from("services").insert(
-          pkg.services.map((s) => ({ business_id: businessId, code: s.code, name: s.name, duration_minutes: s.duration_minutes })),
+          pkg.services.map((s, i) => ({ business_id: businessId, code: s.code, name: s.name, duration_minutes: s.duration_minutes, max_party: s.capacity ?? 1, sort: i })),
         ),
       );
     }
     // Startressourcen mit Standardzeiten Mo–Fr 10–18 Uhr (anpassbar); Lead-Pakete haben keinen Kalender
     if (pkg.booking_model !== "lead") {
-      const resources = pkg.resources.length ? pkg.resources : [{ name: "Team", kind: "staff" as const, capacity: 1 }];
+      const resources = pkg.resources.length ? pkg.resources : [{ name: "Team", kind: "staff" as const, capacity: 1, shared: false }];
       const colors = ["emerald", "sky", "violet", "amber", "rose"];
       const { data: created } = await db
-        .from("trainers")
-        .insert(resources.map((r, i) => ({ business_id: businessId, name: r.name, color: colors[i % colors.length] })))
+        .from("resources")
+        .insert(
+          resources.map((r, i) => ({ business_id: businessId, name: r.name, color: colors[i % colors.length], kind: r.kind, capacity: r.capacity, shared: r.shared, sort: i })),
+        )
         .select("id");
       if (created?.length) {
         await must(
-          db.from("trainer_availability").insert(
-            created.flatMap((t) => [1, 2, 3, 4, 5].map((weekday) => ({ business_id: businessId, trainer_id: t.id, weekday, start_time: "10:00", end_time: "18:00" }))),
+          db.from("availability").insert(
+            created.flatMap((t) => [1, 2, 3, 4, 5].map((weekday) => ({ business_id: businessId, resource_id: t.id, weekday, start_time: "10:00", end_time: "18:00" }))),
           ),
         );
       }

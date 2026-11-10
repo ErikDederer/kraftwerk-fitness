@@ -11,25 +11,30 @@ export const AWAITING = [
 ] as const;
 export type Awaiting = (typeof AWAITING)[number];
 
-export const SERVICE_CODES = ["probetraining", "trainingsberatung", "personal_training"] as const;
-export type ServiceCode = (typeof SERVICE_CODES)[number];
+/** Leistungscode aus dem Branchenpaket bzw. der Tabelle services (z. B. „probetraining“, „tisch“, „reifenwechsel“). */
+export const SERVICE_CODE_RE = /^[a-z][a-z0-9_-]{1,39}$/;
+export type ServiceCode = string;
 
 /** Vom Server gespeicherter Vorschlag; nur der Server erzeugt Slot-IDs. */
 export type SlotOffer = {
   slotId: string;
-  trainerId: string;
+  resourceId: string;
   serviceId: string;
   startsAt: string;
   endsAt: string;
   label: string;
-  trainerName: string;
+  resourceName: string;
   serviceName: string;
+  /** Personenzahl (Tisch, Kursplätze) */
+  partySize?: number;
 };
 
 /** Persistierter Gesprächszustand (conversations.assistant_state). */
 export type AssistantState = {
   awaiting?: Awaiting;
   bookingService?: ServiceCode;
+  /** Zuletzt genannte Personenzahl (z. B. „Tisch für 4“) */
+  bookingParty?: number;
   offers?: SlotOffer[];
   offersCreatedAt?: string;
   pendingSlotId?: string;
@@ -59,6 +64,7 @@ export type ModelResponse =
       /** Nur vom deterministischen Mock gesetzt; vom Server gegen eine Positivliste geprüft. */
       awaiting?: Awaiting;
       bookingService?: ServiceCode;
+      bookingParty?: number;
       usage?: ModelUsage;
     };
 
@@ -68,7 +74,7 @@ export type ModelContext = {
   nowLabel: string;
   state: AssistantState;
   availableTools: string[];
-  trainerNames: string[];
+  resourceNames: string[];
   /** Branchenpaket (Begriffe, Buchungsmodell, Wissensthemen); fehlt nur in alten Tests */
   branch?: import("./prompt").PromptBranch;
 };

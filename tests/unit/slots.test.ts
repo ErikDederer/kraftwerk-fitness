@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { computeSlots, pickSuggestions, type AvailabilityRule } from "@/domain/slots";
 import { berlinHm, berlinToUtc } from "@/lib/time";
 
-const T1 = "trainer-1";
-const T2 = "trainer-2";
-const everyDay = (trainerId: string, start: string, end: string): AvailabilityRule[] =>
-  [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ trainerId, weekday, start, end }));
+const T1 = "resource-1";
+const T2 = "resource-2";
+const everyDay = (resourceId: string, start: string, end: string): AvailabilityRule[] =>
+  [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ resourceId, weekday, start, end }));
 
 describe("Zeitumrechnung Europe/Berlin", () => {
   it("Sommerzeit (CEST, UTC+2) und Winterzeit (CET, UTC+1)", () => {
@@ -21,7 +21,7 @@ describe("computeSlots", () => {
 
   it("berücksichtigt Arbeitszeit, Dauer und Vorlauf", () => {
     const slots = computeSlots({
-      rules: [{ trainerId: T1, weekday: 2, start: "08:00", end: "10:00" }],
+      rules: [{ resourceId: T1, weekday: 2, start: "08:00", end: "10:00" }],
       busy: [],
       durationMinutes: 60,
       dateFrom: "2026-10-13",
@@ -37,15 +37,15 @@ describe("computeSlots", () => {
     const busyStart = berlinToUtc("2026-10-14", "09:00");
     const slots = computeSlots({
       rules: [...everyDay(T1, "08:00", "11:00"), ...everyDay(T2, "08:00", "11:00")],
-      busy: [{ trainerId: T1, startsAt: busyStart, endsAt: new Date(busyStart.getTime() + 30 * 60_000) }],
+      busy: [{ resourceId: T1, startsAt: busyStart, endsAt: new Date(busyStart.getTime() + 30 * 60_000) }],
       durationMinutes: 60,
       dateFrom: "2026-10-14",
       dateTo: "2026-10-14",
       now,
       leadMinutes: 0,
     });
-    const t1 = slots.filter((s) => s.trainerId === T1).map((s) => berlinHm(s.startsAt));
-    const t2 = slots.filter((s) => s.trainerId === T2).map((s) => berlinHm(s.startsAt));
+    const t1 = slots.filter((s) => s.resourceId === T1).map((s) => berlinHm(s.startsAt));
+    const t2 = slots.filter((s) => s.resourceId === T2).map((s) => berlinHm(s.startsAt));
     expect(t1).toEqual(["08:00", "09:30", "10:00"]); // 08:30 überlappt mit 09:00–09:30; [start, ende) grenzt an
     expect(t2).toEqual(["08:00", "08:30", "09:00", "09:30", "10:00"]);
   });
@@ -59,10 +59,10 @@ describe("computeSlots", () => {
       dateTo: "2026-10-14",
       now,
       leadMinutes: 0,
-      trainerIds: [T2],
+      resourceIds: [T2],
       window: ["17:00", "18:00"],
     });
-    expect(slots.map((s) => [s.trainerId, berlinHm(s.startsAt)])).toEqual([
+    expect(slots.map((s) => [s.resourceId, berlinHm(s.startsAt)])).toEqual([
       [T2, "17:00"],
       [T2, "17:30"],
     ]);
@@ -88,7 +88,7 @@ describe("computeSlots", () => {
 
   it("liefert über den Wechsel auf Sommerzeit korrekte Dauer (Termin über 02:00)", () => {
     const slots = computeSlots({
-      rules: [{ trainerId: T1, weekday: 7, start: "01:00", end: "04:00" }],
+      rules: [{ resourceId: T1, weekday: 7, start: "01:00", end: "04:00" }],
       busy: [],
       durationMinutes: 60,
       dateFrom: "2026-03-29",

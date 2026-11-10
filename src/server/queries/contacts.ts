@@ -64,7 +64,7 @@ export async function listContacts(
   const after = decodeCursor(opts.cursor);
   if (after) query = query.or(`created_at.lt."${after.at}",and(created_at.eq."${after.at}",id.lt.${after.id})`);
 
-  // Zähler aller Filter in einer Abfrage (RPC prüft die Mitgliedschaft einmal statt RLS je Zeile)
+  // Zähler aller Filter in einer Abfrage (RPC prüft die Zugehörigkeit einmal statt RLS je Zeile)
   const [{ data, error }, countRes] = await Promise.all([
     query,
     opts.withCounts === false
@@ -101,13 +101,13 @@ export async function getContactDetail(ctx: StaffContext, contactId: string, now
     .eq("id", contactId)
     .maybeSingle();
   if (!contact) return null;
-  const [membership, permissions, followups, appointments, conversation] = await Promise.all([
+  const [membership, permissions, followups, bookings, conversation] = await Promise.all([
     ctx.db.from("membership_flows").select("id, token, status, plan_code, link_sent_at, opened_at, completed_at").eq("business_id", s).eq("contact_id", contactId).maybeSingle(),
     ctx.db.from("communication_permissions").select("kind, status, source, updated_at, consent_method, consent_note, consent_at").eq("business_id", s).eq("contact_id", contactId),
     ctx.db.from("scheduled_followups").select("status, status_reason, due_at").eq("business_id", s).eq("contact_id", contactId).order("due_at", { ascending: false }).limit(1),
     ctx.db
-      .from("appointments")
-      .select("id, starts_at, is_test, trainers(name), services(name)")
+      .from("bookings")
+      .select("id, starts_at, is_test, resources(name), services(name)")
       .eq("business_id", s)
       .eq("contact_id", contactId)
       .eq("status", "confirmed")
@@ -121,7 +121,7 @@ export async function getContactDetail(ctx: StaffContext, contactId: string, now
     membership: membership.data,
     permissions: permissions.data ?? [],
     reminder: followups.data?.[0] ?? null,
-    appointments: (appointments.data ?? []).map((a) => ({ id: a.id, startsAt: a.starts_at, trainer: a.trainers?.name ?? "", service: a.services?.name ?? "", isTest: a.is_test })),
+    bookings: (bookings.data ?? []).map((a) => ({ id: a.id, startsAt: a.starts_at, resource: a.resources?.name ?? "", service: a.services?.name ?? "", isTest: a.is_test })),
     conversation: conversation.data,
   };
 }

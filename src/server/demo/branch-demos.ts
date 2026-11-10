@@ -19,6 +19,8 @@ export const BRANCH_DEMOS = [
     slug: "demo-salon-schnittpunkt",
     assistantName: "Tresa",
     contact: { name: "Mara Vogt", phone: "+4930231251101", question: "Was kostet bei euch ein Herrenschnitt?", topic: "pricing" },
+    // Fiktive Namen statt „Stylist·in 1/2“ – in der Demo bucht man „bei Lena“
+    resourceNames: ["Lena Hartmann", "Mira Yilmaz"],
   },
   {
     id: "6b1d6c2e-1f0a-4c55-9a51-0c9a3e7e1a12",
@@ -45,6 +47,17 @@ export const BRANCH_DEMOS = [
     contact: { name: "Ole Brandt", phone: "+4930231251401", question: "Habt ihr einen Notdienst?", topic: "emergency" },
   },
 ] as const;
+
+/** Öffnungszeiten der Demo je Ressourcenart (Tische abends, Werkstatt früh). */
+const DEMO_HOURS: Record<string, { start_time: string; end_time: string }> = {
+  staff: { start_time: "09:00", end_time: "19:00" },
+  table: { start_time: "11:00", end_time: "23:00" },
+  room: { start_time: "10:00", end_time: "22:00" },
+  bay: { start_time: "07:30", end_time: "17:30" },
+  vehicle: { start_time: "08:00", end_time: "18:00" },
+  boat: { start_time: "09:00", end_time: "19:00" },
+  unit: { start_time: "00:00", end_time: "23:59" },
+};
 
 export const BRANCH_DEMO_IDS: string[] = BRANCH_DEMOS.map((d) => d.id);
 
@@ -92,7 +105,9 @@ export async function seedBranchDemos(db: ServiceDb, opts: { now: Date; ownerId:
     );
     if (pkg.services.length) {
       must(
-        await db.from("services").insert(pkg.services.map((s) => ({ business_id: businessId, code: s.code, name: s.name, duration_minutes: s.duration_minutes }))),
+        await db
+          .from("services")
+          .insert(pkg.services.map((s, i) => ({ business_id: businessId, code: s.code, name: s.name, duration_minutes: s.duration_minutes, max_party: s.capacity ?? 1, sort: i }))),
         `services ${demo.branch}`,
       );
     }
@@ -100,15 +115,25 @@ export async function seedBranchDemos(db: ServiceDb, opts: { now: Date; ownerId:
       const colors = ["emerald", "sky", "violet", "amber", "rose"];
       const resources = must(
         await db
-          .from("trainers")
-          .insert(pkg.resources.map((r, i) => ({ business_id: businessId, name: r.name, color: colors[i % colors.length] })))
+          .from("resources")
+          .insert(
+            pkg.resources.map((r, i) => ({
+              business_id: businessId,
+              name: ("resourceNames" in demo ? demo.resourceNames[i] : undefined) ?? r.name,
+              color: colors[i % colors.length],
+              kind: r.kind,
+              capacity: r.capacity,
+              shared: r.shared,
+              sort: i,
+            })),
+          )
           .select("id"),
         `resources ${demo.branch}`,
       );
       must(
-        await db.from("trainer_availability").insert(
+        await db.from("availability").insert(
           resources.flatMap((r) =>
-            [1, 2, 3, 4, 5, 6].map((weekday) => ({ business_id: businessId, trainer_id: r.id, weekday, start_time: "09:00", end_time: "19:00" })),
+            [1, 2, 3, 4, 5, 6].map((weekday) => ({ business_id: businessId, resource_id: r.id, weekday, ...DEMO_HOURS[pkg.resources[0]?.kind ?? "staff"] })),
           ),
         ),
         `availability ${demo.branch}`,

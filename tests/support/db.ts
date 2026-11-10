@@ -45,7 +45,7 @@ export type BusinessFixture = {
   staffId: string;
   contactId: string;
   conversationId: string;
-  trainerId: string;
+  resourceId: string;
   serviceId: string;
 };
 
@@ -91,7 +91,7 @@ export async function createBusinessFixture(label: string): Promise<BusinessFixt
   await db.from("messages").insert({ business_id: business.id, conversation_id: conversation.id, role: "customer", body: "Hallo" }).throwOnError();
   await db.from("knowledge_items").insert({ business_id: business.id, key: "pricing", title: "Tarife", content: "Test 10 €" }).throwOnError();
   await db.from("audit_events").insert({ business_id: business.id, actor_type: "system", action: "test.created" }).throwOnError();
-  const { data: trainer } = await db.from("trainers").insert({ business_id: business.id, name: "Test Trainer" }).select("id").single().throwOnError();
+  const { data: resource } = await db.from("resources").insert({ business_id: business.id, name: "Test Trainer" }).select("id").single().throwOnError();
   const { data: service } = await db
     .from("services")
     .insert({ business_id: business.id, code: "probetraining", name: "Probetraining", duration_minutes: 30 })
@@ -107,7 +107,7 @@ export async function createBusinessFixture(label: string): Promise<BusinessFixt
     staffId,
     contactId: contact.id,
     conversationId: conversation.id,
-    trainerId: trainer.id,
+    resourceId: resource.id,
     serviceId: service.id,
   };
 }

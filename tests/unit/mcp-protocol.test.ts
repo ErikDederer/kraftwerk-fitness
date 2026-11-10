@@ -35,7 +35,7 @@ describe("MCP-Protokoll", () => {
     expect(names).not.toContain("chatwoot_reply");
     for (const t of read.result.tools) expect(t.inputSchema.additionalProperties).toBe(false);
     const write = (await handleMcpMessage(ctx(["read", "write"]), { jsonrpc: "2.0", id: 5, method: "tools/list" })) as { result: { tools: { name: string }[] } };
-    expect(write.result.tools.map((t) => t.name)).toEqual(expect.arrayContaining(["chatwoot_reply", "chatwoot_label", "chatwoot_handoff", "crm_book_appointment", "consent_record_opt_out"]));
+    expect(write.result.tools.map((t) => t.name)).toEqual(expect.arrayContaining(["chatwoot_reply", "chatwoot_label", "chatwoot_handoff", "crm_create_booking", "consent_record_opt_out"]));
   });
 
   it("tools/call: Scope, unbekannte Werkzeuge, zusätzliche Felder", async () => {

@@ -96,7 +96,7 @@ export async function getConversationDetail(ctx: StaffContext, conversationId: s
     .maybeSingle();
   if (!conv) return null;
 
-  const [messages, contact, staff, membership, appointments, permissions, followups] = await Promise.all([
+  const [messages, contact, staff, membership, bookings, permissions, followups] = await Promise.all([
     ctx.db.rpc("messages_page", { p_conversation_id: conversationId, p_limit: MESSAGE_PAGE + 1 }),
     ctx.db
       .from("contacts")
@@ -112,8 +112,8 @@ export async function getConversationDetail(ctx: StaffContext, conversationId: s
       .eq("contact_id", conv.contact_id)
       .maybeSingle(),
     ctx.db
-      .from("appointments")
-      .select("id, starts_at, ends_at, is_test, trainers(name), services(name)")
+      .from("bookings")
+      .select("id, starts_at, ends_at, is_test, resources(name), services(name)")
       .eq("business_id", ctx.businessId)
       .eq("contact_id", conv.contact_id)
       .eq("status", "confirmed")
@@ -152,11 +152,11 @@ export async function getConversationDetail(ctx: StaffContext, conversationId: s
     olderCursor: (messages.data ?? []).length > MESSAGE_PAGE ? cursorOf((messages.data ?? [])[MESSAGE_PAGE - 1]) : null,
     contact: contact.data!,
     membership: membership.data,
-    appointments: (appointments.data ?? []).map((a) => ({
+    bookings: (bookings.data ?? []).map((a) => ({
       id: a.id,
       startsAt: a.starts_at,
       endsAt: a.ends_at,
-      trainer: a.trainers?.name ?? "",
+      resource: a.resources?.name ?? "",
       service: a.services?.name ?? "",
       isTest: a.is_test,
     })),

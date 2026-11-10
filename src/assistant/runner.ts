@@ -22,6 +22,7 @@ export type RunResult =
       text: string;
       awaiting?: Awaiting;
       bookingService?: ServiceCode;
+      bookingParty?: number;
       toolCalls: string[];
       usage: ModelUsage;
     }
@@ -84,6 +85,7 @@ export async function runAssistant(opts: {
           text: response.text,
           awaiting: response.awaiting,
           bookingService: response.bookingService,
+          bookingParty: response.bookingParty,
           toolCalls,
           usage,
         };

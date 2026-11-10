@@ -247,14 +247,20 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
     }
   }
 
-  const { data: trainers } = await db.from("trainers").select("name").eq("business_id", input.businessId).eq("active", true);
-  const pkg = await getBranchPackage(db, conv.businesses?.branch_code ?? "");
+  const { data: resources } = await db.from("resources").select("name").eq("business_id", input.businessId).eq("active", true);
+  const [pkg, { data: services }] = await Promise.all([
+    getBranchPackage(db, conv.businesses?.branch_code ?? ""),
+    // Reihenfolge des Pakets: die erste Leistung ist der Standard. Fehler nicht verschlucken –
+    // ohne Leistungen würde die Assistentin eine falsche Leistung annehmen.
+    db.from("services").select("code, name, max_party").eq("business_id", input.businessId).eq("active", true).order("sort").order("name").throwOnError(),
+  ]);
   const branch: PromptBranch = {
     name: pkg.name,
     bookingModel: pkg.booking_model,
     vocabulary: pkg.vocabulary,
     membershipFlow: pkg.features.membership_flow === true,
     topics: questionnaireFor(pkg).map((q) => ({ key: q.key, title: q.title })),
+    services: (services ?? []).map((s) => ({ code: s.code, name: s.name, maxParty: s.max_party })),
   };
   const tools = availableTools(branch);
   const modelContext: ModelContext = {
@@ -262,7 +268,7 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
     nowLabel: formatBerlin(now, "EEEE, d. MMMM yyyy, HH:mm"),
     state: ctx.state,
     availableTools: tools,
-    trainerNames: (trainers ?? []).map((t) => t.name),
+    resourceNames: (resources ?? []).map((t) => t.name),
     branch,
   };
   const history = await buildHistory(db, input.businessId, input.conversationId, config.assistant.maxHistoryMessages);
@@ -352,6 +358,7 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
         next.awaiting = ctx.postReply.awaiting;
       }
       if (result.bookingService) next.bookingService = result.bookingService;
+      if (result.bookingParty) next.bookingParty = result.bookingParty;
       if (!next.awaiting) delete next.awaiting;
       if (next.awaiting !== "booking_confirmation") delete next.pendingSlotId;
       await saveState(next);
