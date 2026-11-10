@@ -22,11 +22,12 @@ export async function getBusinessBilling(db: Db, businessId: string, now: Date):
       .select("status, overage_policy, plans(code, name, monthly_price_cents, included_budget_cents, chain_discount_percent, features)")
       .eq("business_id", businessId)
       .maybeSingle(),
-    db.from("usage_events").select("kind, units, cost_eur").eq("business_id", businessId).gte("created_at", since).limit(100_000),
+    // Summen je Art in der Datenbank statt bis zu 100.000 Einzelzeilen
+    db.rpc("usage_summary", { p_business_id: businessId, p_since: since }),
   ]);
   const plan = (sub?.plans as PlanRow | null) ?? null;
   const policy: OveragePolicy = sub?.overage_policy === "pay_as_you_go" ? "pay_as_you_go" : "stop_marketing";
-  const { spentEur, breakdown } = summarizeUsage(usage ?? []);
+  const { spentEur, breakdown } = summarizeUsage((usage ?? []).map((u) => ({ kind: u.kind, n: Number(u.n), units: Number(u.units), cost_eur: u.cost_eur })));
   return {
     plan,
     status: sub?.status ?? null,

@@ -101,7 +101,10 @@ export type CostBreakdown = {
 const round2 = (v: number) => Math.round(v * 100) / 100;
 
 /** Summiert Nutzungsereignisse; die Summe der Teile ist genau der Budgetverbrauch. */
-export function summarizeUsage(rows: { kind: string; units: number | null; cost_eur: number | string | null }[]): { spentEur: number; breakdown: CostBreakdown } {
+/** Zeilen einzeln oder bereits je Art zusammengefasst (n = Anzahl Ereignisse, units/cost_eur = Summen). */
+export function summarizeUsage(
+  rows: { kind: string; units: number | null; cost_eur: number | string | null; n?: number | null }[],
+): { spentEur: number; breakdown: CostBreakdown } {
   const b: CostBreakdown = { modelEur: 0, modelCalls: 0, modelTokens: 0, marketingEur: 0, marketingMessages: 0, serviceEur: 0, serviceMessages: 0 };
   let total = 0;
   for (const r of rows) {
@@ -109,7 +112,7 @@ export function summarizeUsage(rows: { kind: string; units: number | null; cost_
     total += cost;
     if (r.kind === "model_call") {
       b.modelEur += cost;
-      b.modelCalls += 1;
+      b.modelCalls += r.n ?? 1;
       b.modelTokens += r.units ?? 0;
     } else if (r.kind === "whatsapp_template") {
       b.marketingEur += cost;

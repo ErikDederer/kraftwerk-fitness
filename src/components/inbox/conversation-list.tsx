@@ -1,10 +1,15 @@
+"use client";
+
+import { useCallback, useState } from "react";
+import { useLiveEvent } from "./live-updates";
 import Link from "next/link";
-import { Search } from "lucide-react";
+import { VirtualList } from "@/components/lists/virtual-list";
+import { SearchInput } from "@/components/lists/search-input";
 import { StatusBadge } from "@/components/status-badge";
-import { Input } from "@/components/ui/input";
 import { SOURCE_LABELS, STATUS_LABELS, type ConversationStatus, type ContactSource } from "@/domain/labels";
 import { formatBerlin } from "@/lib/time";
 import { cn } from "@/lib/utils";
+import { fetchConversationsPage } from "@/server/actions/lists";
 import type { ConversationListItem } from "@/server/queries/inbox";
 
 const FILTERS: (ConversationStatus | "all")[] = ["all", "team_required", "ai_active", "team_active", "awaiting_reply", "closed"];
@@ -20,25 +25,38 @@ function href(params: { c?: string; q?: string; status?: string }) {
 
 export function ConversationList({
   items,
+  nextCursor,
   selectedId,
   q,
   status,
 }: {
   items: ConversationListItem[];
+  nextCursor: string | null;
   selectedId?: string;
   q?: string;
   status?: ConversationStatus;
 }) {
+  const loadMore = useCallback((cursor: string) => fetchConversationsPage({ q, status, cursor }), [q, status]);
+  const getKey = useCallback((c: ConversationListItem) => c.id, []);
+  // Live: erste Seite neu laden und oben einmischen (geänderte Gespräche wandern nach oben)
+  const [firstPage, setFirstPage] = useState(items);
+  const [serverItems, setServerItems] = useState(items);
+  if (serverItems !== items) {
+    setServerItems(items);
+    setFirstPage(items);
+  }
+  useLiveEvent("list", async () => {
+    const p = new URLSearchParams({ kind: "conversations" });
+    if (q) p.set("q", q);
+    if (status) p.set("status", status);
+    const res = await fetch(`/api/live/data?${p}`, { cache: "no-store" });
+    if (res.ok) setFirstPage(((await res.json()) as { items: ConversationListItem[] }).items);
+  });
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <form action="/gespraeche" role="search" className="space-y-2 border-b p-3">
-        <label htmlFor="inbox-search" className="sr-only">
-          Gespräche durchsuchen
-        </label>
-        <div className="relative">
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input id="inbox-search" name="q" defaultValue={q} placeholder="Name suchen …" className="pl-8" />
-        </div>
+        <SearchInput id="inbox-search" label="Gespräche durchsuchen" placeholder="Name suchen …" reset={["c"]} />
         {status && <input type="hidden" name="status" value={status} />}
         <nav aria-label="Nach Status filtern" className="flex flex-wrap gap-1">
           {FILTERS.map((f) => {
@@ -62,38 +80,41 @@ export function ConversationList({
       {items.length === 0 ? (
         <p className="p-6 text-center text-sm text-muted-foreground">Keine Gespräche gefunden.</p>
       ) : (
-        <ul className="min-h-0 flex-1 overflow-y-auto" aria-label="Gespräche">
-          {items.map((c) => {
+        <VirtualList
+          // neue Suche/Filter → neue Liste (Cursor gilt nur für dieselbe Abfrage)
+          key={`${q ?? ""}|${status ?? ""}`}
+          initialItems={firstPage}
+          initialCursor={nextCursor}
+          loadMore={loadMore}
+          getKey={getKey}
+          estimateSize={86}
+          ariaLabel="Gespräche"
+          renderItem={(c) => {
             const active = c.id === selectedId;
             return (
-              <li key={c.id}>
-                <Link
-                  href={href({ c: c.id, q, status })}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "block border-b px-3 py-2.5 transition-colors hover:bg-muted/60",
-                    active && "bg-accent/70 hover:bg-accent",
-                  )}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="truncate text-sm font-semibold">{c.contactName}</span>
-                    <time dateTime={c.lastMessageAt} className="shrink-0 text-[11px] text-muted-foreground">
-                      {formatBerlin(new Date(c.lastMessageAt), "dd.MM. HH:mm")}
-                    </time>
-                  </div>
-                  <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
-                    {c.previewRole === "campaign" ? "Kampagne: " : c.previewRole === "assistant" ? "KI: " : c.previewRole === "staff" ? "Team: " : ""}
-                    {c.preview || "—"}
-                  </p>
-                  <div className="mt-1.5 flex items-center gap-1.5">
-                    <StatusBadge status={c.status} />
-                    <span className="truncate text-[11px] text-muted-foreground">{SOURCE_LABELS[c.source as ContactSource]}</span>
-                  </div>
-                </Link>
-              </li>
+              <Link
+                href={href({ c: c.id, q, status })}
+                aria-current={active ? "page" : undefined}
+                className={cn("block border-b px-3 py-2.5 transition-colors hover:bg-muted/60", active && "bg-accent/70 hover:bg-accent")}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate text-sm font-semibold">{c.contactName}</span>
+                  <time dateTime={c.lastMessageAt} className="shrink-0 text-[11px] text-muted-foreground">
+                    {formatBerlin(new Date(c.lastMessageAt), "dd.MM. HH:mm")}
+                  </time>
+                </div>
+                <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
+                  {c.previewRole === "campaign" ? "Kampagne: " : c.previewRole === "assistant" ? "KI: " : c.previewRole === "staff" ? "Team: " : ""}
+                  {c.preview || "—"}
+                </p>
+                <div className="mt-1.5 flex items-center gap-1.5">
+                  <StatusBadge status={c.status} />
+                  <span className="truncate text-[11px] text-muted-foreground">{SOURCE_LABELS[c.source as ContactSource]}</span>
+                </div>
+              </Link>
             );
-          })}
-        </ul>
+          }}
+        />
       )}
     </div>
   );

@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { branchView } from "@/server/branches";
 import Link from "next/link";
-import { ArrowLeft, ChevronRight, Search, Users } from "lucide-react";
+import { ArrowLeft, Users } from "lucide-react";
+import { ContactList } from "@/components/contacts/contact-list";
 import { ContactPanel } from "@/components/contacts/contact-panel";
+import { SearchInput } from "@/components/lists/search-input";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
-import { Input } from "@/components/ui/input";
-import { MEMBERSHIP_LABELS, SOURCE_LABELS, lifecycleLabel, type ContactSource } from "@/domain/labels";
 import { cn } from "@/lib/utils";
 import { requireStaffPage } from "@/server/auth/context";
 import { getContactDetail, listContacts, parseContactFilter, type ContactFilter } from "@/server/queries/contacts";
@@ -39,10 +39,11 @@ export default async function KontaktePage({ searchParams }: PageProps<"/kontakt
   const days = filter === "completed" && sp.tage === "30" ? 30 : undefined;
   const selectedId = typeof sp.k === "string" && UUID_RE.test(sp.k) ? sp.k : undefined;
 
-  const [{ rows, counts }, detail] = await Promise.all([
+  const [{ rows, counts: maybeCounts, nextCursor }, detail] = await Promise.all([
     listContacts(ctx, { q: q || undefined, filter, days }),
     selectedId ? getContactDetail(ctx, selectedId) : Promise.resolve(null),
   ]);
+  const counts = maybeCounts!;
   const params = (over: Record<string, string | undefined>) => {
     const p = new URLSearchParams();
     const base = { q: q || undefined, status: filter === "all" ? undefined : filter, tage: days ? String(days) : undefined, ...over };
@@ -66,12 +67,8 @@ export default async function KontaktePage({ searchParams }: PageProps<"/kontakt
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
         <section aria-label="Kontaktliste" className={cn("min-w-0 space-y-3", detail && "hidden lg:block")}>
-          <form role="search" action="/kontakte" className="relative max-w-sm">
-            <label htmlFor="contact-search" className="sr-only">
-              Kontakt suchen
-            </label>
-            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-            <Input id="contact-search" name="q" defaultValue={q} placeholder="Name suchen …" className="pl-8" />
+          <form role="search" action="/kontakte" className="max-w-sm">
+            <SearchInput id="contact-search" label="Kontakt suchen" placeholder="Name oder Telefon suchen …" reset={["k"]} />
             {filter !== "all" && <input type="hidden" name="status" value={filter} />}
           </form>
 
@@ -97,27 +94,7 @@ export default async function KontaktePage({ searchParams }: PageProps<"/kontakt
               {q || filter !== "all" ? "Probier einen anderen Filter oder Namen." : "Sobald jemand schreibt, erscheint die Person hier."}
             </EmptyState>
           ) : (
-            <ul aria-label="Kontakte" className="divide-y rounded-xl border bg-card">
-              {rows.map((r) => (
-                <li key={r.id}>
-                  <Link
-                    href={params({ k: r.id })}
-                    aria-current={selectedId === r.id ? "true" : undefined}
-                    className={cn("flex items-center gap-3 px-4 py-3 hover:bg-muted/50", selectedId === r.id && "bg-accent/60")}
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium">{r.name}</span>
-                      <span className="block truncate text-xs text-muted-foreground">
-                        {r.anonymized ? "anonymisiert" : lifecycleLabel(r.lifecycle, v)}
-                        {r.membership && r.membership !== "not_sent" && ` · ${MEMBERSHIP_LABELS[r.membership]}`}
-                        {` · ${SOURCE_LABELS[r.source as ContactSource] ?? r.source}`}
-                      </span>
-                    </span>
-                    <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <ContactList rows={rows} nextCursor={nextCursor} q={q || undefined} filter={filter} days={days} selectedId={selectedId} />
           )}
         </section>
 

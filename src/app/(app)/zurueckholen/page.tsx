@@ -45,12 +45,12 @@ export default async function ZurueckholenPage() {
       .eq("business_id", ctx.businessId)
       .order("created_at", { ascending: false })
       .limit(10),
-    ctx.db.from("campaign_recipients").select("campaign_id, status").eq("business_id", ctx.businessId).limit(20_000),
+    ctx.db.rpc("campaign_recipient_stats", { p_business_id: ctx.businessId }),
   ]);
   const stats = new Map<string, Record<string, number>>();
   for (const r of recipients ?? []) {
     const s = stats.get(r.campaign_id) ?? {};
-    s[r.status] = (s[r.status] ?? 0) + 1;
+    s[r.status] = (s[r.status] ?? 0) + Number(r.n);
     stats.set(r.campaign_id, s);
   }
 

@@ -299,14 +299,14 @@ isOneToOne: false
                   ]
                 },"contacts": {
                   Row: {
-                    "anonymized_at": string | null,"business_id": string,"chatwoot_contact_id": number | null,"created_at": string,"display_name": string,"id": string,"is_test": boolean,"last_visit_at": string | null,"lifecycle": string,"notes": string,"phone": string | null,"source": string,"updated_at": string
+                    "anonymized_at": string | null,"business_id": string,"chatwoot_contact_id": number | null,"created_at": string,"display_name": string,"id": string,"is_test": boolean,"last_visit_at": string | null,"lifecycle": string,"notes": string,"phone": string | null,"search_text": string | null,"source": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "anonymized_at"?: string | null,"business_id": string,"chatwoot_contact_id"?: number | null,"created_at"?: string,"display_name": string,"id"?: string,"is_test"?: boolean,"last_visit_at"?: string | null,"lifecycle"?: string,"notes"?: string,"phone"?: string | null,"source": string,"updated_at"?: string
+                    "anonymized_at"?: string | null,"business_id": string,"chatwoot_contact_id"?: number | null,"created_at"?: string,"display_name": string,"id"?: string,"is_test"?: boolean,"last_visit_at"?: string | null,"lifecycle"?: string,"notes"?: string,"phone"?: string | null,"search_text"?: never,"source": string,"updated_at"?: string
                   }
                   Update: {
-                    "anonymized_at"?: string | null,"business_id"?: string,"chatwoot_contact_id"?: number | null,"created_at"?: string,"display_name"?: string,"id"?: string,"is_test"?: boolean,"last_visit_at"?: string | null,"lifecycle"?: string,"notes"?: string,"phone"?: string | null,"source"?: string,"updated_at"?: string
+                    "anonymized_at"?: string | null,"business_id"?: string,"chatwoot_contact_id"?: number | null,"created_at"?: string,"display_name"?: string,"id"?: string,"is_test"?: boolean,"last_visit_at"?: string | null,"lifecycle"?: string,"notes"?: string,"phone"?: string | null,"search_text"?: never,"source"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -319,14 +319,14 @@ isOneToOne: false
                   ]
                 },"conversations": {
                   Row: {
-                    "ai_epoch": number,"assigned_user_id": string | null,"assistant_state": NonNullable<Json>,"business_id": string,"channel": string,"chatwoot_conversation_id": number | null,"contact_id": string,"created_at": string,"handoff_reason": string | null,"id": string,"last_message_at": string,"status": string
+                    "ai_epoch": number,"assigned_user_id": string | null,"assistant_state": NonNullable<Json>,"business_id": string,"channel": string,"chatwoot_conversation_id": number | null,"contact_id": string,"created_at": string,"first_message_role": string | null,"handoff_reason": string | null,"id": string,"last_message_at": string,"last_message_preview": string,"last_message_role": string,"status": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "ai_epoch"?: number,"assigned_user_id"?: string | null,"assistant_state"?: NonNullable<Json>,"business_id": string,"channel"?: string,"chatwoot_conversation_id"?: number | null,"contact_id": string,"created_at"?: string,"handoff_reason"?: string | null,"id"?: string,"last_message_at"?: string,"status"?: string
+                    "ai_epoch"?: number,"assigned_user_id"?: string | null,"assistant_state"?: NonNullable<Json>,"business_id": string,"channel"?: string,"chatwoot_conversation_id"?: number | null,"contact_id": string,"created_at"?: string,"first_message_role"?: string | null,"handoff_reason"?: string | null,"id"?: string,"last_message_at"?: string,"last_message_preview"?: string,"last_message_role"?: string,"status"?: string
                   }
                   Update: {
-                    "ai_epoch"?: number,"assigned_user_id"?: string | null,"assistant_state"?: NonNullable<Json>,"business_id"?: string,"channel"?: string,"chatwoot_conversation_id"?: number | null,"contact_id"?: string,"created_at"?: string,"handoff_reason"?: string | null,"id"?: string,"last_message_at"?: string,"status"?: string
+                    "ai_epoch"?: number,"assigned_user_id"?: string | null,"assistant_state"?: NonNullable<Json>,"business_id"?: string,"channel"?: string,"chatwoot_conversation_id"?: number | null,"contact_id"?: string,"created_at"?: string,"first_message_role"?: string | null,"handoff_reason"?: string | null,"id"?: string,"last_message_at"?: string,"last_message_preview"?: string,"last_message_role"?: string,"status"?: string
                   }
                   Relationships: [
                     {
@@ -739,6 +739,11 @@ isOneToOne: false
 "campaign_complete_recipient":
 { Args: { "p_business_id": string,"p_error": string,"p_ok": boolean,"p_quarter": string,"p_recipient_id": string }; Returns: undefined
                            },
+"campaign_recipient_stats":
+{ Args: { "p_business_id": string }; Returns: {
+              "campaign_id": string,"n": number,"status": string
+            }[]
+                           },
 "campaign_record_message":
 { Args: { "p_body": string,"p_business_id": string,"p_chatwoot_conversation_id"?: number,"p_contact_id": string,"p_simulated": boolean,"p_template": string }; Returns: string
                            },
@@ -766,12 +771,59 @@ isOneToOne: false
               "contact_id": string,"conversation_id": string,"created": boolean
             }[]
                            },
+"contact_counts":
+{ Args: { "p_business_id": string,"p_completed_since"?: string,"p_q"?: string }; Returns: Json
+                           },
 "followup_grant_consent":
 { Args: { "p_business_id": string,"p_contact_id": string,"p_conversation_id": string,"p_due_at": string,"p_message_id": string }; Returns: boolean
                            },
 "membership_record_event":
 { Args: { "p_event": string,"p_external_id": string,"p_token": string }; Returns: string
                            },
+"messages_after":
+{ Args: { "p_after_created_at": string,"p_after_id": string,"p_conversation_id": string,"p_limit"?: number }; Returns: {
+              "author_user_id": string | null,
+"body": string,
+"business_id": string,
+"conversation_id": string,
+"created_at": string,
+"delivery_attempts": number,
+"delivery_error": string | null,
+"delivery_status": string,
+"delivery_updated_at": string | null,
+"external_id": string | null,
+"id": string,
+"meta": NonNullable<Json>,
+"role": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "messages"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
+"messages_page":
+{ Args: { "p_before_created_at"?: string,"p_before_id"?: string,"p_conversation_id": string,"p_limit"?: number }; Returns: {
+              "author_user_id": string | null,
+"body": string,
+"business_id": string,
+"conversation_id": string,
+"created_at": string,
+"delivery_attempts": number,
+"delivery_error": string | null,
+"delivery_status": string,
+"delivery_updated_at": string | null,
+"external_id": string | null,
+"id": string,
+"meta": NonNullable<Json>,
+"role": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "messages"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "outbox_claim_actions":
 { Args: { "p_business_id": string,"p_limit"?: number }; Returns: {
               "action_id": string,"attempts": number,"chatwoot_conversation_id": number,"conversation_id": string,"kind": string,"payload": Json
@@ -787,6 +839,9 @@ isOneToOne: false
                            },
 "outbox_complete_message":
 { Args: { "p_business_id": string,"p_error": string,"p_external_id": string,"p_message_id": string,"p_ok": boolean }; Returns: undefined
+                           },
+"overview_counts":
+{ Args: { "p_business_id": string,"p_intro_service"?: string,"p_since_month": string,"p_since30": string,"p_since7": string }; Returns: Json
                            },
 "process_due_followups":
 { Args: { "p_business_id": string,"p_now": string,"p_reminder_text": string }; Returns: Json
@@ -844,6 +899,11 @@ isOneToOne: false
                            },
 "staff_take_over":
 { Args: { "p_conversation_id": string }; Returns: undefined
+                           },
+"usage_summary":
+{ Args: { "p_business_id": string,"p_since": string }; Returns: {
+              "cost_eur": number,"kind": string,"n": number,"units": number
+            }[]
                            }
           }
           Enums: {

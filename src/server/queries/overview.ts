@@ -1,9 +1,26 @@
 import "server-only";
 import { addDaysYmd, berlinToUtc, berlinYmd } from "@/lib/time";
-import { aiResolutionRate, countChannelStarts, medianResponseSeconds } from "@/domain/kpis";
+import { aiResolutionRate, medianResponseSeconds } from "@/domain/kpis";
 import { periodStartOf } from "@/domain/pricing";
 import type { StaffContext } from "@/server/auth/context";
 import { createServiceClient } from "@/server/supabase/clients";
+
+type OverviewCounts = {
+  new_conversations_7: number;
+  waiting: number;
+  team_active: number;
+  intro_booked_7: number;
+  booked_7: number;
+  completed_30: number;
+  handoffs_30: number;
+  conversations_30: number;
+  replies_30: number;
+  campaign_sends_30: number;
+  month_replies: number;
+  month_templates: number;
+  month_channels: { channel: string; first: string | null; n: number }[];
+  usage_30: Record<string, { n: number; units: number }>;
+};
 
 export async function getOverview(ctx: StaffContext, now = new Date()) {
   const today = berlinYmd(now);
@@ -13,23 +30,16 @@ export async function getOverview(ctx: StaffContext, now = new Date()) {
   // Ersparnis im selben Zeitraum wie das Budget (Kalendermonat, Europe/Berlin)
   const periodStart = periodStartOf(now);
   const sinceMonth = berlinToUtc(periodStart as typeof today, "00:00").toISOString();
-  const count = async (q: PromiseLike<{ count: number | null }>) => (await q).count ?? 0;
-
-  const [newConversations, waiting, teamActive, trialsBooked, completed, upcoming, events, usage, booked7] = await Promise.all([
-    count(ctx.db.from("conversations").select("id", { count: "exact", head: true }).eq("business_id", s).gte("created_at", since7)),
-    count(ctx.db.from("conversations").select("id", { count: "exact", head: true }).eq("business_id", s).eq("status", "team_required")),
-    count(ctx.db.from("conversations").select("id", { count: "exact", head: true }).eq("business_id", s).eq("status", "team_active")),
-    count(
-      ctx.db
-        .from("appointments")
-        .select("id, services!inner(code)", { count: "exact", head: true })
-        .eq("business_id", s)
-        .eq("status", "confirmed")
-        .eq("is_test", false)
-        .eq("services.code", "probetraining")
-        .gte("created_at", since7),
-    ),
-    count(ctx.db.from("membership_flows").select("id", { count: "exact", head: true }).eq("business_id", s).eq("status", "completed").gte("completed_at", since30)),
+  // Alle Zähler in einer indexgestützten Abfrage (RPC overview_counts, RLS über den Nutzer-Client).
+  // Erste Rolle und letzte Nachricht je Gespräch sind vorberechnet (Trigger), statt Nachrichten zu laden.
+  const [counts, upcoming, events, recentMessages, business] = await Promise.all([
+    ctx.db.rpc("overview_counts", {
+      p_business_id: s,
+      p_since7: since7,
+      p_since30: since30,
+      p_since_month: sinceMonth,
+      p_intro_service: ctx.branch.services[0]?.code ?? undefined,
+    }),
     ctx.db
       .from("appointments")
       .select("id, starts_at, conversation_id, contacts(display_name), services(name), trainers(name)")
@@ -46,22 +56,7 @@ export async function getOverview(ctx: StaffContext, now = new Date()) {
       .eq("role", "system")
       .order("created_at", { ascending: false })
       .limit(8),
-    ctx.db.from("usage_events").select("kind, units").eq("business_id", s).gte("created_at", since30).limit(10000),
-    count(ctx.db.from("appointments").select("id", { count: "exact", head: true }).eq("business_id", s).eq("status", "confirmed").eq("is_test", false).gte("created_at", since7)),
-  ]);
-
-  const [handoffs30, conversations30, replies30, recentMessages, campaignSends, business] = await Promise.all([
-    count(
-      ctx.db
-        .from("messages")
-        .select("id", { count: "exact", head: true })
-        .eq("business_id", s)
-        .eq("role", "system")
-        .like("body", "An das Team übergeben:%")
-        .gte("created_at", since30),
-    ),
-    count(ctx.db.from("conversations").select("id", { count: "exact", head: true }).eq("business_id", s).gte("created_at", since30)),
-    count(ctx.db.from("messages").select("id", { count: "exact", head: true }).eq("business_id", s).eq("role", "assistant").gte("created_at", since30)),
+    // Antwortzeit: Median über die letzten 1000 Nachrichten der 30 Tage
     ctx.db
       .from("messages")
       .select("role, created_at, conversation_id")
@@ -70,40 +65,41 @@ export async function getOverview(ctx: StaffContext, now = new Date()) {
       .gte("created_at", since30)
       .order("created_at", { ascending: false })
       .limit(1000),
-    count(ctx.db.from("campaign_recipients").select("id", { count: "exact", head: true }).eq("business_id", s).eq("status", "sent").gte("sent_at", since30)),
     ctx.db.from("businesses").select("savings_minutes_per_reply, savings_hourly_rate_eur, onboarding_completed_at").eq("id", s).single(),
   ]);
+  if (counts.error) throw new Error("Kennzahlen konnten nicht geladen werden");
+  const c = counts.data as unknown as OverviewCounts;
+  const newConversations = c.new_conversations_7;
+  const waiting = c.waiting;
+  const teamActive = c.team_active;
+  const trialsBooked = c.intro_booked_7;
+  const completed = c.completed_30;
+  const booked7 = c.booked_7;
+  const handoffs30 = c.handoffs_30;
+  const conversations30 = c.conversations_30;
+  const replies30 = c.replies_30;
+  const campaignSends = c.campaign_sends_30;
+  const monthReplies = c.month_replies;
 
-  const [monthConversations, monthReplies, monthTemplates] = await Promise.all([
-    ctx.db.from("conversations").select("id, channel").eq("business_id", s).gte("created_at", sinceMonth).limit(5000),
-    count(ctx.db.from("messages").select("id", { count: "exact", head: true }).eq("business_id", s).eq("role", "assistant").gte("created_at", sinceMonth)),
-    ctx.db.from("usage_events").select("units").eq("business_id", s).eq("kind", "whatsapp_template").gte("created_at", sinceMonth).limit(100_000),
-  ]);
-  const convIds = (monthConversations.data ?? []).map((c) => c.id);
-  const firstRole = new Map<string, string>();
-  for (let i = 0; i < convIds.length; i += 200) {
-    const { data } = await ctx.db
-      .from("messages")
-      .select("conversation_id, role, created_at")
-      .eq("business_id", s)
-      .in("conversation_id", convIds.slice(i, i + 200))
-      .in("role", ["customer", "assistant", "staff"])
-      .order("created_at", { ascending: true })
-      .limit(10_000);
-    for (const m of data ?? []) if (!firstRole.has(m.conversation_id)) firstRole.set(m.conversation_id, m.role);
+  const channelCounts = { whatsappCustomerStarted: 0, whatsappMarketing: 0, freeChannels: 0 };
+  for (const row of c.month_channels) {
+    if (!row.first) continue;
+    if (row.channel === "whatsapp") {
+      if (row.first === "customer") channelCounts.whatsappCustomerStarted += row.n;
+    } else if (row.channel === "instagram" || row.channel === "facebook" || row.channel === "web") {
+      channelCounts.freeChannels += row.n;
+    }
   }
-  const channelCounts = countChannelStarts(monthConversations.data ?? [], firstRole);
   // Marketing-Gespräche zählen über gebuchte Vorlagen (Kampagnen laufen über Chatwoot, nicht über lokale Gespräche)
-  channelCounts.whatsappMarketing = (monthTemplates.data ?? []).reduce((a, u) => a + (u.units ?? 1), 0);
+  channelCounts.whatsappMarketing = Number(c.month_templates);
 
-  const usageTotals = { modelCalls: 0, modelTokens: 0, whatsappOutbound: 0, whatsappInbound: 0 };
-  for (const u of usage.data ?? []) {
-    if (u.kind === "model_call") {
-      usageTotals.modelCalls += 1;
-      usageTotals.modelTokens += u.units;
-    } else if (u.kind === "whatsapp_outbound") usageTotals.whatsappOutbound += u.units;
-    else if (u.kind === "whatsapp_inbound") usageTotals.whatsappInbound += u.units;
-  }
+  const u = (k: string) => c.usage_30[k] ?? { n: 0, units: 0 };
+  const usageTotals = {
+    modelCalls: u("model_call").n,
+    modelTokens: Number(u("model_call").units),
+    whatsappOutbound: Number(u("whatsapp_outbound").units),
+    whatsappInbound: Number(u("whatsapp_inbound").units),
+  };
 
   return {
     metrics: { newConversations, waiting, teamActive, trialsBooked, completed, booked7 },

@@ -27,13 +27,15 @@ test("Anmeldung und Abmeldung", async ({ page }) => {
 
 test("Kette: Inhaber·in wechselt das Studio und sieht nur dessen Daten", async ({ page }) => {
   await login(page);
-  await page.goto("/gespraeche");
+  // Liste ist virtualisiert: gezielt über die Suche prüfen statt auf das DOM der ganzen Liste
+  await page.goto("/gespraeche?q=Lea");
   await expect(page.getByText("Lea Schneider").first()).toBeVisible();
   await page.getByLabel("Betrieb", { exact: true }).first().selectOption({ label: "Demo-Studio Süd" });
   await expect(page.getByRole("heading", { level: 1, name: "Start" })).toBeVisible();
-  await page.goto("/gespraeche");
+  await page.goto("/gespraeche?q=Lea");
+  await expect(page.getByText("Keine Gespräche gefunden.")).toBeVisible();
+  await page.goto("/gespraeche?q=Mara");
   await expect(page.getByText("Mara Vogt").first()).toBeVisible();
-  await expect(page.getByText("Lea Schneider")).toHaveCount(0);
   await page.getByLabel("Betrieb", { exact: true }).first().selectOption({ label: "Demo-Studio Nord" });
   await expect(page.getByRole("heading", { level: 1, name: "Start" })).toBeVisible();
 });
