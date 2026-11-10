@@ -46,6 +46,9 @@ test("Gespräch mit 3.000 Nachrichten öffnet < 2 s; Hochscrollen lädt ältere 
 
   const items = thread.locator('ol[aria-label="Nachrichtenverlauf"] > li');
   await expect(items).toHaveCount(50);
+  // Erst nach der Hydration springt der Verlauf ans Ende und beobachtet den oberen Rand –
+  // vorher wäre scrollTop = 0 wirkungslos (langsame CI-Runner).
+  await expect.poll(() => thread.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
   await thread.evaluate((el) => (el.scrollTop = 0));
   await expect(items).toHaveCount(100);
   // die bisher oberste Nachricht ist weiter sichtbar → Scrollposition gehalten
