@@ -26,7 +26,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   );
 
   return (
-    <BranchProvider value={branchView(staff.branch)}>
+    <BranchProvider value={branchView(staff.branch, staff.externalBookingUrl)}>
     <div
       className="flex min-h-screen flex-col"
       style={{ ["--banner-h" as string]: config.isDemo ? "1.5rem" : "0px" }}

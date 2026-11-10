@@ -46,7 +46,8 @@ Im Prototyp ersetzt ein **Simulator** WhatsApp; es werden keine echten Nachricht
 |---|---|---|
 | Kontakt | Anzeigename, Telefonnummer, Quelle, Interessent·in/Mitglied, Notizen | Kommunikation, Zuordnung |
 | Nachrichten | Text, Zeitpunkt, Absenderrolle | Beantwortung von Anfragen, Übergabe ans Team |
-| Termine | Zeitpunkt, Leistung, Trainer·in | Terminbuchung |
+| Termine / Buchungen | Zeitpunkt, Leistung, Ressource (z. B. Mitarbeiter·in, Tisch), Personenzahl | Terminbuchung |
+| Anfragen (Betriebe ohne Kalender) | Name, Telefon oder E-Mail, Anliegen im Freitext, je Branche weitere Angaben (z. B. Ort/PLZ) | Bearbeitung der Anfrage durch das Team |
 | Mitgliedschaft | Status (nicht gesendet / gesendet / abgeschlossen / unklar), Zeitstempel | Anmeldeprozess begleiten |
 | Einwilligungen/Widersprüche | Art, Status, Quelle, Nachweis-Nachricht | Nachweis (Art. 7 Abs. 1), Beachtung von Widersprüchen |
 | Audit | Aktion, Objekt-ID, Zeitpunkt – **ohne Inhalte, ohne Telefonnummern** | Nachvollziehbarkeit, Sicherheit |
@@ -86,8 +87,8 @@ Nicht erhoben: Geburtsdatum, Adresse, Zahlungsdaten, Gesundheitsdaten. **[App]**
 
 | Recht | Umsetzung |
 |---|---|
-| Auskunft / Datenübertragbarkeit (Art. 15, 20) | „Datenschutz“ → Export (JSON) – nur Inhaber·in/Admin, protokolliert |
-| Löschung (Art. 17) | „Datenschutz“ → Anonymisieren: Name, Telefon, Notizen, alle Nachrichteninhalte entfernt, künftige Termine abgesagt, Erinnerungen storniert, Anmeldelink entwertet; anonyme Zähler bleiben |
+| Auskunft / Datenübertragbarkeit (Art. 15, 20) | „Datenschutz“ → Export (JSON, inkl. Buchungen und Anfragen) – nur Inhaber·in/Admin, protokolliert |
+| Löschung (Art. 17) | „Datenschutz“ → Anonymisieren: Name, Telefon, Notizen, alle Nachrichteninhalte und die Angaben in Anfragen entfernt, künftige Termine abgesagt, Erinnerungen storniert, Anmeldelink entwertet; anonyme Zähler bleiben |
 | Widerspruch (Art. 21) | Chat-Abmeldung oder Erfassung durch das Team |
 | Berichtigung (Art. 16) | Anzeigename/Notizen in der Kundenkarte |
 
@@ -95,7 +96,7 @@ Fristen (in der Regel ein Monat, Art. 12 Abs. 3) und Identitätsprüfung organis
 
 ## 8. Speicherdauer
 
-Es gibt **keine allgemeingültige Pflichtfrist**; die App erfindet keine. Das Studio legt unter „Datenschutz“ eine Frist für Inhalte abgeschlossener Gespräche fest; ohne Festlegung wird nichts automatisch gelöscht. Für Vertrags- und Buchhaltungsunterlagen (z. B. § 147 AO, § 257 HGB) ist der Anmeldeanbieter bzw. das Studio zuständig – diese Daten liegen nicht in dieser App. **[Studio]**
+Es gibt **keine allgemeingültige Pflichtfrist**; die App erfindet keine. Das Studio legt unter „Datenschutz“ eine Frist für Inhalte abgeschlossener Gespräche fest; ohne Festlegung wird nichts automatisch gelöscht. Dieselbe Frist gilt für die Angaben in erledigten Anfragen; offene Anfragen bleiben unberührt. Testanfragen aus dem Testchat werden nach 24 Stunden entfernt. Für Vertrags- und Buchhaltungsunterlagen (z. B. § 147 AO, § 257 HGB) ist der Anmeldeanbieter bzw. das Studio zuständig – diese Daten liegen nicht in dieser App. **[Studio]**
 
 Offen: Fristen für Audit-Ereignisse, Nutzungszähler und abgesagte Termine festlegen. **[Studio]**
 

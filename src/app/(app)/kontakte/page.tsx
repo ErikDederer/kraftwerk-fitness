@@ -104,7 +104,7 @@ export default async function KontaktePage({ searchParams }: PageProps<"/kontakt
               <Link href={params({ k: undefined })} className="flex items-center gap-1.5 border-b px-4 py-2.5 text-sm text-muted-foreground hover:text-foreground lg:hidden">
                 <ArrowLeft className="size-4" aria-hidden /> Zurück zur Liste
               </Link>
-              <ContactPanel detail={detail} isAdmin={isAdmin} isDemo={ctx.config.isDemo} branch={branchView(ctx.branch)} />
+              <ContactPanel detail={detail} isAdmin={isAdmin} isDemo={ctx.config.isDemo} branch={branchView(ctx.branch, ctx.externalBookingUrl)} />
             </>
           ) : (
             <p className="p-6 text-sm text-muted-foreground">{selectedId ? "Kontakt nicht gefunden." : "Wähle links einen Kontakt, um Details zu sehen."}</p>

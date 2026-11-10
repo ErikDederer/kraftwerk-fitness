@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CalendarCheck, CalendarDays, ChevronRight, Circle, CircleCheck, Hand, History, Inbox, PiggyBank, Presentation, Receipt, UserRound, type LucideIcon } from "lucide-react";
+import { CalendarCheck, CalendarDays, ChevronRight, Circle, CircleCheck, ClipboardList, Hand, History, Inbox, Link2, PiggyBank, Presentation, Receipt, UserRound, type LucideIcon } from "lucide-react";
 import { SavingsCard } from "@/components/dashboard/savings-card";
 import { EmptyState } from "@/components/empty-state";
 import { AutoRefresh } from "@/components/inbox/auto-refresh";
@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { requireStaffPage } from "@/server/auth/context";
 import { getBusinessBilling } from "@/server/billing/budget";
 import { getChannelState } from "@/server/chatwoot/channels";
+import { getBookingLinksSent7, getInquiryCounts } from "@/server/queries/inquiries";
 import { getAttention, getOverview, getSetupChecklist } from "@/server/queries/overview";
 import { createServiceClient } from "@/server/supabase/clients";
 
@@ -60,6 +61,12 @@ export default async function StartPage({ searchParams }: PageProps<"/start">) {
     canEdit ? getChannelState(createServiceClient(), ctx.config, ctx.businessId) : Promise.resolve(null),
   ]);
   const checklist = canEdit && channels ? await getSetupChecklist(ctx, channels.connected.length) : [];
+  // Zweite Kennzahl je nach Art des Betriebs: Buchungen, Anfragen (ohne Kalender) oder gesendete Buchungslinks
+  const isLead = ctx.branch.booking_model === "lead";
+  const [inquiryCounts, linksSent] = await Promise.all([
+    isLead ? getInquiryCounts(ctx) : Promise.resolve(null),
+    !isLead && ctx.externalBookingUrl ? getBookingLinksSent7(ctx) : Promise.resolve(null),
+  ]);
   const openItems = checklist.filter((c) => !c.done).length;
   const prices = ctx.config.costs.whatsapp ?? DEFAULT_WHATSAPP_PRICES;
   const saved =
@@ -101,8 +108,21 @@ export default async function StartPage({ searchParams }: PageProps<"/start">) {
       />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Metric icon={Inbox} label="Neue Anfragen" value={o.metrics.newConversations} hint="letzte 7 Tage" href="/gespraeche" />
-        <Metric icon={CalendarCheck} label={`Gebuchte ${v.booking_plural}`} value={o.metrics.booked7} hint="letzte 7 Tage" href="/termine" />
+        <Metric icon={Inbox} label={isLead ? "Neue Gespräche" : "Neue Anfragen"} value={o.metrics.newConversations} hint="letzte 7 Tage" href="/gespraeche" />
+        {inquiryCounts ? (
+          <Metric
+            icon={ClipboardList}
+            label="Neue Anfragen"
+            value={inquiryCounts.created7}
+            hint={inquiryCounts.open ? `${inquiryCounts.open} noch offen` : "letzte 7 Tage"}
+            href="/termine"
+            warn={inquiryCounts.open > 0}
+          />
+        ) : linksSent !== null ? (
+          <Metric icon={Link2} label="Buchungslink gesendet" value={linksSent} hint="letzte 7 Tage" href="/termine" />
+        ) : (
+          <Metric icon={CalendarCheck} label={`Gebuchte ${v.booking_plural}`} value={o.metrics.booked7} hint="letzte 7 Tage" href="/termine" />
+        )}
         <Metric
           icon={Hand}
           label="Wartet auf dich"

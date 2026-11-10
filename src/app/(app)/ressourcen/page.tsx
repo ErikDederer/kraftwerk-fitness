@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/page-header";
 import { ResourceEditor } from "@/components/resources/resource-editor";
+import { redirect } from "next/navigation";
 import { requireStaffPage } from "@/server/auth/context";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -11,6 +12,8 @@ export async function generateMetadata(): Promise<Metadata> {
 /** Ressourcen des Betriebs (Mitarbeitende, Tische, Räume, Hebebühnen …) mit Plätzen und buchbaren Zeiten. */
 export default async function RessourcenPage() {
   const ctx = await requireStaffPage();
+  // Ohne eigenen Kalender (Anfragen, eigene Buchungssoftware) gibt es keine Ressourcen zu pflegen
+  if (ctx.branch.booking_model === "lead" || ctx.externalBookingUrl) redirect("/termine");
   const v = ctx.branch.vocabulary;
   const canEdit = ctx.role === "owner" || ctx.role === "admin";
   const [{ data: resources }, { data: avail }] = await Promise.all([

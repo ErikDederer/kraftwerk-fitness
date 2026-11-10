@@ -195,14 +195,14 @@ isOneToOne: false
                   ]
                 },"businesses": {
                   Row: {
-                    "address_form": string,"assistant_enabled": boolean,"assistant_name": string,"booking_lead_minutes": number,"branch_code": string,"created_at": string,"crm_provider": string,"followup_enabled": boolean,"id": string,"marketing_broadcasts_enabled": boolean,"name": string,"onboarding_completed_at": string | null,"retention_days_closed_conversations": number | null,"savings_hourly_rate_eur": number,"savings_minutes_per_reply": number,"slug": string | null,"timezone": string
+                    "address_form": string,"assistant_enabled": boolean,"assistant_name": string,"booking_lead_minutes": number,"branch_code": string,"created_at": string,"crm_provider": string,"external_booking_url": string | null,"followup_enabled": boolean,"id": string,"marketing_broadcasts_enabled": boolean,"name": string,"onboarding_completed_at": string | null,"retention_days_closed_conversations": number | null,"savings_hourly_rate_eur": number,"savings_minutes_per_reply": number,"slug": string | null,"timezone": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address_form"?: string,"assistant_enabled"?: boolean,"assistant_name"?: string,"booking_lead_minutes"?: number,"branch_code"?: string,"created_at"?: string,"crm_provider"?: string,"followup_enabled"?: boolean,"id"?: string,"marketing_broadcasts_enabled"?: boolean,"name": string,"onboarding_completed_at"?: string | null,"retention_days_closed_conversations"?: number | null,"savings_hourly_rate_eur"?: number,"savings_minutes_per_reply"?: number,"slug"?: string | null,"timezone"?: string
+                    "address_form"?: string,"assistant_enabled"?: boolean,"assistant_name"?: string,"booking_lead_minutes"?: number,"branch_code"?: string,"created_at"?: string,"crm_provider"?: string,"external_booking_url"?: string | null,"followup_enabled"?: boolean,"id"?: string,"marketing_broadcasts_enabled"?: boolean,"name": string,"onboarding_completed_at"?: string | null,"retention_days_closed_conversations"?: number | null,"savings_hourly_rate_eur"?: number,"savings_minutes_per_reply"?: number,"slug"?: string | null,"timezone"?: string
                   }
                   Update: {
-                    "address_form"?: string,"assistant_enabled"?: boolean,"assistant_name"?: string,"booking_lead_minutes"?: number,"branch_code"?: string,"created_at"?: string,"crm_provider"?: string,"followup_enabled"?: boolean,"id"?: string,"marketing_broadcasts_enabled"?: boolean,"name"?: string,"onboarding_completed_at"?: string | null,"retention_days_closed_conversations"?: number | null,"savings_hourly_rate_eur"?: number,"savings_minutes_per_reply"?: number,"slug"?: string | null,"timezone"?: string
+                    "address_form"?: string,"assistant_enabled"?: boolean,"assistant_name"?: string,"booking_lead_minutes"?: number,"branch_code"?: string,"created_at"?: string,"crm_provider"?: string,"external_booking_url"?: string | null,"followup_enabled"?: boolean,"id"?: string,"marketing_broadcasts_enabled"?: boolean,"name"?: string,"onboarding_completed_at"?: string | null,"retention_days_closed_conversations"?: number | null,"savings_hourly_rate_eur"?: number,"savings_minutes_per_reply"?: number,"slug"?: string | null,"timezone"?: string
                   }
                   Relationships: [
                     {
@@ -386,6 +386,38 @@ isOneToOne: false
       columns: ["business_id"]
 isOneToOne: false
       referencedRelation: "businesses"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"inquiries": {
+                  Row: {
+                    "business_id": string,"contact_id": string,"conversation_id": string | null,"created_at": string,"fields": NonNullable<Json>,"id": string,"idempotency_key": string,"is_test": boolean,"status": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "business_id": string,"contact_id": string,"conversation_id"?: string | null,"created_at"?: string,"fields"?: NonNullable<Json>,"id"?: string,"idempotency_key": string,"is_test"?: boolean,"status"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "business_id"?: string,"contact_id"?: string,"conversation_id"?: string | null,"created_at"?: string,"fields"?: NonNullable<Json>,"id"?: string,"idempotency_key"?: string,"is_test"?: boolean,"status"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "inquiries_business_id_fkey"
+      columns: ["business_id"]
+isOneToOne: false
+      referencedRelation: "businesses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "inquiries_contact_id_fkey"
+      columns: ["contact_id"]
+isOneToOne: false
+      referencedRelation: "contacts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "inquiries_conversation_id_fkey"
+      columns: ["conversation_id"]
+isOneToOne: false
+      referencedRelation: "conversations"
       referencedColumns: ["id"]
     }
                   ]
@@ -774,8 +806,16 @@ isOneToOne: false
 "contact_counts":
 { Args: { "p_business_id": string,"p_completed_since"?: string,"p_q"?: string }; Returns: Json
                            },
+"create_inquiry":
+{ Args: { "p_business_id": string,"p_contact_id": string,"p_conversation_id": string,"p_fields": Json,"p_idempotency_key": string }; Returns: {
+              "inquiry_id": string,"status": string
+            }[]
+                           },
 "followup_grant_consent":
 { Args: { "p_business_id": string,"p_contact_id": string,"p_conversation_id": string,"p_due_at": string,"p_message_id": string }; Returns: boolean
+                           },
+"inquiry_counts":
+{ Args: { "p_business_id": string,"p_since7": string }; Returns: Json
                            },
 "membership_record_event":
 { Args: { "p_event": string,"p_external_id": string,"p_token": string }; Returns: string
@@ -849,6 +889,9 @@ isOneToOne: false
 "purge_test_bookings":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"purge_test_inquiries":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "staff_anonymize_contact":
 { Args: { "p_contact_id": string }; Returns: undefined
                            },
@@ -896,6 +939,9 @@ isOneToOne: false
                            },
 "staff_send_message":
 { Args: { "p_body": string,"p_conversation_id": string }; Returns: string
+                           },
+"staff_set_inquiry_status":
+{ Args: { "p_inquiry_id": string,"p_status": string }; Returns: undefined
                            },
 "staff_take_over":
 { Args: { "p_conversation_id": string }; Returns: undefined

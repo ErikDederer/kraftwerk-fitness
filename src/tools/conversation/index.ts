@@ -7,6 +7,7 @@ import type { CustomerTexts, BusinessVoice } from "@/domain/voice";
 import type { AppConfig } from "@/server/config";
 import type { Db } from "@/server/supabase/clients";
 import { bookingHandlers } from "./booking";
+import { leadHandlers } from "./leads";
 import { membershipHandlers } from "./membership";
 
 /**
@@ -67,18 +68,28 @@ const baseHandlers: HandlerMap = {
   },
 };
 
-const handlers: HandlerMap = { ...baseHandlers, ...bookingHandlers, ...membershipHandlers };
+const handlers: HandlerMap = { ...baseHandlers, ...bookingHandlers, ...membershipHandlers, ...leadHandlers };
 
 const MEMBERSHIP_TOOLS: ToolName[] = ["get_membership_status", "get_membership_link"];
 const BOOKING_TOOLS: ToolName[] = ["find_availability", "select_slot", "create_booking"];
 
-/** Werkzeuge je Branchenpaket: Online-Anmeldung nur mit membership_flow, Kalender nicht bei Leads. */
-export function availableTools(branch?: Pick<PromptBranch, "bookingModel" | "membershipFlow">): ToolName[] {
+/**
+ * Werkzeuge je Betrieb: Online-Anmeldung nur mit membership_flow; Kalender weder bei Leads noch mit
+ * externem Buchungslink (dann get_booking_link); Anfragen nur im Lead-Modell.
+ */
+export function availableTools(branch?: Pick<PromptBranch, "bookingModel" | "membershipFlow" | "externalBooking">): ToolName[] {
   const all = Object.keys(handlers) as ToolName[];
-  if (!branch) return all;
-  return all.filter(
-    (t) => (branch.membershipFlow || !MEMBERSHIP_TOOLS.includes(t)) && (branch.bookingModel !== "lead" || !BOOKING_TOOLS.includes(t)),
-  );
+  // Ohne Paket (alte Tests): der ursprüngliche Werkzeugsatz
+  if (!branch) return all.filter((t) => t !== "create_inquiry" && t !== "get_booking_link");
+  const lead = branch.bookingModel === "lead";
+  const external = !lead && branch.externalBooking === true;
+  return all.filter((t) => {
+    if (MEMBERSHIP_TOOLS.includes(t)) return branch.membershipFlow;
+    if (BOOKING_TOOLS.includes(t)) return !lead && !external;
+    if (t === "create_inquiry") return lead;
+    if (t === "get_booking_link") return external;
+    return true;
+  });
 }
 
 export function createToolExecutor(ctx: ToolContext): ToolExecutor {

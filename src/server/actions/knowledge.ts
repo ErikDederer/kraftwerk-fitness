@@ -53,6 +53,45 @@ export async function updateBusinessSettings(input: z.infer<typeof settingsSchem
   }
 }
 
+const bookingLinkSchema = z
+  .string()
+  .trim()
+  .max(300)
+  .refine((v) => v === "" || /^https:\/\/[^\s]{4,}$/.test(v), "Der Link muss mit https:// beginnen.")
+  .refine((v) => {
+    if (v === "") return true;
+    try {
+      return new URL(v).protocol === "https:";
+    } catch {
+      return false;
+    }
+  }, "Das ist kein gültiger Link.");
+
+/**
+ * Buchungslink der eigenen Software (z. B. Treatwell, Booksy, OpenTable). Gesetzt: Die Assistentin verschickt
+ * den Link und bucht nicht selbst. Leer: eigener Kalender. Nur Inhaber·in/Admin (zusätzlich RLS + Spaltenrechte).
+ */
+export async function updateExternalBookingLink(url: string): Promise<ActionResult> {
+  try {
+    const ctx = await requireStaff(["owner", "admin"]);
+    const parsed = bookingLinkSchema.safeParse(url);
+    if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Ungültiger Link." };
+    if (ctx.branch.booking_model === "lead") return { ok: false, error: "Dein Betrieb nimmt Anfragen auf – ein Buchungslink ist hier nicht nötig." };
+    if (!rateLimit(`booking-link:${ctx.userId}`, 20, 60_000).ok) return { ok: false, error: "Zu viele Änderungen – bitte kurz warten." };
+    const { data, error } = await ctx.db
+      .from("businesses")
+      .update({ external_booking_url: parsed.data || null })
+      .eq("id", ctx.businessId)
+      .select("id");
+    if (error || !data?.length) return { ok: false, error: "Speichern nicht möglich." };
+    revalidatePath("/", "layout");
+    return { ok: true };
+  } catch (e) {
+    if (e instanceof AuthorizationError) return { ok: false, error: e.message };
+    return { ok: false, error: "Speichern nicht möglich." };
+  }
+}
+
 const profileSchema = z.object({
   name: z.string().trim().min(1).max(120),
   assistant_name: z

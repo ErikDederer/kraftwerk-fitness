@@ -1,5 +1,6 @@
 import { parseDateHint } from "@/domain/date-hints";
 import { isAffirmative, isGreetingOnly, isNegative, normalize, u, wantsHuman } from "@/domain/intents";
+import { leadQuestion, looksLikeContact, missingLeadFields, type LeadField } from "@/domain/leads";
 import type { KNOWLEDGE_TOPICS } from "@/tools/schemas";
 import type { ModelAdapter, ModelContext, ModelMessage, ModelResponse, ServiceCode, ToolCall } from "./types";
 
@@ -35,7 +36,18 @@ const TOPIC_PATTERNS: [Topic, RegExp][] = [
   ["group_size", u(/\b(gruppe\w*|wie viele personen|große runde)\b/)],
   ["aftercare", u(/\b(pflege\w*|nachsorge|heilung)\b/)],
   ["design", u(/\b(entwurf|motiv|vorlage)\b/)],
+  ["area", u(/\b(kommt ihr (auch )?(nach|zu)|fahrt ihr (auch )?(nach|bis)|einzugsgebiet|umkreis|in welcher region)\b/)],
+  ["process", u(/\b(ablauf|wie läuft|wie schnell|wie lange dauert)\b/)],
+  ["emergency", u(/\b(notdienst|notfall|notfälle)\b/)],
+  ["documents", u(/\b(unterlagen|dokumente|schufa|selbstauskunft)\b/)],
+  ["test_drive", u(/\b(probefahrt\w*|probe fahren)\b/)],
+  ["financing", u(/\b(finanzier\w*|leasing|ratenzahlung|inzahlung\w*)\b/)],
 ];
+
+/** Wunsch, etwas aufzunehmen bzw. zu beauftragen (Lead-Modell). */
+const LEAD_RE = u(/\b(anfrage\w*|anfragen|angebot\w*|kostenvoranschlag|auftrag|beauftragen|besichtig\w*|vor ort|vorbeikommen|vorbeischauen|termin\w*|interesse|interessiere)\b/);
+/** Nur der Wunsch ohne Inhalt („Ich bräuchte ein Angebot.“) – dann zuerst fragen, worum es geht. */
+const LEAD_GENERIC_RE = u(/^(hallo[,!]? )?(ich )?(möchte|hätte|bräuchte|brauche|will|wollte|würde)?( gern| gerne| bitte)?( eine?n?)? ?(anfrage|angebot|kostenvoranschlag|termin|beratung)( stellen| haben| machen| vereinbaren| anfragen)?[.! ]*$/);
 
 const BOOKING_RE = u(
   /\b(buchen|buchung|termin\w*|probetraining|probe\w*|ausprobieren|vorbeikommen|beratung|personal ?training|einweisung|reservier\w*|tisch|plätze|platz|frei)\b/,
@@ -131,12 +143,25 @@ function reofferSlots(offers: { label: string; resourceName: string }[]): ModelR
 }
 
 /** Alle Wissensthemen, die in der Nachricht vorkommen (Reihenfolge wie im Text). */
-export function detectTopics(t: string, known?: readonly string[]): Topic[] {
+export function detectTopics(t: string, known?: readonly { key: string; title?: string }[]): Topic[] {
   const found: { topic: Topic; index: number }[] = [];
+  const keys = known?.map((k) => k.key);
   for (const [topic, re] of TOPIC_PATTERNS) {
-    if (known && !known.includes(topic)) continue;
+    if (keys && !keys.includes(topic)) continue;
     const m = re.exec(t);
     if (m) found.push({ topic, index: m.index });
+  }
+  // Themen aus dem Branchenpaket ohne eigenes Muster: über ein Wort ihres Titels („Notdienst“, „Probefahrt“)
+  for (const k of known ?? []) {
+    if (!k.title || k.key === "handoff_rules" || found.some((f) => f.topic === k.key)) continue;
+    // Wörter wie „Termin“ im Titel („Ohne Termin“) sind kein Thema, sondern ein Buchungswunsch
+    for (const w of normalize(k.title).split(/[^\p{L}]+/u).filter((x) => x.length >= 6 && !BOOKING_RE.test(x))) {
+      const index = t.indexOf(w);
+      if (index !== -1) {
+        found.push({ topic: k.key, index });
+        break;
+      }
+    }
   }
   return found.sort((a, b) => a.index - b.index).map((f) => f.topic);
 }
@@ -225,6 +250,16 @@ function afterTools(results: { name: string; data: Record<string, unknown> }[], 
   }
   const last = results[results.length - 1];
   const d = last.data;
+  if (last.name === "create_inquiry" && Array.isArray(d.missing) && d.missing.length > 0) {
+    // Der Server kennt Name/Telefon evtl. schon – gefragt wird nur, was wirklich fehlt
+    const first = d.missing[0] as { key: string; label: string };
+    return { type: "text", text: leadQuestion({ ...first, required: true }), awaiting: "lead_field", lead: { fields: {}, asking: first.key } };
+  }
+  // Wissensfrage plus Buchungslink in einem Schritt: Antwort aus dem Wissen, der Link kam als eigene Nachricht
+  if (last.name === "get_booking_link" && d.status === "sent" && info.length > 0) {
+    const parts = info.map((r) => String(r.data.content ?? "").trim()).filter(Boolean);
+    if (parts.length) return { type: "text", text: `${parts.join("\n\n")}\n\nDen Link zur Online-Buchung habe ich dir geschickt – dort siehst du alle freien Zeiten.` };
+  }
   if (typeof d.error === "string") {
     return { type: "text", text: UNKNOWN, awaiting: "handoff_offer" };
   }
@@ -281,6 +316,23 @@ function afterTools(results: { name: string; data: Record<string, unknown> }[], 
         };
       }
       return { type: "text", text: "Das hat leider nicht geklappt. Soll ich dich mit unserem Team verbinden?", awaiting: "handoff_offer" };
+    case "create_inquiry": {
+      const v = ctx.branch?.vocabulary;
+      if (d.status === "created") {
+        const lines = ((d.summary as { label: string; value: string }[] | undefined) ?? []).map((l) => `• ${l.label}: ${l.value}`).join("\n");
+        return {
+          type: "text",
+          text: `Danke! Ich habe deine ${v?.booking ?? "Anfrage"} an unser Team weitergegeben:\n${lines}\n\nWir melden uns so schnell wie möglich bei dir. Kann ich dir sonst noch helfen?`,
+          lead: null,
+        };
+      }
+      return { type: "text", text: "Das hat leider nicht geklappt. Soll ich dich mit unserem Team verbinden?", awaiting: "handoff_offer", lead: null };
+    }
+    case "get_booking_link":
+      return {
+        type: "text",
+        text: `Ich habe dir den Link zur Online-Buchung geschickt. Dort siehst du alle freien Zeiten und kannst direkt ${ctx.branch?.vocabulary.booking_verb ?? "buchen"}. Kann ich dir sonst noch helfen?`,
+      };
     case "get_membership_status":
       return {
         type: "text",
@@ -301,7 +353,7 @@ function afterTools(results: { name: string; data: Record<string, unknown> }[], 
 }
 
 function slotSearch(text: string, ctx: ModelContext, service: ServiceCode): ModelResponse | undefined {
-  const hint = parseDateHint(text, ctx.today);
+  const hint = parseDateHint(text, ctx.today, /(\d{2}:\d{2})$/.exec(ctx.nowLabel)?.[1]);
   if (!hint) return undefined;
   const resource = ctx.resourceNames.find((n) => normalize(text).includes(normalize(n.split(" ")[0])));
   const party = detectPartySize(text) ?? ctx.state.bookingParty;
@@ -314,6 +366,55 @@ function slotSearch(text: string, ctx: ModelContext, service: ServiceCode): Mode
     ...(hint.around ? { around: hint.around } : {}),
     ...(resource ? { resource_name: resource } : {}),
   });
+}
+
+/** Nächste Rückfrage einer Anfrage – oder, wenn alles da ist, die Anfrage aufnehmen. */
+function continueLead(ctx: ModelContext, fields: Record<string, string>, intro = ""): ModelResponse {
+  const spec: LeadField[] = ctx.branch?.leadFields ?? [];
+  // Was der Kanal schon kennt (WhatsApp: Name und Telefonnummer), wird nicht erfragt – der Server ergänzt es
+  const missing = missingLeadFields(fields, spec).filter((f) => !(f.key === "contact" && ctx.known?.phone) && !(f.key === "name" && ctx.known?.name));
+  if (missing.length === 0) return call("create_inquiry", { fields });
+  return { type: "text", text: `${intro}${leadQuestion(missing[0])}`, awaiting: "lead_field", lead: { fields, asking: missing[0].key } };
+}
+
+/** Neues Anliegen in einem Betrieb ohne Kalender: als Anfrage aufnehmen. */
+function startLead(text: string, t: string, ctx: ModelContext): ModelResponse {
+  const spec: LeadField[] = ctx.branch?.leadFields ?? [];
+  const fields = { ...(ctx.state.lead?.fields ?? {}) };
+  const hasTopic = spec.some((f) => f.key === "topic");
+  // Die Nachricht selbst ist das Anliegen – außer sie nennt nur den Wunsch („Ich bräuchte ein Angebot.“)
+  if (hasTopic && !fields.topic && !LEAD_GENERIC_RE.test(t)) fields.topic = text.trim().slice(0, 500);
+  const v = ctx.branch?.vocabulary;
+  const intro = fields.topic
+    ? `Das gebe ich gern an unser Team weiter – dafür brauche ich nur kurz ein paar Angaben. `
+    : `Gern nehme ich deine ${v?.booking ?? "Anfrage"} auf. `;
+  return continueLead(ctx, fields, intro);
+}
+
+/** Antwort auf die zuletzt gestellte Rückfrage einer Anfrage. */
+function answerLeadField(text: string, t: string, ctx: ModelContext): ModelResponse | undefined {
+  const draft = ctx.state.lead!;
+  const spec: LeadField[] = ctx.branch?.leadFields ?? [];
+  const field = spec.find((f) => f.key === draft.asking);
+  if (!field) return undefined;
+  if (isNegative(t) || /^(abbrechen|vergiss es|doch nicht|egal)\b/u.test(t)) {
+    return { type: "text", text: "Alles klar, ich nehme nichts auf. Kann ich dir sonst noch helfen?", lead: null };
+  }
+  // Zwischenfrage aus dem Wissen („Was kostet das eigentlich?“): beantworten, die Anfrage bleibt gemerkt
+  if (/\?\s*$/.test(text) && field.key !== "topic") {
+    const topics = detectTopics(t, ctx.branch?.topics);
+    if (topics.length > 0) return callTopics(topics);
+  }
+  if (field.key === "contact" && !looksLikeContact(text)) {
+    return {
+      type: "text",
+      text: `Das sieht nicht nach einer Telefonnummer oder E-Mail-Adresse aus. ${leadQuestion(field)}`,
+      awaiting: "lead_field",
+      lead: { fields: draft.fields, asking: field.key },
+    };
+  }
+  const value = field.key === "name" ? text.replace(/^\s*(ich heiße|ich bin|mein name ist|hier ist|name:?)\s+/iu, "").replace(/[.!]+$/, "") : text;
+  return continueLead(ctx, { ...draft.fields, [field.key]: value.trim().slice(0, 500) }, field.key === "name" ? `Danke, ${value.trim().split(" ")[0]}! ` : "");
 }
 
 export function createMockModel(): ModelAdapter {
@@ -360,10 +461,14 @@ export function createMockModel(): ModelAdapter {
         }
         const search = has("find_availability") ? slotSearch(text, ctx, ctx.state.bookingService ?? defaultService(ctx)) : undefined;
         if (search) return search;
-        const topics = detectTopics(t, ctx.branch?.topics.map((x) => x.key));
+        const topics = detectTopics(t, ctx.branch?.topics);
         if (topics.length > 0) return callTopics(topics);
         // Nicht verstanden: Termine noch einmal kurz anbieten – nicht an das Team übergeben
         return reofferSlots(offers);
+      }
+      if (awaiting === "lead_field" && has("create_inquiry") && ctx.state.lead?.asking) {
+        const answered = answerLeadField(text, t, ctx);
+        if (answered) return answered;
       }
       if (awaiting === "booking_when" && has("find_availability")) {
         const search = slotSearch(text, ctx, ctx.state.bookingService ?? defaultService(ctx));
@@ -374,7 +479,21 @@ export function createMockModel(): ModelAdapter {
 
       // Neue Anliegen
       if (has("get_membership_status") && MEMBERSHIP_STATUS_RE.test(t)) return call("get_membership_status");
-      const topics = detectTopics(t, ctx.branch?.topics.map((x) => x.key));
+      const topics = detectTopics(t, ctx.branch?.topics);
+      // Betrieb mit eigener Buchungssoftware: Link schicken statt selbst Zeiten zu suchen
+      if (BOOKING_RE.test(t) && has("get_booking_link")) {
+        const questions = topics.filter((x) => x !== "services");
+        return questions.length > 0
+          ? { type: "tool_calls", calls: [...questions.slice(0, 2).map((topic) => toolCall("get_info", { topic })), toolCall("get_booking_link")] }
+          : call("get_booking_link");
+      }
+      // Betrieb ohne Kalender: reine Wissensfragen beantworten, alles andere als Anfrage aufnehmen
+      if (has("create_inquiry")) {
+        const explicit = LEAD_RE.test(t);
+        if (topics.length > 0 && !explicit) return callTopics(topics);
+        const smallTalk = isGreetingOnly(t) || isAffirmative(t) || isNegative(t) || /^(danke|vielen dank|dankeschön|merci|super danke)\b/u.test(t);
+        if (!smallTalk && (explicit || t.length >= 12 || ctx.state.lead)) return startLead(text, t, ctx);
+      }
       if (BOOKING_RE.test(t) && has("find_availability")) {
         const service = detectService(t, ctx.branch?.services) ?? ctx.state.bookingService ?? defaultService(ctx);
         const search = slotSearch(text, ctx, service);

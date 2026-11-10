@@ -87,13 +87,13 @@ const budgetJob: SchedulerJob = {
   },
 };
 
-/** Testbuchungen aus dem Testchat nach 24 Stunden entfernen. */
+/** Testbuchungen und Testanfragen aus dem Testchat nach 24 Stunden entfernen. */
 const testBookingsJob: SchedulerJob = {
   name: "test-bookings",
   async run(db) {
-    const { data, error } = await db.rpc("purge_test_bookings");
-    if (error) throw new Error("Testbuchungen konnten nicht entfernt werden");
-    return { removed: data ?? 0 };
+    const [bookings, inquiries] = await Promise.all([db.rpc("purge_test_bookings"), db.rpc("purge_test_inquiries")]);
+    if (bookings.error || inquiries.error) throw new Error("Testdaten konnten nicht entfernt werden");
+    return { removed: bookings.data ?? 0, inquiries: inquiries.data ?? 0 };
   },
 };
 

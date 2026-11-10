@@ -1,5 +1,5 @@
 import { parseToolArgs, toolSpecsForModel, type ToolName } from "@/tools/schemas";
-import type { Awaiting, ModelAdapter, ModelContext, ModelMessage, ModelUsage, ServiceCode } from "./types";
+import type { Awaiting, LeadDraft, ModelAdapter, ModelContext, ModelMessage, ModelUsage, ServiceCode } from "./types";
 
 /** Ergebnis eines Werkzeugaufrufs (serverseitig ausgeführt). */
 export type ToolOutcome = {
@@ -23,6 +23,7 @@ export type RunResult =
       awaiting?: Awaiting;
       bookingService?: ServiceCode;
       bookingParty?: number;
+      lead?: LeadDraft | null;
       toolCalls: string[];
       usage: ModelUsage;
     }
@@ -86,6 +87,7 @@ export async function runAssistant(opts: {
           awaiting: response.awaiting,
           bookingService: response.bookingService,
           bookingParty: response.bookingParty,
+          lead: response.lead,
           toolCalls,
           usage,
         };

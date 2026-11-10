@@ -20,6 +20,12 @@ const stateSchema = z.object({
   offers: z.array(offerSchema).max(3).optional(),
   offersCreatedAt: z.string().optional(),
   pendingSlotId: z.string().regex(/^S[1-3]$/).optional(),
+  lead: z
+    .object({
+      fields: z.record(z.string().regex(/^[a-z][a-z0-9_]{1,39}$/), z.string().max(500)),
+      asking: z.string().regex(/^[a-z][a-z0-9_]{1,39}$/).optional(),
+    })
+    .optional(),
 });
 
 /** Liest den gespeicherten Zustand defensiv; Ungültiges wird verworfen. */

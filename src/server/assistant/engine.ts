@@ -7,6 +7,7 @@ import { getBranchPackage } from "@/server/branches";
 import { runAssistant } from "@/assistant/runner";
 import type { AssistantState, ModelAdapter, ModelContext, ModelMessage } from "@/assistant/types";
 import { isAffirmative, isNegative, isOptOut, mentionsHealth } from "@/domain/intents";
+import { cleanLeadFields, usableContactName } from "@/domain/leads";
 import { berlinToUtc, berlinYmd, formatBerlin } from "@/lib/time";
 import type { AppConfig } from "@/server/config";
 import type { Db } from "@/server/supabase/clients";
@@ -64,7 +65,7 @@ export function getModelAdapter(config: AppConfig): ModelAdapter {
 async function loadContext(db: Db, businessId: string, conversationId: string) {
   const { data: conv, error } = await db
     .from("conversations")
-    .select("id, business_id, contact_id, status, ai_epoch, assistant_state, businesses(name, assistant_name, address_form, assistant_enabled, branch_code)")
+    .select("id, business_id, contact_id, status, ai_epoch, assistant_state, businesses(name, assistant_name, address_form, assistant_enabled, branch_code, external_booking_url), contacts(phone, display_name)")
     .eq("id", conversationId)
     .eq("business_id", businessId)
     .single();
@@ -261,6 +262,8 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
     membershipFlow: pkg.features.membership_flow === true,
     topics: questionnaireFor(pkg).map((q) => ({ key: q.key, title: q.title })),
     services: (services ?? []).map((s) => ({ code: s.code, name: s.name, maxParty: s.max_party })),
+    leadFields: pkg.lead_fields,
+    externalBooking: Boolean(conv.businesses?.external_booking_url),
   };
   const tools = availableTools(branch);
   const modelContext: ModelContext = {
@@ -270,6 +273,7 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
     availableTools: tools,
     resourceNames: (resources ?? []).map((t) => t.name),
     branch,
+    known: { phone: Boolean(conv.contacts?.phone), name: Boolean(usableContactName(conv.contacts?.display_name)) },
   };
   const history = await buildHistory(db, input.businessId, input.conversationId, config.assistant.maxHistoryMessages);
   const messages: ModelMessage[] = [
@@ -359,6 +363,13 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
       }
       if (result.bookingService) next.bookingService = result.bookingService;
       if (result.bookingParty) next.bookingParty = result.bookingParty;
+      // Zwischenstand einer Anfrage (nur Mock): ausschließlich Felder des Pakets, bereinigt
+      if (result.lead === null) delete next.lead;
+      else if (result.lead && branch.bookingModel === "lead") {
+        const asking = pkg.lead_fields.some((f) => f.key === result.lead?.asking) ? result.lead.asking : undefined;
+        next.lead = { fields: { ...(next.lead?.fields ?? {}), ...cleanLeadFields(result.lead.fields, pkg.lead_fields) }, ...(asking ? { asking } : {}) };
+      }
+      if (next.awaiting !== "lead_field" && next.lead) delete next.lead.asking;
       if (!next.awaiting) delete next.awaiting;
       if (next.awaiting !== "booking_confirmation") delete next.pendingSlotId;
       await saveState(next);

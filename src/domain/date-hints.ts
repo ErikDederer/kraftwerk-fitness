@@ -53,7 +53,7 @@ function detectAround(t: string): string | undefined {
  * Liest grobe Termin-Wünsche aus deutschem Freitext („morgen nachmittag“, „am Freitag um 17 Uhr“,
  * „nächste Woche“, „15.10.“). Gibt undefined zurück, wenn weder Tag noch Tageszeit erkennbar sind.
  */
-export function parseDateHint(text: string, today: Ymd): DateHint | undefined {
+export function parseDateHint(text: string, today: Ymd, nowHm?: string): DateHint | undefined {
   const t = normalize(text);
   const timeOfDay = detectTimeOfDay(t);
   const around = detectAround(t);
@@ -97,7 +97,10 @@ export function parseDateHint(text: string, today: Ymd): DateHint | undefined {
       for (const [name, wd] of Object.entries(WEEKDAYS)) {
         if (name.length <= 2) continue; // Kürzel nur mit Punkt, s. u.
         if (u(`\\b${name}s?\\b`).test(t)) {
-          dateFrom = dateTo = nextWeekday(today, wd, true);
+          // „Dienstag um 19 Uhr“ am Dienstagabend meint den nächsten Dienstag: heute zählt nur,
+          // solange die genannte Uhrzeit noch vor uns liegt (ohne Uhrzeit: bis 20 Uhr).
+          const passed = nowHm !== undefined && (around ? around <= nowHm : nowHm >= "20:00");
+          dateFrom = dateTo = nextWeekday(today, wd, !passed);
           break;
         }
       }

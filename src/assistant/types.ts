@@ -8,6 +8,7 @@ export const AWAITING = [
   "membership_link_offer",
   "handoff_offer",
   "followup_consent",
+  "lead_field",
 ] as const;
 export type Awaiting = (typeof AWAITING)[number];
 
@@ -38,7 +39,11 @@ export type AssistantState = {
   offers?: SlotOffer[];
   offersCreatedAt?: string;
   pendingSlotId?: string;
+  /** Anfrage in Arbeit (Lead-Modus): bisherige Angaben und das Feld, nach dem zuletzt gefragt wurde */
+  lead?: LeadDraft;
 };
+
+export type LeadDraft = { fields: Record<string, string>; asking?: string };
 
 export type ToolCall = { id: string; name: string; arguments: string };
 
@@ -65,6 +70,8 @@ export type ModelResponse =
       awaiting?: Awaiting;
       bookingService?: ServiceCode;
       bookingParty?: number;
+      /** Nur vom Mock: Zwischenstand einer Anfrage (null = verwerfen); der Server prüft die Felder gegen das Paket. */
+      lead?: LeadDraft | null;
       usage?: ModelUsage;
     };
 
@@ -77,6 +84,8 @@ export type ModelContext = {
   resourceNames: string[];
   /** Branchenpaket (Begriffe, Buchungsmodell, Wissensthemen); fehlt nur in alten Tests */
   branch?: import("./prompt").PromptBranch;
+  /** Was über den Kontakt schon bekannt ist – nur als Ja/Nein, keine Daten (Telefonnummer nicht erneut erfragen) */
+  known?: { phone: boolean; name: boolean };
 };
 
 export type ToolSpecForModel = { name: string; description: string; parameters: Record<string, unknown> };

@@ -184,5 +184,57 @@ export async function seedBranchDemos(db: ServiceDb, opts: { now: Date; ownerId:
       ]),
       `messages ${demo.branch}`,
     );
+
+    // Betriebe ohne Kalender: zwei fiktive Anfragen (neu / in Arbeit), damit „Anfragen“ nicht leer ist
+    if (pkg.booking_model === "lead") {
+      const samples = [
+        { name: "Karla Wendt", phone: "+4930231251402", topic: "Die Heizung im Bad wird nicht mehr richtig warm.", location: "12345 Musterstadt", minutesAgo: 35, status: "new" },
+        { name: "Emre Aydin", phone: "+4930231251403", topic: "Angebot für ein neues Waschbecken samt Einbau.", location: "12347 Musterdorf", minutesAgo: 26 * 60, status: "in_progress" },
+      ] as const;
+      const allowed = new Set(pkg.lead_fields.map((f) => f.key));
+      for (const s of samples) {
+        const at = new Date(now.getTime() - s.minutesAgo * 60_000).toISOString();
+        const c = must(
+          await db.from("contacts").insert({ business_id: businessId, display_name: s.name, phone: s.phone, source: "whatsapp", created_at: at }).select("id").single(),
+          `lead contact ${demo.branch}`,
+        );
+        const cv = must(
+          await db
+            .from("conversations")
+            .insert({ business_id: businessId, contact_id: c.id, channel: "whatsapp", status: "ai_active", last_message_at: at, created_at: at })
+            .select("id")
+            .single(),
+          `lead conversation ${demo.branch}`,
+        );
+        must(
+          await db.from("messages").insert([
+            { business_id: businessId, conversation_id: cv.id, role: "customer", body: s.topic, created_at: at },
+            {
+              business_id: businessId,
+              conversation_id: cv.id,
+              role: "assistant",
+              body: `${hello} Danke! Ich habe deine ${pkg.vocabulary.booking} an unser Team weitergegeben. Wir melden uns so schnell wie möglich bei dir.`,
+              created_at: new Date(new Date(at).getTime() + 30_000).toISOString(),
+            },
+          ]),
+          `lead messages ${demo.branch}`,
+        );
+        const fields = Object.fromEntries(
+          Object.entries({ name: s.name, contact: s.phone, topic: s.topic, location: s.location }).filter(([k]) => allowed.has(k)),
+        );
+        must(
+          await db.from("inquiries").insert({
+            business_id: businessId,
+            contact_id: c.id,
+            conversation_id: cv.id,
+            fields,
+            status: s.status,
+            idempotency_key: `demo:${demo.branch}:${s.phone}`,
+            created_at: at,
+          }),
+          `inquiry ${demo.branch}`,
+        );
+      }
+    }
   }
 }

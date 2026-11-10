@@ -34,3 +34,21 @@ describe("parseDateHint", () => {
     expect(parseDateHint("Ich möchte ein Probetraining buchen.", TODAY)).toBeUndefined();
   });
 });
+
+describe("Wochentag, der heute ist", () => {
+  // 13.10.2026 ist ein Dienstag
+  const TUESDAY = "2026-10-13";
+  it("Uhrzeit liegt noch vor uns → heute", () => {
+    expect(parseDateHint("Dienstag um 19 Uhr", TUESDAY, "10:30")?.dateFrom).toBe("2026-10-13");
+  });
+  it("Uhrzeit ist schon vorbei → nächste Woche", () => {
+    expect(parseDateHint("Dienstag um 19 Uhr", TUESDAY, "21:40")?.dateFrom).toBe("2026-10-20");
+  });
+  it("ohne Uhrzeit: abends ab 20 Uhr → nächste Woche, vorher heute", () => {
+    expect(parseDateHint("am Dienstag", TUESDAY, "20:15")?.dateFrom).toBe("2026-10-20");
+    expect(parseDateHint("am Dienstag", TUESDAY, "15:00")?.dateFrom).toBe("2026-10-13");
+  });
+  it("ohne bekannte Uhrzeit bleibt es wie bisher bei heute", () => {
+    expect(parseDateHint("Dienstag um 19 Uhr", TUESDAY)?.dateFrom).toBe("2026-10-13");
+  });
+});

@@ -142,11 +142,12 @@ export type AttentionItem = { id: string; name?: string; title: string; detail: 
 
 /**
  * „Braucht deine Aufmerksamkeit“: höchstens `limit` Einträge mit direktem Link, wichtigste zuerst.
- * Reihenfolge: wartende Gespräche (älteste zuerst) → unklare Anmeldungen → Zustellfehler.
+ * Reihenfolge: wartende Gespräche (älteste zuerst) → neue Anfragen → unklare Anmeldungen → Zustellfehler.
  */
 export async function getAttention(ctx: StaffContext, limit = 5): Promise<AttentionItem[]> {
   const s = ctx.businessId;
-  const [waiting, unclear, failed] = await Promise.all([
+  const isLead = ctx.branch.booking_model === "lead";
+  const [waiting, unclear, failed, inquiries] = await Promise.all([
     ctx.db
       .from("conversations")
       .select("id, handoff_reason, last_message_at, contacts!inner(display_name)")
@@ -162,6 +163,16 @@ export async function getAttention(ctx: StaffContext, limit = 5): Promise<Attent
       .order("updated_at", { ascending: true })
       .limit(limit),
     ctx.db.from("messages").select("id", { count: "exact", head: true }).eq("business_id", s).eq("delivery_status", "failed"),
+    isLead
+      ? ctx.db
+          .from("inquiries")
+          .select("id, fields, contacts!inner(display_name)")
+          .eq("business_id", s)
+          .eq("status", "new")
+          .eq("is_test", false)
+          .order("created_at", { ascending: true })
+          .limit(limit)
+      : Promise.resolve({ data: [] as { id: string; fields: unknown; contacts: { display_name: string } }[] }),
   ]);
   const items: AttentionItem[] = [];
   for (const c of waiting.data ?? []) {
@@ -171,6 +182,17 @@ export async function getAttention(ctx: StaffContext, limit = 5): Promise<Attent
       title: "wartet auf eine Antwort",
       detail: c.handoff_reason ?? "Die Assistentin hat an dein Team übergeben.",
       href: `/gespraeche?c=${c.id}`,
+      tone: "warn",
+    });
+  }
+  for (const i of inquiries.data ?? []) {
+    const f = (i.fields ?? {}) as Record<string, string>;
+    items.push({
+      id: `i-${i.id}`,
+      name: f.name || i.contacts.display_name,
+      title: "– neue Anfrage",
+      detail: f.topic ?? "Im Chat aufgenommen.",
+      href: "/termine",
       tone: "warn",
     });
   }
