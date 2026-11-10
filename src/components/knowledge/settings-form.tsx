@@ -8,7 +8,8 @@ import { InfoTip } from "@/components/info-tip";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
-import { updateBusinessSettings } from "@/server/actions/knowledge";
+import { useRouter } from "next/navigation";
+import { updateBusinessSettings, updateExternalBookingLink } from "@/server/actions/knowledge";
 
 type Settings = { assistant_enabled: boolean; followup_enabled: boolean; booking_lead_minutes: number };
 
@@ -29,9 +30,34 @@ function Row({ id, label, hint, info, children }: { id: string; label: string; h
   );
 }
 
-export function SettingsForm({ initial, canEdit }: { initial: Settings; canEdit: boolean }) {
+export function SettingsForm({
+  initial,
+  canEdit,
+  membershipFlow = false,
+  bookingModel = "slot",
+  bookingPlural = "Termine",
+  externalBookingUrl = null,
+}: {
+  initial: Settings;
+  canEdit: boolean;
+  /** Nur Branchen mit Online-Anmeldung kennen die Erinnerung nach dem Anmeldelink */
+  membershipFlow?: boolean;
+  bookingModel?: "slot" | "stay" | "lead";
+  bookingPlural?: string;
+  externalBookingUrl?: string | null;
+}) {
+  const router = useRouter();
   const [s, setS] = useState(initial);
   const [pending, start] = useTransition();
+  const saveLink = (url: string) =>
+    start(async () => {
+      const r = await updateExternalBookingLink(url);
+      if (r.ok) {
+        toast.success(url.trim() ? "Buchungslink gespeichert. Die Assistentin verschickt ab jetzt den Link." : "Buchungslink entfernt. Die Assistentin bucht wieder selbst.");
+        router.refresh();
+      } else toast.error(r.error);
+    });
+  const ownCalendar = bookingModel !== "lead" && !externalBookingUrl;
   const save = (next: Settings) => {
     setS(next);
     start(async () => {
@@ -55,7 +81,7 @@ export function SettingsForm({ initial, canEdit }: { initial: Settings; canEdit:
           onCheckedChange={(v) => save({ ...s, assistant_enabled: v })}
         />
       </Row>
-      <Row
+      {membershipFlow && <Row
         id="followup-enabled"
         label="Eine Erinnerung nach dem Anmeldelink"
         hint="Nur wenn die Person im Chat zugestimmt hat."
@@ -68,14 +94,49 @@ export function SettingsForm({ initial, canEdit }: { initial: Settings; canEdit:
           disabled={!canEdit || pending}
           onCheckedChange={(v) => save({ ...s, followup_enabled: v })}
         />
-      </Row>
+      </Row>}
       <Row id="marketing" label="Werbung („Kunden zurückholen“)" hint="Nur über „Kunden zurückholen“ und nur mit Einwilligung."
         info="Mit einem von Meta freigegebenen Text, höchstens eine Nachricht pro Person und Quartal. Die Assistentin sendet nie von sich aus Werbung.">
         <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
           <Lock className="size-3.5" aria-hidden /> geregelt
         </span>
       </Row>
-      <Row id="lead" label="Mindestvorlauf für Buchungen (Minuten)" hint="So viele Minuten vorher muss spätestens gebucht werden.">
+      {bookingModel !== "lead" && (
+        <div className="py-3">
+          <Label htmlFor="booking-link" className="font-medium">
+            Eigene Buchungssoftware
+          </Label>
+          <p id="booking-link-hint" className="mt-0.5 text-xs text-muted-foreground">
+            Buchst du schon woanders online? Trag den Link ein – die Assistentin schickt ihn dann, statt selbst zu buchen.
+            <InfoTip>Leer lassen, wenn die Assistentin {bookingPlural} direkt in deinem Tresen-Kalender buchen soll.</InfoTip>
+          </p>
+          <form
+            className="mt-2 flex flex-wrap items-center gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              saveLink(String(new FormData(e.currentTarget).get("booking-link") ?? ""));
+            }}
+          >
+            <Input
+              id="booking-link"
+              name="booking-link"
+              type="url"
+              inputMode="url"
+              placeholder="https://…"
+              defaultValue={externalBookingUrl ?? ""}
+              disabled={!canEdit}
+              className="min-w-0 flex-1 basis-56"
+              aria-describedby="booking-link-hint"
+            />
+            {canEdit && (
+              <Button size="sm" variant="outline" type="submit" disabled={pending}>
+                Speichern
+              </Button>
+            )}
+          </form>
+        </div>
+      )}
+      {ownCalendar && <Row id="lead" label="Mindestvorlauf für Buchungen (Minuten)" hint="So viele Minuten vorher muss spätestens gebucht werden.">
         <form
           className="flex items-center gap-2"
           onSubmit={(e) => {
@@ -92,7 +153,7 @@ export function SettingsForm({ initial, canEdit }: { initial: Settings; canEdit:
             </Button>
           )}
         </form>
-      </Row>
+      </Row>}
     </div>
   );
 }

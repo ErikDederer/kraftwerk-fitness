@@ -57,13 +57,13 @@ export async function getBusinessPackage(db: Db, businessId: string): Promise<Br
 }
 
 /** Schlanke Sicht für Client-Komponenten (BranchProvider). */
-export function branchView(pkg: BranchPackage): import("@/components/branch/branch-provider").BranchView {
+export function branchView(pkg: BranchPackage, externalBookingUrl?: string | null): import("@/components/branch/branch-provider").BranchView {
   return {
     code: pkg.code,
     name: pkg.name,
     bookingModel: pkg.booking_model,
     vocabulary: pkg.vocabulary,
-    hasCalendar: pkg.booking_model !== "lead",
+    hasCalendar: pkg.booking_model !== "lead" && !externalBookingUrl,
     membershipFlow: pkg.features.membership_flow === true,
     suggestions: pkg.suggestions,
   };

@@ -20,6 +20,8 @@ export type StaffContext = {
   businesses: { id: string; name: string; role: StaffRole; branchName: string }[];
   /** Branchenpaket des aktiven Betriebs (Wörterbuch, Buchungsmodell, Fragebogen …) */
   branch: BranchPackage;
+  /** Buchungslink der eigenen Software – gesetzt: kein eigener Kalender, die Assistentin verschickt den Link */
+  externalBookingUrl: string | null;
   displayName: string;
   /** Client mit Nutzersitzung – RLS aktiv */
   db: Db;
@@ -50,7 +52,7 @@ export const getStaffContext = cache(async (): Promise<StaffContext | null> => {
 
   const { data: memberships } = await db
     .from("staff_memberships")
-    .select("business_id, role, display_name, created_at, businesses(name, assistant_name, branch_code, branch_packages(name))")
+    .select("business_id, role, display_name, created_at, businesses(name, assistant_name, branch_code, external_booking_url, branch_packages(name))")
     .eq("user_id", userData.user.id)
     .order("created_at", { ascending: true })
     .limit(50);
@@ -74,6 +76,7 @@ export const getStaffContext = cache(async (): Promise<StaffContext | null> => {
       branchName: m.businesses?.branch_packages?.name ?? "",
     })),
     branch,
+    externalBookingUrl: membership.businesses?.external_booking_url ?? null,
     db,
     config,
   };

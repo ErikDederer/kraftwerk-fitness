@@ -60,7 +60,7 @@ export default async function AssistentinPage({ searchParams }: PageProps<"/assi
           })}
 
           {business && (
-            <details className="rounded-xl border bg-card p-4">
+            <details id="verhalten" className="scroll-mt-24 rounded-xl border bg-card p-4" open={ctx.externalBookingUrl ? true : undefined}>
               <summary className="cursor-pointer font-semibold">Verhalten</summary>
               <div className="mt-3">
                 <SettingsForm
@@ -70,6 +70,10 @@ export default async function AssistentinPage({ searchParams }: PageProps<"/assi
                     booking_lead_minutes: business.booking_lead_minutes,
                   }}
                   canEdit={canEdit}
+                  membershipFlow={ctx.branch.features.membership_flow === true}
+                  bookingModel={ctx.branch.booking_model}
+                  bookingPlural={ctx.branch.vocabulary.booking_plural}
+                  externalBookingUrl={ctx.externalBookingUrl}
                 />
               </div>
             </details>

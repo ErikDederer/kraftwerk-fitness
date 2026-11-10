@@ -7,7 +7,7 @@ Was menschliches Handeln braucht, steht in [HANDOFF.md](HANDOFF.md); die Zielarc
 
 Status: ⏳ offen · 🚧 in Arbeit · ✅ in `dev` gemergt · ⛔ blockiert (siehe HANDOFF.md)
 
-**Stand:** Produktplan 9–16, Review-Runden 17–30 und Aufgaben 31–32 in `dev`; Runde „Branchen & Performance“ (33–39) in Arbeit. Menschliche Schritte: HANDOFF.md → „Go-Live-Reihenfolge“.
+**Stand:** Produktplan 9–16, Review-Runden 17–30 und Aufgaben 31–33 in `dev`; Runde „Branchen & Performance“ (34–39) in Arbeit. Menschliche Schritte: HANDOFF.md → „Go-Live-Reihenfolge“.
 
 ## Branchen & Performance
 
@@ -19,8 +19,8 @@ Medizin/Physiotherapie bewusst nicht (Gesundheitsdaten).
 |---|---|---|---|---|
 | 31 | `feat/business-branches` | `studios` → `businesses` (Migration, Daten bleiben), `branch_packages` + Seed (30 Branchen), Wörterbuch in UI/Assistentin, Registrierung mit Branchenwahl, Demo-Betriebe je Modell | ✅ | [#34](https://github.com/ErikDederer/kraftwerk-fitness/pull/34) |
 | 32 | `perf/pagination-virtualization` | Keyset-Pagination, Virtualisierung, Indizes, serverseitige Suche (pg_trgm), Large-Seed, Lasttests | ✅ | [#35](https://github.com/ErikDederer/kraftwerk-fitness/pull/35) |
-| 33 | `feat/slot-model` | Ressourcen-Typen, Kapazität; Pakete Beauty, Tattoo, Restaurant, Werkstatt funktionsfähig | 🚧 | |
-| 34 | `feat/lead-and-external-link` | Lead-Modus (Anfragen statt Kalender), externer Buchungslink | ⏳ | |
+| 33 | `feat/slot-model` | Ressourcen-Typen, Kapazität; Pakete Beauty, Tattoo, Restaurant, Werkstatt funktionsfähig | ✅ | [#36](https://github.com/ErikDederer/kraftwerk-fitness/pull/36) |
+| 34 | `feat/lead-and-external-link` | Lead-Modus (Anfragen statt Kalender), externer Buchungslink | 🚧 Branch gepusht, PR offen: vollständiger E2E-Lauf, PRIVACY.md (Anfragen), dann PR | |
 | 35 | `feat/stay-model` | Stay für Hotel/Ferienwohnung/Autovermietung/Verleih, Belegungsplan | ⏳ | |
 | 36 | `perf/model-context-summary` | Kontextbegrenzung + fortlaufende Zusammenfassung | ⏳ | |
 | 37 | `feat/branch-landing-pages` | Neutrale Startseite, 14 Branchen-Unterseiten | ⏳ | |

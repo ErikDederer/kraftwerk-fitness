@@ -14,8 +14,8 @@ export function navItems(branch: Pick<BranchView, "bookingModel" | "vocabulary" 
     { href: "/start", label: "Start", icon: Home },
     { href: "/gespraeche", label: "Gespräche", icon: MessagesSquare },
     bookings,
-    // Ressourcen (Mitarbeitende, Tische, Zimmer, Fahrzeuge …) – nicht bei reinen Anfragen
-    ...(branch.bookingModel === "lead" ? [] : [{ href: "/ressourcen", label: v.resource_plural, icon: Boxes }]),
+    // Ressourcen (Mitarbeitende, Tische, Zimmer, Fahrzeuge …) – nur mit eigenem Kalender
+    ...(branch.bookingModel === "lead" || !branch.hasCalendar ? [] : [{ href: "/ressourcen", label: v.resource_plural, icon: Boxes }]),
     { href: "/kontakte", label: v.customer_plural, icon: Users },
     { href: "/zurueckholen", label: `${v.customer_plural} zurückholen`, icon: RotateCcw },
     { href: "/assistentin", label: "Assistentin", icon: Sparkles },

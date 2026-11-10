@@ -43,6 +43,14 @@ export const toolSchemas = {
   create_booking: z.object({ slot_id: z.string().regex(/^S[1-3]$/) }).strict(),
   get_membership_status: z.object({}).strict(),
   get_membership_link: z.object({}).strict(),
+  create_inquiry: z
+    .object({
+      fields: z
+        .record(z.string().regex(/^[a-z][a-z0-9_]{1,39}$/), z.string().trim().min(1).max(500))
+        .describe("Angaben der Kundin je Feld (siehe „Angaben für eine Anfrage“ im Kontext), z. B. {\"name\":\"…\",\"contact\":\"…\",\"topic\":\"…\"}"),
+    })
+    .strict(),
+  get_booking_link: z.object({}).strict(),
   handoff_to_staff: z.object({ reason: z.string().min(3).max(200) }).strict(),
 } as const;
 
@@ -61,6 +69,10 @@ export const toolDescriptions: Record<ToolName, string> = {
   get_membership_status: "Liefert den bekannten Status der Online-Anmeldung dieses Kontakts.",
   get_membership_link:
     "Sendet dem Kontakt den Link zur Online-Anmeldung als separate Nachricht. Der Link wird vom Server erzeugt.",
+  create_inquiry:
+    "Nimmt eine Anfrage für das Team auf (Betriebe ohne Kalender). Erst aufrufen, wenn alle Pflichtangaben vorliegen; fehlende Angaben nennt das Ergebnis. Erst nach status=created darf die Aufnahme bestätigt werden.",
+  get_booking_link:
+    "Sendet dem Kontakt den Link zur Online-Buchung des Betriebs als separate Nachricht. Der Link wird vom Server gesendet – niemals selbst Links schreiben.",
   handoff_to_staff:
     "Übergibt das Gespräch an das Team (z. B. Wunsch nach einem Menschen, fehlende Informationen, Vertrag, Zahlung, Gesundheit). Beendet die Antwort der Assistenz.",
 };
@@ -79,7 +91,8 @@ export function parseToolArgs(
   raw: string,
 ): { ok: true; name: ToolName; args: unknown } | { ok: false; error: string } {
   if (!(name in toolSchemas)) return { ok: false, error: "Unbekanntes Werkzeug" };
-  if (raw.length > 2000) return { ok: false, error: "Argumente zu lang" };
+  // Anfragen enthalten Freitext mehrerer Felder – dafür gilt eine höhere Grenze
+  if (raw.length > (name === "create_inquiry" ? 8000 : 2000)) return { ok: false, error: "Argumente zu lang" };
   let json: unknown;
   try {
     json = raw.trim() === "" ? {} : JSON.parse(raw);

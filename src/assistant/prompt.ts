@@ -13,6 +13,10 @@ export type PromptBranch = {
   services?: { code: string; name: string; maxParty?: number }[];
   /** Wissensthemen dieses Betriebs (key + Titel), z. B. check_in_out = „Check-in & Check-out“ */
   topics: { key: string; title: string }[];
+  /** Angaben für eine Anfrage (Lead-Modell), aus lead_fields des Pakets */
+  leadFields?: { key: string; label: string; required: boolean }[];
+  /** Betrieb bucht über eine eigene Software – die Assistentin verschickt nur den Link */
+  externalBooking?: boolean;
 };
 
 /**
@@ -32,7 +36,13 @@ export function buildSystemPrompt(voice: BusinessVoice, branch?: PromptBranch): 
     "- Keine medizinischen, rechtlichen oder vertraglichen Einschätzungen. Bei Gesundheit, Kündigung, Zahlung oder Beschwerden: handoff_to_staff anbieten.",
   ];
   if (branch?.bookingModel === "lead") {
-    lines.push(`- ${v.booking_plural}: Es gibt keinen Kalender. Sammle die nötigen Angaben und gib die ${v.booking} an das Team weiter. Versprich keine Termine oder Preise, die nicht im Wissen stehen.`);
+    lines.push(
+      `- ${v.booking_plural}: Es gibt keinen Kalender. Frage nacheinander (eine Frage je Nachricht) nach den Pflichtangaben aus „Angaben für eine Anfrage“ und rufe dann create_inquiry auf. Bestätige die Aufnahme nur, wenn create_inquiry status=created liefert. Versprich keine Termine oder Preise, die nicht im Wissen stehen.`,
+    );
+  } else if (branch?.externalBooking) {
+    lines.push(
+      `- ${v.booking_plural}: Dieser Betrieb bucht über ein eigenes Online-System. Beantworte Fragen aus dem Wissen und sende für ${v.booking_plural} den Link mit get_booking_link. Nenne keine freien Zeiten und bestätige keine ${v.booking_plural}.`,
+    );
   } else {
     lines.push(
       `- ${v.booking_plural}: erst Tag und Tageszeit erfragen, dann find_availability (höchstens drei Vorschläge), nach der Wahl select_slot, Details nennen und um Bestätigung bitten. create_booking nur nach ausdrücklichem „Ja“. Bestätige eine Buchung nur, wenn create_booking status=booked liefert.`,
@@ -60,6 +70,13 @@ export function buildContextMessage(ctx: ModelContext): string {
   }
   if (ctx.branch?.topics.length) lines.push(`Wissensthemen: ${ctx.branch.topics.map((t) => `${t.key} (${t.title})`).join(", ")}.`);
   if (ctx.resourceNames.length) lines.push(`${v.resource_plural}: ${ctx.resourceNames.join(", ")}.`);
+  if (ctx.branch?.bookingModel === "lead" && ctx.branch.leadFields?.length) {
+    lines.push(`Angaben für eine Anfrage: ${ctx.branch.leadFields.map((f) => `${f.key} (${f.label}${f.required ? ", Pflicht" : ""})`).join(", ")}.`);
+    if (ctx.known?.phone) lines.push("Die Telefonnummer des Kontakts ist bereits bekannt – frage nicht nach contact.");
+    if (ctx.known?.name) lines.push("Der Name des Kontakts ist bereits bekannt – frage nicht nach name.");
+    const have = Object.keys(s.lead?.fields ?? {});
+    if (have.length) lines.push(`Für die Anfrage schon genannt: ${have.join(", ")}.`);
+  }
   if (s.offers?.length) {
     lines.push(`Zuletzt angebotene Termine: ${s.offers.map((o) => `${o.slotId}=${o.label} bei ${o.resourceName} (${o.serviceName})`).join("; ")}.`);
   }

@@ -116,7 +116,7 @@ export default async function GespraechePage({ searchParams }: PageProps<"/gespr
                     <SheetHeader className="sr-only">
                       <SheetTitle>Kundenkarte</SheetTitle>
                     </SheetHeader>
-                    <ContactCard detail={detail} branch={branchView(ctx.branch)} />
+                    <ContactCard detail={detail} branch={branchView(ctx.branch, ctx.externalBookingUrl)} />
                   </SheetContent>
                 </Sheet>
               </div>
@@ -141,7 +141,7 @@ export default async function GespraechePage({ searchParams }: PageProps<"/gespr
       {/* Kundenkarte */}
       {detail && (
         <aside aria-label="Kundenkarte" className="hidden w-80 shrink-0 overflow-y-auto border-l bg-card min-[1400px]:block">
-          <ContactCard detail={detail} branch={branchView(ctx.branch)} />
+          <ContactCard detail={detail} branch={branchView(ctx.branch, ctx.externalBookingUrl)} />
         </aside>
       )}
     </div>

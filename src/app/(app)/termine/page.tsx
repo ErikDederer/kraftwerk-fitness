@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Info } from "lucide-react";
 import { BookingBlock } from "@/components/calendar/booking-block";
+import { ExternalBookingNotice, InquiriesView } from "@/components/inquiries/inquiries-view";
 import { resourceColor } from "@/components/calendar/resource-colors";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
@@ -14,7 +15,7 @@ import { getCalendarWeek } from "@/server/queries/calendar";
 
 export async function generateMetadata(): Promise<Metadata> {
   const ctx = await requireStaffPage();
-  return { title: ctx.branch.vocabulary.booking_plural };
+  return { title: ctx.branch.booking_model === "lead" ? "Anfragen" : ctx.branch.vocabulary.booking_plural };
 }
 
 const DAY_START = 7 * 60;
@@ -39,6 +40,13 @@ export default async function TerminePage({ searchParams }: PageProps<"/termine"
   const ctx = await requireStaffPage();
   const v = ctx.branch.vocabulary;
   const sp = await searchParams;
+  // Ohne Kalender: Anfragen (Lead-Modell) bzw. Hinweis auf die eigene Buchungssoftware
+  if (ctx.branch.booking_model === "lead") {
+    return <InquiriesView ctx={ctx} view={sp.ansicht === "erledigt" ? "done" : "open"} cursor={typeof sp.vor === "string" ? sp.vor : null} />;
+  }
+  if (ctx.externalBookingUrl) {
+    return <ExternalBookingNotice title={v.booking_plural} url={ctx.externalBookingUrl} canEdit={ctx.role === "owner" || ctx.role === "admin"} bookingPlural={v.booking_plural} />;
+  }
   const now = new Date();
   const today = berlinYmd(now);
   const requested = typeof sp.woche === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.woche) ? sp.woche : today;

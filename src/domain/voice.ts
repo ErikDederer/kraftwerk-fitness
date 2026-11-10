@@ -27,6 +27,7 @@ export type CustomerTexts = {
   consentDeclined: string;
   consentNotPossible: string;
   membershipLink: (url: string) => string;
+  bookingLink: (url: string) => string;
   membershipStatus: Record<"completed" | "sent" | "unknown" | "not_sent", string>;
   reminder: string;
 };
@@ -48,6 +49,7 @@ const DU = (v: BusinessVoice): CustomerTexts => ({
   consentNotPossible: "Danke! Eine Erinnerung ist in deinem Fall nicht vorgesehen. Bei Fragen schreib einfach hier.",
   membershipLink: (url) =>
     `Hier ist dein persönlicher Link zur Online-Anmeldung:\n${url}\nDer Vertrag wird direkt beim Anmeldeanbieter abgeschlossen.`,
+  bookingLink: (url) => `Hier kannst du direkt online buchen – du siehst alle freien Zeiten:\n${url}`,
   membershipStatus: {
     completed: "Laut unserem System ist deine Online-Anmeldung abgeschlossen. Willkommen bei uns!",
     sent: "Der Anmeldelink wurde dir geschickt. Eine Bestätigung über einen Abschluss liegt uns bisher nicht vor – falls du schon fertig bist, kann die Rückmeldung etwas dauern.",
@@ -74,6 +76,7 @@ const SIE = (v: BusinessVoice): CustomerTexts => ({
   consentNotPossible: "Danke! Eine Erinnerung ist in Ihrem Fall nicht vorgesehen. Bei Fragen schreiben Sie einfach hier.",
   membershipLink: (url) =>
     `Hier ist Ihr persönlicher Link zur Online-Anmeldung:\n${url}\nDer Vertrag wird direkt beim Anmeldeanbieter abgeschlossen.`,
+  bookingLink: (url) => `Hier können Sie direkt online buchen – Sie sehen alle freien Zeiten:\n${url}`,
   membershipStatus: {
     completed: "Laut unserem System ist Ihre Online-Anmeldung abgeschlossen. Willkommen bei uns!",
     sent: "Der Anmeldelink wurde Ihnen geschickt. Eine Bestätigung über einen Abschluss liegt uns bisher nicht vor – falls Sie schon fertig sind, kann die Rückmeldung etwas dauern.",
