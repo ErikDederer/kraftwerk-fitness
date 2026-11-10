@@ -353,7 +353,7 @@ function afterTools(results: { name: string; data: Record<string, unknown> }[], 
 }
 
 function slotSearch(text: string, ctx: ModelContext, service: ServiceCode): ModelResponse | undefined {
-  const hint = parseDateHint(text, ctx.today);
+  const hint = parseDateHint(text, ctx.today, /(\d{2}:\d{2})$/.exec(ctx.nowLabel)?.[1]);
   if (!hint) return undefined;
   const resource = ctx.resourceNames.find((n) => normalize(text).includes(normalize(n.split(" ")[0])));
   const party = detectPartySize(text) ?? ctx.state.bookingParty;

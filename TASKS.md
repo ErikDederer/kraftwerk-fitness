@@ -20,7 +20,7 @@ Medizin/Physiotherapie bewusst nicht (Gesundheitsdaten).
 | 31 | `feat/business-branches` | `studios` → `businesses` (Migration, Daten bleiben), `branch_packages` + Seed (30 Branchen), Wörterbuch in UI/Assistentin, Registrierung mit Branchenwahl, Demo-Betriebe je Modell | ✅ | [#34](https://github.com/ErikDederer/kraftwerk-fitness/pull/34) |
 | 32 | `perf/pagination-virtualization` | Keyset-Pagination, Virtualisierung, Indizes, serverseitige Suche (pg_trgm), Large-Seed, Lasttests | ✅ | [#35](https://github.com/ErikDederer/kraftwerk-fitness/pull/35) |
 | 33 | `feat/slot-model` | Ressourcen-Typen, Kapazität; Pakete Beauty, Tattoo, Restaurant, Werkstatt funktionsfähig | ✅ | [#36](https://github.com/ErikDederer/kraftwerk-fitness/pull/36) |
-| 34 | `feat/lead-and-external-link` | Lead-Modus (Anfragen statt Kalender), externer Buchungslink | 🚧 Branch gepusht, PR offen: vollständiger E2E-Lauf, PRIVACY.md (Anfragen), dann PR | |
+| 34 | `feat/lead-and-external-link` | Lead-Modus (Anfragen statt Kalender), externer Buchungslink | 🚧 | |
 | 35 | `feat/stay-model` | Stay für Hotel/Ferienwohnung/Autovermietung/Verleih, Belegungsplan | ⏳ | |
 | 36 | `perf/model-context-summary` | Kontextbegrenzung + fortlaufende Zusammenfassung | ⏳ | |
 | 37 | `feat/branch-landing-pages` | Neutrale Startseite, 14 Branchen-Unterseiten | ⏳ | |
@@ -114,6 +114,14 @@ Leitprinzip: so einfach wie möglich, eine klare Aktion pro Bildschirm, Details 
 - Assistentin: Personenzahl aus der Nachricht („Tisch für 4“, „zu zweit“), nur passende Ressourcen, kleinste zuerst; Begriffe aus dem Paket
 - Seite „Ressourcen“ (Titel aus dem Wörterbuch: Tische, Stylist·innen, Hebebühnen …) mit Zeiten und Plätzen; Kalender zeigt Buchungen je Ressource
 - Tests: jedes Slot-Paket wird nach der Selbstregistrierung im Chat bis zur bestätigten Buchung geprüft (`tests/db/slot-packages.test.ts`); E2E „Tisch für 4 Personen“
+
+### 34. Lead-Modus & externer Buchungslink
+- Tabelle `inquiries` (Angaben laut `lead_fields` des Pakets, Status Neu/In Arbeit/Erledigt, Testkennzeichen); Lesen nur das eigene Team, Schreiben nur über RPCs (`create_inquiry` Service-Rolle, `staff_set_inquiry_status` Team); idempotent, höchstens 3 Anfragen je Gespräch und Tag; RLS-Tests
+- Assistentin (Betriebe ohne Kalender): beantwortet Wissensfragen, nimmt alles andere als Anfrage auf – fragt nur, was fehlt (Name und Telefonnummer aus dem Kanal ergänzt der Server, das Modell sieht sie nicht)
+- „Anfragen“ statt Kalender (Offen/Erledigt, eine Hauptaktion je Anfrage, Keyset-Pagination), Hinweis unter „Braucht deine Aufmerksamkeit“, Kennzahl „Neue Anfragen“
+- Externer Buchungslink (`businesses.external_booking_url`, nur https, nur Inhaber·in/Admin): Assistentin verschickt den Link als eigene Nachricht und bucht nicht selbst; Kalender und Ressourcen entfallen
+- Datenschutz: Export enthält Anfragen, Anonymisieren entfernt die Angaben, Aufbewahrungsfrist leert erledigte Anfragen, Testanfragen nach 24 h entfernt
+- „Dienstag um 19 Uhr“ am Dienstagabend meint den nächsten Dienstag
 
 ### 0. Produktplan
 - docs/ARCHITECTURE.md (Zielbild, Datenfluss einer Nachricht, Abgrenzung Chatwoot ↔ App ↔ Supabase)
