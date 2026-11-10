@@ -9,7 +9,7 @@ import type { AppConfig } from "@/server/config";
 import { getCrmProvider } from "@/server/crm";
 import type { Db } from "@/server/supabase/clients";
 import { knowledgeTopic } from "@/tools/schemas";
-import { SERVICE_CODES } from "@/assistant/types";
+import { SERVICE_CODE_RE } from "@/assistant/types";
 
 /**
  * Betriebsweite Werkzeuge (ohne laufendes Gespräch) – Grundlage des MCP-Endpunkts.
@@ -134,15 +134,16 @@ export const BUSINESS_TOOLS: BusinessTool<z.ZodObject>[] = [
   }),
   tool({
     name: "crm_available_slots",
-    title: "Freie Termine",
+    title: "Freie Zeiten",
     description: "Freie Termine für eine Leistung in einem Zeitraum (höchstens 14 Tage, maximal 10 Vorschläge).",
     scope: "read",
     input: z
       .object({
-        service: z.enum(SERVICE_CODES),
+        service: z.string().regex(SERVICE_CODE_RE),
         date_from: ymd,
         date_to: ymd,
         time_of_day: z.enum(["morning", "midday", "afternoon", "evening", "any"]).optional(),
+        party_size: z.number().int().min(1).max(50).optional(),
       })
       .strict(),
     async handler(ctx, args) {
@@ -151,13 +152,13 @@ export const BUSINESS_TOOLS: BusinessTool<z.ZodObject>[] = [
       let to = args.date_to < from ? from : args.date_to;
       if (to > addDaysYmd(from, 14)) to = addDaysYmd(from, 14);
       const scheduling = (await getCrmProvider(ctx.db, ctx.config, ctx.businessId)).scheduling;
-      const [service, trainers, lead] = await Promise.all([
+      const [service, resources, lead] = await Promise.all([
         scheduling.getService(ctx.businessId, args.service),
-        scheduling.getTrainers(ctx.businessId),
+        scheduling.getResources(ctx.businessId),
         scheduling.getBookingLeadMinutes(ctx.businessId),
       ]);
-      if (!service || !trainers.length) return { service: args.service, slots: [] };
-      const ids = trainers.map((t) => t.id);
+      if (!service || !resources.length) return { service: args.service, slots: [] };
+      const ids = resources.map((t) => t.id);
       const { rules, busy } = await scheduling.getAvailability(ctx.businessId, ids, berlinToUtc(from, "00:00"), berlinToUtc(addDaysYmd(to, 1), "00:00"));
       const tod = args.time_of_day ?? "any";
       const slots = pickSuggestions(
@@ -169,34 +170,37 @@ export const BUSINESS_TOOLS: BusinessTool<z.ZodObject>[] = [
           dateTo: to,
           now: ctx.now,
           leadMinutes: lead,
-          trainerIds: ids,
+          resourceIds: ids,
+          capacities: new Map(resources.map((r) => [r.id, { capacity: r.capacity, shared: r.shared }])),
+          partySize: args.party_size,
           window: tod === "any" ? undefined : TIME_OF_DAY_WINDOWS[tod],
         }),
         10,
       );
-      const names = new Map(trainers.map((t) => [t.id, t.name]));
+      const names = new Map(resources.map((t) => [t.id, t.name]));
       return {
         service: service.name,
         slots: slots.map((s) => ({
           starts_at: s.startsAt.toISOString(),
           label: formatSlotLong(s.startsAt),
-          trainer_id: s.trainerId,
-          trainer: names.get(s.trainerId) ?? "",
+          resource_id: s.resourceId,
+          resource: names.get(s.resourceId) ?? "",
         })),
       };
     },
   }),
   tool({
-    name: "crm_book_appointment",
-    title: "Termin buchen",
+    name: "crm_create_booking",
+    title: "Buchen",
     description: "Bucht einen Termin verbindlich (atomar, Überschneidungsschutz). Nur nach ausdrücklicher Zustimmung der Person. Gleicher idempotency_key = keine Doppelbuchung.",
     scope: "write",
     input: z
       .object({
         contact_id: uuid,
-        service: z.enum(SERVICE_CODES),
-        trainer_id: uuid,
+        service: z.string().regex(SERVICE_CODE_RE),
+        resource_id: uuid,
         starts_at: z.iso.datetime({ offset: true }),
+        party_size: z.number().int().min(1).max(50).optional(),
         idempotency_key: z.string().min(8).max(120),
       })
       .strict(),
@@ -210,14 +214,15 @@ export const BUSINESS_TOOLS: BusinessTool<z.ZodObject>[] = [
         businessId: ctx.businessId,
         contactId: args.contact_id,
         conversationId: null,
-        trainerId: args.trainer_id,
+        resourceId: args.resource_id,
         serviceId: service.id,
         startsAt: new Date(args.starts_at).toISOString(),
+        partySize: args.party_size,
         idempotencyKey: `mcp:${args.idempotency_key}`,
         createdBy: "staff",
       });
-      await audit(ctx, "mcp.appointment_book", { type: "contact", id: args.contact_id }, { status: r.status });
-      return { status: r.status, appointment_id: r.appointmentId ?? null };
+      await audit(ctx, "mcp.booking_create", { type: "contact", id: args.contact_id }, { status: r.status });
+      return { status: r.status, booking_id: r.bookingId ?? null };
     },
   }),
 

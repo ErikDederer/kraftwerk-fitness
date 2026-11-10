@@ -37,8 +37,8 @@ export function createInternalCrm(db: Db): CrmProvider {
         db.from("contacts").select("id, display_name, lifecycle, source, phone").eq("business_id", businessId).eq("id", contactId).maybeSingle(),
         db.from("membership_flows").select("status").eq("business_id", businessId).eq("contact_id", contactId).maybeSingle(),
         db
-          .from("appointments")
-          .select("id, starts_at, ends_at, status, services(name), trainers(name)")
+          .from("bookings")
+          .select("id, starts_at, ends_at, status, services(name), resources(name)")
           .eq("business_id", businessId)
           .eq("contact_id", contactId)
           .gte("starts_at", new Date().toISOString())
@@ -51,13 +51,13 @@ export function createInternalCrm(db: Db): CrmProvider {
         membershipStatus: (flow?.status as "not_sent" | "sent" | "completed" | "unknown" | undefined) ?? "not_sent",
         lastVisitAt: null,
         visitsLast90Days: null,
-        upcomingAppointments: (appts ?? []).map((a) => ({
+        upcomingBookings: (appts ?? []).map((a) => ({
           id: a.id,
           startsAt: a.starts_at,
           endsAt: a.ends_at,
           status: a.status,
           service: a.services?.name ?? "",
-          trainer: a.trainers?.name ?? "",
+          resource: a.resources?.name ?? "",
         })),
       };
     },

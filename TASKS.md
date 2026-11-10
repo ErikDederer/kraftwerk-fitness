@@ -7,7 +7,7 @@ Was menschliches Handeln braucht, steht in [HANDOFF.md](HANDOFF.md); die Zielarc
 
 Status: ⏳ offen · 🚧 in Arbeit · ✅ in `dev` gemergt · ⛔ blockiert (siehe HANDOFF.md)
 
-**Stand:** Produktplan 9–16 und Review-Runden 17–30 in `dev`; Runde „Branchen & Performance“ (31–39) in Arbeit. Menschliche Schritte: HANDOFF.md → „Go-Live-Reihenfolge“.
+**Stand:** Produktplan 9–16, Review-Runden 17–30 und Aufgaben 31–32 in `dev`; Runde „Branchen & Performance“ (33–39) in Arbeit. Menschliche Schritte: HANDOFF.md → „Go-Live-Reihenfolge“.
 
 ## Branchen & Performance
 
@@ -17,9 +17,9 @@ Medizin/Physiotherapie bewusst nicht (Gesundheitsdaten).
 
 | # | Branch | Inhalt | Status | PR |
 |---|---|---|---|---|
-| 31 | `feat/business-branches` | `studios` → `businesses` (Migration, Daten bleiben), `branch_packages` + Seed (30 Branchen), Wörterbuch in UI/Assistentin, Registrierung mit Branchenwahl, Demo-Betriebe je Modell | 🚧 | |
-| 32 | `perf/pagination-virtualization` | Keyset-Pagination, Virtualisierung, Indizes, serverseitige Suche (pg_trgm), Large-Seed, Lasttests | 🚧 | |
-| 33 | `feat/slot-model` | Ressourcen-Typen, Kapazität; Pakete Beauty, Tattoo, Restaurant, Werkstatt funktionsfähig | ⏳ | |
+| 31 | `feat/business-branches` | `studios` → `businesses` (Migration, Daten bleiben), `branch_packages` + Seed (30 Branchen), Wörterbuch in UI/Assistentin, Registrierung mit Branchenwahl, Demo-Betriebe je Modell | ✅ | [#34](https://github.com/ErikDederer/kraftwerk-fitness/pull/34) |
+| 32 | `perf/pagination-virtualization` | Keyset-Pagination, Virtualisierung, Indizes, serverseitige Suche (pg_trgm), Large-Seed, Lasttests | ✅ | [#35](https://github.com/ErikDederer/kraftwerk-fitness/pull/35) |
+| 33 | `feat/slot-model` | Ressourcen-Typen, Kapazität; Pakete Beauty, Tattoo, Restaurant, Werkstatt funktionsfähig | 🚧 | |
 | 34 | `feat/lead-and-external-link` | Lead-Modus (Anfragen statt Kalender), externer Buchungslink | ⏳ | |
 | 35 | `feat/stay-model` | Stay für Hotel/Ferienwohnung/Autovermietung/Verleih, Belegungsplan | ⏳ | |
 | 36 | `perf/model-context-summary` | Kontextbegrenzung + fortlaufende Zusammenfassung | ⏳ | |
@@ -106,6 +106,14 @@ Leitprinzip: so einfach wie möglich, eine klare Aktion pro Bildschirm, Details 
 - Indizes für alle Listen nach `business_id` + Zeit/Status; RLS als Mengenprüfung (`business_id IN (SELECT private.member_business_ids())`) statt Funktionsaufruf je Zeile
 - Kennzahlen, Kontaktzähler, Kampagnen- und Nutzungsstatistik als Aggregations-RPCs; Vorschau/erste Rolle je Gespräch vorberechnet (Trigger)
 - `pnpm db:seed --large` (1 Gespräch mit 3.000 Nachrichten, 10.000 Kontakte, 500 Gespräche), `pnpm perf:explain`; Playwright-Lasttest in CI: Seiten < 2 s, keine Abfrage > 200 ms
+
+### 33. Slot-Modell
+- `trainers` → `resources` (Art: Mitarbeitende, Tisch, Raum, Hebebühne, Fahrzeug, Boot, Einheit; Kapazität; geteilt ja/nein), `trainer_availability` → `availability`, `appointments` → `bookings` (Personenzahl); Umbenennung erhält Daten, Fremdschlüssel, RLS und Ausführungsrechte
+- `book_slot`: exklusiv (Termin, Tisch – Personenzahl ≤ Plätze, Exclusion Constraint) und geteilt (Kurs – Summe der Personen ≤ Plätze, unter Sperre, auch parallel korrekt); Idempotenz und Testbuchungen wie bisher
+- Leistungen mit `max_party` und fester Reihenfolge (`sort`); ohne genannte Leistung gilt die erste des Betriebs
+- Assistentin: Personenzahl aus der Nachricht („Tisch für 4“, „zu zweit“), nur passende Ressourcen, kleinste zuerst; Begriffe aus dem Paket
+- Seite „Ressourcen“ (Titel aus dem Wörterbuch: Tische, Stylist·innen, Hebebühnen …) mit Zeiten und Plätzen; Kalender zeigt Buchungen je Ressource
+- Tests: jedes Slot-Paket wird nach der Selbstregistrierung im Chat bis zur bestätigten Buchung geprüft (`tests/db/slot-packages.test.ts`); E2E „Tisch für 4 Personen“
 
 ### 0. Produktplan
 - docs/ARCHITECTURE.md (Zielbild, Datenfluss einer Nachricht, Abgrenzung Chatwoot ↔ App ↔ Supabase)

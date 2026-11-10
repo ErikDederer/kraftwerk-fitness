@@ -1,4 +1,4 @@
-/** Statische Klassen je Trainerfarbe (für Tailwind-Erkennung ausgeschrieben). */
+/** Statische Klassen je Ressourcenfarbe (für Tailwind-Erkennung ausgeschrieben). */
 export const TRAINER_COLORS: Record<string, { block: string; dot: string; band: string }> = {
   emerald: { block: "bg-emerald-100 border-emerald-400 text-emerald-950", dot: "bg-emerald-500", band: "bg-emerald-50" },
   sky: { block: "bg-sky-100 border-sky-400 text-sky-950", dot: "bg-sky-500", band: "bg-sky-50" },
@@ -6,6 +6,6 @@ export const TRAINER_COLORS: Record<string, { block: string; dot: string; band: 
   amber: { block: "bg-amber-100 border-amber-400 text-amber-950", dot: "bg-amber-500", band: "bg-amber-50" },
 };
 
-export function trainerColor(color: string) {
+export function resourceColor(color: string) {
   return TRAINER_COLORS[color] ?? TRAINER_COLORS.emerald;
 }

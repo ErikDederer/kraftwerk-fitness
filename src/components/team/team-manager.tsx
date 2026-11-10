@@ -154,7 +154,7 @@ function InviteForm({ isDemo, onDone }: { isDemo: boolean; onDone: () => void })
           </div>
         </fieldset>
       </div>
-      <p className="text-xs text-muted-foreground">Team beantwortet Gespräche und pflegt Termine. Admin darf zusätzlich Einstellungen ändern und einladen.</p>
+      <p className="text-xs text-muted-foreground">Team beantwortet Gespräche und pflegt Buchungen. Admin darf zusätzlich Einstellungen ändern und einladen.</p>
       <Button type="submit" size="sm" disabled={pending || !email.trim()}>
         {pending && <LoaderCircle className="animate-spin" aria-hidden />} Einladen
       </Button>

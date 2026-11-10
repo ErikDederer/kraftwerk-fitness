@@ -41,7 +41,7 @@ export type Handler<N extends ToolName> = (ctx: ToolContext, args: ToolArgs<N>) 
 export type HandlerMap = { [N in ToolName]?: Handler<N> };
 
 const baseHandlers: HandlerMap = {
-  async get_business_information(ctx, { topic }) {
+  async get_info(ctx, { topic }) {
     const { data, error } = await ctx.db
       .from("knowledge_items")
       .select("title, content")
@@ -70,7 +70,7 @@ const baseHandlers: HandlerMap = {
 const handlers: HandlerMap = { ...baseHandlers, ...bookingHandlers, ...membershipHandlers };
 
 const MEMBERSHIP_TOOLS: ToolName[] = ["get_membership_status", "get_membership_link"];
-const BOOKING_TOOLS: ToolName[] = ["get_available_slots", "select_slot", "book_appointment"];
+const BOOKING_TOOLS: ToolName[] = ["find_availability", "select_slot", "create_booking"];
 
 /** Werkzeuge je Branchenpaket: Online-Anmeldung nur mit membership_flow, Kalender nicht bei Leads. */
 export function availableTools(branch?: Pick<PromptBranch, "bookingModel" | "membershipFlow">): ToolName[] {

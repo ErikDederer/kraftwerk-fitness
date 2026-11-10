@@ -6,13 +6,27 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { addAvailability, addTrainer, removeAvailability, setTrainerActive } from "@/server/actions/schedule";
+import { useVocabulary } from "@/components/branch/branch-provider";
+import { addAvailability, addResource, removeAvailability, setResourceActive, updateResourceCapacity } from "@/server/actions/schedule";
 
 const DAYS = ["", "Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 
-type Trainer = { id: string; name: string; active: boolean; slots: { id: string; weekday: number; start: string; end: string }[] };
+export type EditableResource = {
+  id: string;
+  name: string;
+  active: boolean;
+  capacity: number;
+  shared: boolean;
+  slots: { id: string; weekday: number; start: string; end: string }[];
+};
 
-export function ScheduleEditor({ trainers, canEdit }: { trainers: Trainer[]; canEdit: boolean }) {
+/**
+ * Ressourcen des Betriebs mit Plätzen und buchbaren Wochenzeiten. Begriffe aus dem Branchenpaket
+ * (z. B. Mitarbeitende, Tische, Zimmer). Plätze: bei Tischen Sitzplätze, bei Kursen Teilnehmende.
+ * showCapacity: nur wo Plätze eine Rolle spielen (nicht bei Terminen mit einer Fachkraft).
+ */
+export function ResourceEditor({ resources, canEdit, showCapacity }: { resources: EditableResource[]; canEdit: boolean; showCapacity: boolean }) {
+  const v = useVocabulary();
   const [pending, start] = useTransition();
   const run = (p: Promise<{ ok: boolean; error?: string }>, msg: string) =>
     start(async () => {
@@ -22,14 +36,32 @@ export function ScheduleEditor({ trainers, canEdit }: { trainers: Trainer[]; can
     });
   return (
     <div className="space-y-3 rounded-xl border bg-card p-4 text-sm">
-      {trainers.map((t) => (
+      {resources.map((t) => (
         <div key={t.id} className="space-y-2 border-b pb-3 last:border-0 last:pb-0">
           <div className="flex items-center justify-between gap-2">
             <span className="font-medium">
               {t.name} {!t.active && <span className="text-xs text-muted-foreground">(inaktiv)</span>}
             </span>
+            {showCapacity && (
+              <label className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground">
+                {t.shared ? "Teilnehmende" : "Plätze"}
+                <Input
+                  type="number"
+                  min={1}
+                  max={500}
+                  defaultValue={t.capacity}
+                  disabled={!canEdit || pending}
+                  aria-label={`${t.shared ? "Teilnehmende" : "Plätze"} ${t.name}`}
+                  className="h-7 w-16 text-xs"
+                  onBlur={(e) => {
+                    const n = Number(e.currentTarget.value);
+                    if (n !== t.capacity) run(updateResourceCapacity(t.id, n), "Gespeichert.");
+                  }}
+                />
+              </label>
+            )}
             {canEdit && (
-              <Button size="xs" variant="ghost" disabled={pending} onClick={() => run(setTrainerActive(t.id, !t.active), t.active ? "Deaktiviert." : "Aktiviert.")}>
+              <Button size="xs" variant="ghost" disabled={pending} onClick={() => run(setResourceActive(t.id, !t.active), t.active ? "Deaktiviert." : "Aktiviert.")}>
                 {t.active ? "Deaktivieren" : "Aktivieren"}
               </Button>
             )}
@@ -54,7 +86,7 @@ export function ScheduleEditor({ trainers, canEdit }: { trainers: Trainer[]; can
                 e.preventDefault();
                 const f = new FormData(e.currentTarget);
                 run(
-                  addAvailability({ trainerId: t.id, weekday: Number(f.get("weekday")), start: String(f.get("start")), end: String(f.get("end")) }),
+                  addAvailability({ resourceId: t.id, weekday: Number(f.get("weekday")), start: String(f.get("start")), end: String(f.get("end")) }),
                   "Zeit hinzugefügt.",
                 );
               }}
@@ -86,14 +118,21 @@ export function ScheduleEditor({ trainers, canEdit }: { trainers: Trainer[]; can
           onSubmit={(e) => {
             e.preventDefault();
             const form = e.currentTarget;
-            run(addTrainer(String(new FormData(form).get("name") ?? "")), "Trainer·in angelegt.");
+            const f = new FormData(form);
+            run(addResource({ name: String(f.get("name") ?? ""), capacity: Number(f.get("capacity") ?? 1) }), `${v.resource} angelegt.`);
             form.reset();
           }}
         >
           <div className="flex-1 space-y-1">
-            <Label htmlFor="new-trainer" className="text-xs">Neue Trainer·in</Label>
-            <Input id="new-trainer" name="name" maxLength={80} className="h-8" />
+            <Label htmlFor="new-resource" className="text-xs">Neu: {v.resource}</Label>
+            <Input id="new-resource" name="name" maxLength={80} className="h-8" />
           </div>
+          {showCapacity && (
+            <div className="space-y-1">
+              <Label htmlFor="new-capacity" className="text-xs">Plätze</Label>
+              <Input id="new-capacity" name="capacity" type="number" min={1} max={500} defaultValue={2} className="h-8 w-20" />
+            </div>
+          )}
           <Button size="sm" type="submit" disabled={pending}>Hinzufügen</Button>
         </form>
       )}

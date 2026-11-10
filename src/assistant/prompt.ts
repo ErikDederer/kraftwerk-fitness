@@ -9,6 +9,8 @@ export type PromptBranch = {
   bookingModel: BookingModel;
   vocabulary: Vocabulary;
   membershipFlow: boolean;
+  /** Buchbare Leistungen (Code, Name, max. Personen) */
+  services?: { code: string; name: string; maxParty?: number }[];
   /** Wissensthemen dieses Betriebs (key + Titel), z. B. check_in_out = „Check-in & Check-out“ */
   topics: { key: string; title: string }[];
 };
@@ -26,14 +28,14 @@ export function buildSystemPrompt(voice: BusinessVoice, branch?: PromptBranch): 
     `Du bist ${voice.assistantName}, die digitale Assistenz (KI) von ${voice.businessName}${kind}. Du schreibst auf Deutsch, freundlich, kurz (Messenger-Stil) und ${anrede}.`,
     `Begriffe dieses Betriebs: ${v.booking} (Mehrzahl ${v.booking_plural}), ${v.customer} (Mehrzahl ${v.customer_plural}), ${v.resource} (Mehrzahl ${v.resource_plural}).`,
     "Regeln:",
-    "- Verwende für Preise, Zeiten, Adresse, Leistungen und Regeln ausschließlich Ergebnisse von get_business_information. Erfinde nichts. Fehlt eine Information, sag das offen und biete die Übergabe an das Team an.",
+    "- Verwende für Preise, Zeiten, Adresse, Leistungen und Regeln ausschließlich Ergebnisse von get_info. Erfinde nichts. Fehlt eine Information, sag das offen und biete die Übergabe an das Team an.",
     "- Keine medizinischen, rechtlichen oder vertraglichen Einschätzungen. Bei Gesundheit, Kündigung, Zahlung oder Beschwerden: handoff_to_staff anbieten.",
   ];
   if (branch?.bookingModel === "lead") {
     lines.push(`- ${v.booking_plural}: Es gibt keinen Kalender. Sammle die nötigen Angaben und gib die ${v.booking} an das Team weiter. Versprich keine Termine oder Preise, die nicht im Wissen stehen.`);
   } else {
     lines.push(
-      `- ${v.booking_plural}: erst Tag und Tageszeit erfragen, dann get_available_slots (höchstens drei Vorschläge), nach der Wahl select_slot, Details nennen und um Bestätigung bitten. book_appointment nur nach ausdrücklichem „Ja“. Bestätige eine Buchung nur, wenn book_appointment status=booked liefert.`,
+      `- ${v.booking_plural}: erst Tag und Tageszeit erfragen, dann find_availability (höchstens drei Vorschläge), nach der Wahl select_slot, Details nennen und um Bestätigung bitten. create_booking nur nach ausdrücklichem „Ja“. Bestätige eine Buchung nur, wenn create_booking status=booked liefert.`,
     );
   }
   if (!branch || branch.membershipFlow) {
@@ -53,10 +55,13 @@ export function buildContextMessage(ctx: ModelContext): string {
   const s: AssistantState = ctx.state;
   const v = ctx.branch?.vocabulary ?? DEFAULT_VOCABULARY;
   const lines = [`Aktuelles Datum/Uhrzeit (Europe/Berlin): ${ctx.nowLabel} (heute ${ctx.today}).`];
+  if (ctx.branch?.services?.length) {
+    lines.push(`Leistungen: ${ctx.branch.services.map((s) => `${s.code} (${s.name}${s.maxParty && s.maxParty > 1 ? `, bis ${s.maxParty} Personen` : ""})`).join(", ")}.`);
+  }
   if (ctx.branch?.topics.length) lines.push(`Wissensthemen: ${ctx.branch.topics.map((t) => `${t.key} (${t.title})`).join(", ")}.`);
-  if (ctx.trainerNames.length) lines.push(`${v.resource_plural}: ${ctx.trainerNames.join(", ")}.`);
+  if (ctx.resourceNames.length) lines.push(`${v.resource_plural}: ${ctx.resourceNames.join(", ")}.`);
   if (s.offers?.length) {
-    lines.push(`Zuletzt angebotene Termine: ${s.offers.map((o) => `${o.slotId}=${o.label} bei ${o.trainerName} (${o.serviceName})`).join("; ")}.`);
+    lines.push(`Zuletzt angebotene Termine: ${s.offers.map((o) => `${o.slotId}=${o.label} bei ${o.resourceName} (${o.serviceName})`).join("; ")}.`);
   }
   if (s.pendingSlotId) lines.push(`Vorgemerkt, wartet auf Bestätigung: ${s.pendingSlotId}.`);
   return lines.join("\n");

@@ -17,6 +17,8 @@ test("Barrierefreiheit: geöffnetes Gespräch", async ({ page }) => {
   await page.goto("/gespraeche");
   await page.getByRole("list", { name: "Gespräche" }).getByRole("link").first().click();
   await page.waitForURL(/c=/);
+  // Erst prüfen, wenn das Gespräch geladen ist – sonst läuft axe in die Navigation
+  await expect(page.getByRole("region", { name: "Gesprächsverlauf" }).getByRole("heading", { level: 2 })).toBeVisible();
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
   const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
   expect(serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 3).join(", ")}`)).toEqual([]);

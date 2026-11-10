@@ -48,7 +48,7 @@ export const TRAINERS = [
   { key: "markus", name: "Markus Klein", color: "sky" },
   { key: "sarah", name: "Sarah Hoffmann", color: "violet" },
 ] as const;
-export type TrainerKey = (typeof TRAINERS)[number]["key"];
+export type ResourceKey = (typeof TRAINERS)[number]["key"];
 
 export const SERVICES = [
   { code: "probetraining", name: "Probetraining", duration: 30 },
@@ -58,13 +58,13 @@ export const SERVICES = [
 export type ServiceCode = (typeof SERVICES)[number]["code"];
 
 /** Arbeitszeiten (Berliner Wanduhrzeit), ISO-Wochentag 1 = Montag */
-export const AVAILABILITY: { trainer: TrainerKey; weekdays: number[]; start: string; end: string }[] = [
-  { trainer: "anna", weekdays: [1, 2, 3, 4, 5], start: "08:00", end: "14:00" },
-  { trainer: "anna", weekdays: [6], start: "09:00", end: "13:00" },
-  { trainer: "markus", weekdays: [1, 2, 3, 4, 5], start: "14:00", end: "21:00" },
-  { trainer: "sarah", weekdays: [2, 4], start: "10:00", end: "19:00" },
-  { trainer: "sarah", weekdays: [1, 3, 5], start: "16:00", end: "20:00" },
-  { trainer: "sarah", weekdays: [6], start: "10:00", end: "16:00" },
+export const AVAILABILITY: { resource: ResourceKey; weekdays: number[]; start: string; end: string }[] = [
+  { resource: "anna", weekdays: [1, 2, 3, 4, 5], start: "08:00", end: "14:00" },
+  { resource: "anna", weekdays: [6], start: "09:00", end: "13:00" },
+  { resource: "markus", weekdays: [1, 2, 3, 4, 5], start: "14:00", end: "21:00" },
+  { resource: "sarah", weekdays: [2, 4], start: "10:00", end: "19:00" },
+  { resource: "sarah", weekdays: [1, 3, 5], start: "16:00", end: "20:00" },
+  { resource: "sarah", weekdays: [6], start: "10:00", end: "16:00" },
 ];
 
 export const KNOWLEDGE: { key: string; title: string; content: string }[] = [
@@ -326,21 +326,21 @@ export const CONTACTS: SeedContact[] = [
 ];
 
 /** Bestehende Termine relativ zu „heute“ (Berliner Kalender). */
-export const APPOINTMENTS: { contact: string; trainer: TrainerKey; service: ServiceCode; dayOffset: number; time: string }[] = [
-  { contact: "sophie", trainer: "anna", service: "probetraining", dayOffset: 1, time: "10:00" },
-  { contact: "david", trainer: "markus", service: "personal_training", dayOffset: 2, time: "17:00" },
-  { contact: "emma", trainer: "sarah", service: "trainingsberatung", dayOffset: 3, time: "16:30" },
-  { contact: "lea", trainer: "markus", service: "trainingsberatung", dayOffset: 4, time: "15:00" },
+export const APPOINTMENTS: { contact: string; resource: ResourceKey; service: ServiceCode; dayOffset: number; time: string }[] = [
+  { contact: "sophie", resource: "anna", service: "probetraining", dayOffset: 1, time: "10:00" },
+  { contact: "david", resource: "markus", service: "personal_training", dayOffset: 2, time: "17:00" },
+  { contact: "emma", resource: "sarah", service: "trainingsberatung", dayOffset: 3, time: "16:30" },
+  { contact: "lea", resource: "markus", service: "trainingsberatung", dayOffset: 4, time: "15:00" },
 ];
 
 /** Verschiebt einen Tag so lange, bis der Trainer an diesem Wochentag zur Uhrzeit arbeitet. */
-export function resolveAppointmentDay(today: Ymd, trainer: TrainerKey, dayOffset: number, time: string, service: ServiceCode): Ymd {
+export function resolveBookingDay(today: Ymd, resource: ResourceKey, dayOffset: number, time: string, service: ServiceCode): Ymd {
   const duration = SERVICES.find((s) => s.code === service)!.duration;
   for (let extra = 0; extra < 14; extra++) {
     const ymd = addDaysYmd(today, dayOffset + extra);
     const wd = isoWeekday(ymd);
     const fits = AVAILABILITY.some((a) => {
-      if (a.trainer !== trainer || !a.weekdays.includes(wd)) return false;
+      if (a.resource !== resource || !a.weekdays.includes(wd)) return false;
       const start = berlinToUtc(ymd, a.start).getTime();
       const end = berlinToUtc(ymd, a.end).getTime();
       const s = berlinToUtc(ymd, time).getTime();

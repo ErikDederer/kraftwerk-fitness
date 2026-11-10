@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { SERVICE_CODES, type ToolSpecForModel } from "@/assistant/types";
+import { SERVICE_CODE_RE, type ToolSpecForModel } from "@/assistant/types";
 
 /**
  * Werkzeuge der Assistenz. Alle Schemas sind strikt (keine zusätzlichen Felder).
@@ -25,21 +25,22 @@ export const KNOWLEDGE_TOPICS = [
 ] as const;
 
 export const toolSchemas = {
-  get_business_information: z
+  get_info: z
     .object({ topic: knowledgeTopic.describe("Thema der Betriebsinformation (siehe Liste „Wissensthemen“ im Kontext)") })
     .strict(),
-  get_available_slots: z
+  find_availability: z
     .object({
-      service: z.enum(SERVICE_CODES),
+      service: z.string().regex(SERVICE_CODE_RE).describe("Code der Leistung (siehe „Leistungen“ im Kontext)"),
       date_from: ymd.describe("Erster Tag (Europe/Berlin)"),
       date_to: ymd.describe("Letzter Tag (Europe/Berlin), höchstens 14 Tage nach date_from"),
       time_of_day: z.enum(["morning", "midday", "afternoon", "evening", "any"]),
       around: hm.optional().describe("Wunschuhrzeit, falls genannt"),
-      trainer_name: z.string().max(60).optional().describe("Nur falls ausdrücklich gewünscht"),
+      resource_name: z.string().max(60).optional().describe("Nur falls ausdrücklich gewünscht"),
+      party_size: z.number().int().min(1).max(50).optional().describe("Personenzahl (Tisch, Gruppe, Kursplätze); Standard 1"),
     })
     .strict(),
   select_slot: z.object({ slot_id: z.string().regex(/^S[1-3]$/) }).strict(),
-  book_appointment: z.object({ slot_id: z.string().regex(/^S[1-3]$/) }).strict(),
+  create_booking: z.object({ slot_id: z.string().regex(/^S[1-3]$/) }).strict(),
   get_membership_status: z.object({}).strict(),
   get_membership_link: z.object({}).strict(),
   handoff_to_staff: z.object({ reason: z.string().min(3).max(200) }).strict(),
@@ -49,13 +50,13 @@ export type ToolName = keyof typeof toolSchemas;
 export type ToolArgs<N extends ToolName> = z.infer<(typeof toolSchemas)[N]>;
 
 export const toolDescriptions: Record<ToolName, string> = {
-  get_business_information:
+  get_info:
     "Liefert die aktuell hinterlegte Betriebsinformation zu einem Thema. Nur diese Inhalte dürfen für Antworten zu Preisen, Zeiten, Adresse, Leistungen und Regeln verwendet werden.",
-  get_available_slots:
+  find_availability:
     "Sucht freie Termine. Liefert höchstens drei Vorschläge mit slot_id (S1–S3). Vorher Tag und Tageszeit erfragen.",
   select_slot:
     "Merkt den vom Kunden gewählten Vorschlag vor und liefert die Details für die Bestätigungsrückfrage. Bucht noch nicht.",
-  book_appointment:
+  create_booking:
     "Bucht den zuvor mit select_slot vorgemerkten Termin verbindlich. Nur nach ausdrücklicher Bestätigung des Kunden aufrufen. Erst nach Erfolg darf die Buchung bestätigt werden.",
   get_membership_status: "Liefert den bekannten Status der Online-Anmeldung dieses Kontakts.",
   get_membership_link:

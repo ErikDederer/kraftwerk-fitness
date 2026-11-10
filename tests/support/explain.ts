@@ -33,7 +33,7 @@ export async function explainAppQueries(dbUrl: string, ownerEmail: string): Prom
       ["Kontakte zählen (alle Filter)", `select public.contact_counts('${b}', null, null)`],
       ["Kontakte zählen (mit Suche)", `select public.contact_counts('${b}', 'kontakt 0999', null)`],
       ["Kennzahlen „Start“", `select public.overview_counts('${b}', now() - interval '7 days', '${since}', date_trunc('month', now()), 'probetraining')`],
-      ["Termine (Woche)", `select id from public.appointments where business_id = '${b}' and starts_at >= now() and starts_at < now() + interval '7 days' order by starts_at`],
+      ["Termine (Woche)", `select id from public.bookings where business_id = '${b}' and starts_at >= now() and starts_at < now() + interval '7 days' order by starts_at`],
     ];
 
     const results: ExplainResult[] = [];

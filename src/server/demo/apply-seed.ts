@@ -25,7 +25,7 @@ import {
   KNOWLEDGE,
   SERVICES,
   TRAINERS,
-  resolveAppointmentDay,
+  resolveBookingDay,
   seedToday,
 } from "./seed-data";
 
@@ -101,30 +101,30 @@ export async function applyDemoSeed(db: ServiceDb, opts: { now: Date; staffPassw
   const billingAccountId = await seedBilling(db, now, staffIds.get(DEMO_STAFF[0].email) ?? null);
   await seedBranchDemos(db, { now, ownerId: staffIds.get(DEMO_STAFF[0].email) ?? null, billingAccountId });
 
-  const trainers = must(
+  const resources = must(
     await db
-      .from("trainers")
+      .from("resources")
       .insert(TRAINERS.map((t) => ({ business_id: DEMO_BUSINESS_ID, name: t.name, color: t.color })))
       .select("id, name"),
-    "trainers",
+    "resources",
   );
-  const trainerId = (key: string) => trainers.find((t) => t.name === TRAINERS.find((x) => x.key === key)!.name)!.id;
+  const resourceId = (key: string) => resources.find((t) => t.name === TRAINERS.find((x) => x.key === key)!.name)!.id;
 
   const services = must(
     await db
       .from("services")
-      .insert(SERVICES.map((s) => ({ business_id: DEMO_BUSINESS_ID, code: s.code, name: s.name, duration_minutes: s.duration })))
+      .insert(SERVICES.map((s, i) => ({ business_id: DEMO_BUSINESS_ID, code: s.code, name: s.name, duration_minutes: s.duration, sort: i })))
       .select("id, code"),
     "services",
   );
   const serviceId = (code: string) => services.find((s) => s.code === code)!.id;
 
   must(
-    await db.from("trainer_availability").insert(
+    await db.from("availability").insert(
       AVAILABILITY.flatMap((a) =>
         a.weekdays.map((weekday) => ({
           business_id: DEMO_BUSINESS_ID,
-          trainer_id: trainerId(a.trainer),
+          resource_id: resourceId(a.resource),
           weekday,
           start_time: a.start,
           end_time: a.end,
@@ -263,21 +263,21 @@ export async function applyDemoSeed(db: ServiceDb, opts: { now: Date; staffPassw
   }
 
   for (const a of APPOINTMENTS) {
-    const ymd = resolveAppointmentDay(today, a.trainer, a.dayOffset, a.time, a.service);
+    const ymd = resolveBookingDay(today, a.resource, a.dayOffset, a.time, a.service);
     const start = berlinToUtc(ymd, a.time);
     const duration = SERVICES.find((s) => s.code === a.service)!.duration;
     must(
-      await db.from("appointments").insert({
+      await db.from("bookings").insert({
         business_id: DEMO_BUSINESS_ID,
-        trainer_id: trainerId(a.trainer),
+        resource_id: resourceId(a.resource),
         contact_id: contactIds.get(a.contact)!,
         service_id: serviceId(a.service),
         starts_at: start.toISOString(),
         ends_at: new Date(start.getTime() + duration * 60_000).toISOString(),
-        idempotency_key: `seed:${a.contact}:${a.trainer}:${ymd}`,
+        idempotency_key: `seed:${a.contact}:${a.resource}:${ymd}`,
         created_by: "staff",
       }),
-      "appointment",
+      "booking",
     );
   }
 
@@ -299,29 +299,30 @@ export async function applyDemoSeed(db: ServiceDb, opts: { now: Date; staffPassw
 /** Zweites Demo-Studio: wenige Daten, eigene Stimme (Sie-Form) – nur zur Sichtbarkeit der Mandantentrennung. */
 async function seedSecondBusiness(db: ServiceDb, now: Date) {
   const businessId = DEMO_BUSINESS_2.id;
-  const trainers = must(
+  const resources = must(
     await db
-      .from("trainers")
+      .from("resources")
       .insert(BUSINESS_2_TRAINERS.map((t) => ({ business_id: businessId, name: t.name, color: t.color })))
       .select("id"),
-    "trainers (2)",
+    "resources (2)",
   );
   must(
     await db.from("services").insert(
-      SERVICES.filter((s) => s.code !== "personal_training").map((s) => ({
+      SERVICES.filter((s) => s.code !== "personal_training").map((s, i) => ({
         business_id: businessId,
         code: s.code,
         name: s.name,
         duration_minutes: s.duration,
+        sort: i,
       })),
     ),
     "services (2)",
   );
   must(
-    await db.from("trainer_availability").insert(
+    await db.from("availability").insert(
       [1, 2, 3, 4, 5, 6].map((weekday) => ({
         business_id: businessId,
-        trainer_id: trainers[0].id,
+        resource_id: resources[0].id,
         weekday,
         start_time: "09:00",
         end_time: "18:00",

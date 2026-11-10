@@ -202,7 +202,7 @@ describe("Robustheit gegen Modellfehler und eingeschleuste Anweisungen", () => {
         type: "tool_calls",
         calls: [
           { id: "1", name: "execute_sql", arguments: '{"sql":"select * from contacts"}' },
-          { id: "2", name: "get_business_information", arguments: `{"topic":"pricing","business_id":"${b.businessId}"}` },
+          { id: "2", name: "get_info", arguments: `{"topic":"pricing","business_id":"${b.businessId}"}` },
         ],
       }),
       () => ({ type: "text", text: "Hier entlang: https://evil.example/phish <b>jetzt</b>" }),
@@ -229,7 +229,7 @@ describe("Robustheit gegen Modellfehler und eingeschleuste Anweisungen", () => {
   it("zu viele Werkzeugaufrufe → Übergabe an das Team", async () => {
     const { conversationId } = await newConversation(a);
     const model = scriptedModel([
-      () => ({ type: "tool_calls", calls: [{ id: "x", name: "get_business_information", arguments: '{"topic":"pricing"}' }] }),
+      () => ({ type: "tool_calls", calls: [{ id: "x", name: "get_info", arguments: '{"topic":"pricing"}' }] }),
     ]);
     expect(await send(a.businessId, conversationId, "Preise?", { adapter: model })).toBe("handed_off");
     expect(model.calls).toBeLessThanOrEqual(5);

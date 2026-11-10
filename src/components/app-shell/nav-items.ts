@@ -1,4 +1,4 @@
-import { CalendarDays, Home, Inbox, MessagesSquare, RotateCcw, Settings, Sparkles, Users, type LucideIcon } from "lucide-react";
+import { Boxes, CalendarDays, Home, Inbox, MessagesSquare, RotateCcw, Settings, Sparkles, Users, type LucideIcon } from "lucide-react";
 import type { BranchView } from "@/components/branch/branch-provider";
 
 export type NavItem = { href: string; label: string; icon: LucideIcon };
@@ -14,6 +14,8 @@ export function navItems(branch: Pick<BranchView, "bookingModel" | "vocabulary" 
     { href: "/start", label: "Start", icon: Home },
     { href: "/gespraeche", label: "Gespräche", icon: MessagesSquare },
     bookings,
+    // Ressourcen (Mitarbeitende, Tische, Zimmer, Fahrzeuge …) – nicht bei reinen Anfragen
+    ...(branch.bookingModel === "lead" ? [] : [{ href: "/ressourcen", label: v.resource_plural, icon: Boxes }]),
     { href: "/kontakte", label: v.customer_plural, icon: Users },
     { href: "/zurueckholen", label: `${v.customer_plural} zurückholen`, icon: RotateCcw },
     { href: "/assistentin", label: "Assistentin", icon: Sparkles },

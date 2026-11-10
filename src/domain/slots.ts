@@ -1,8 +1,14 @@
 import { addDaysYmd, berlinHm, berlinToUtc, berlinYmd, isoWeekday, parseHm, type Ymd } from "@/lib/time";
 
-export type AvailabilityRule = { trainerId: string; weekday: number; start: string; end: string };
-export type BusyInterval = { trainerId: string; startsAt: Date; endsAt: Date };
-export type Slot = { trainerId: string; startsAt: Date; endsAt: Date };
+export type AvailabilityRule = { resourceId: string; weekday: number; start: string; end: string };
+/** Belegung: partySize Plätze (Standard 1) */
+export type BusyInterval = { resourceId: string; startsAt: Date; endsAt: Date; partySize?: number };
+export type Slot = { resourceId: string; startsAt: Date; endsAt: Date };
+/**
+ * Plätze einer Ressource. exklusiv (shared=false): eine Buchung belegt sie ganz, Personenzahl ≤ capacity
+ * (Termin bei Fachkraft: 1, Tisch: Sitzplätze). geteilt (shared=true): Kurs, Summe der Personen ≤ capacity.
+ */
+export type ResourceCapacity = { capacity: number; shared: boolean };
 
 export const MAX_SEARCH_DAYS = 31;
 
@@ -29,21 +35,29 @@ export function computeSlots(opts: {
   now: Date;
   leadMinutes: number;
   stepMinutes?: number;
-  trainerIds?: string[];
+  resourceIds?: string[];
+  /** Plätze je Ressource (ohne Angabe: exklusiv mit 1 Platz) */
+  capacities?: Map<string, ResourceCapacity>;
+  /** Personenzahl der gewünschten Buchung (Standard 1) */
+  partySize?: number;
   /** Tageszeitfenster [von, bis) als Berliner Wanduhrzeit für den Terminbeginn */
   window?: [string, string];
 }): Slot[] {
   const step = opts.stepMinutes ?? 30;
   const earliest = opts.now.getTime() + opts.leadMinutes * 60_000;
   const durationMs = opts.durationMinutes * 60_000;
+  const party = Math.max(1, opts.partySize ?? 1);
   const result: Slot[] = [];
+  const capacityOf = (id: string): ResourceCapacity => opts.capacities?.get(id) ?? { capacity: 1, shared: false };
 
   let day = opts.dateFrom < berlinYmd(opts.now) ? berlinYmd(opts.now) : opts.dateFrom;
   for (let i = 0; i < MAX_SEARCH_DAYS && day <= opts.dateTo; i++, day = addDaysYmd(day, 1)) {
     const weekday = isoWeekday(day);
     for (const rule of opts.rules) {
       if (rule.weekday !== weekday) continue;
-      if (opts.trainerIds && !opts.trainerIds.includes(rule.trainerId)) continue;
+      if (opts.resourceIds && !opts.resourceIds.includes(rule.resourceId)) continue;
+      const cap = capacityOf(rule.resourceId);
+      if (party > cap.capacity) continue;
       const ruleEnd = berlinToUtc(day, rule.end).getTime();
       for (let m = minutesOf(rule.start); ; m += step) {
         const hm = `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
@@ -56,14 +70,23 @@ export function computeSlots(opts: {
           const wall = minutesOf(berlinHm(new Date(start)));
           if (wall < minutesOf(opts.window[0]) || wall >= minutesOf(opts.window[1])) continue;
         }
-        const conflict = opts.busy.some(
-          (b) => b.trainerId === rule.trainerId && overlaps(start, end, b.startsAt.getTime(), b.endsAt.getTime()),
+        const overlapping = opts.busy.filter(
+          (b) => b.resourceId === rule.resourceId && overlaps(start, end, b.startsAt.getTime(), b.endsAt.getTime()),
         );
-        if (!conflict) result.push({ trainerId: rule.trainerId, startsAt: new Date(start), endsAt: new Date(end) });
+        const conflict = cap.shared
+          ? overlapping.reduce((sum, b) => sum + (b.partySize ?? 1), 0) + party > cap.capacity
+          : overlapping.length > 0;
+        if (!conflict) result.push({ resourceId: rule.resourceId, startsAt: new Date(start), endsAt: new Date(end) });
       }
     }
   }
-  return result.sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime() || a.trainerId.localeCompare(b.trainerId));
+  // Gleiche Startzeit: kleinste passende Ressource zuerst (Tisch für 2 nicht mit dem 6er-Tisch belegen)
+  return result.sort(
+    (a, b) =>
+      a.startsAt.getTime() - b.startsAt.getTime() ||
+      capacityOf(a.resourceId).capacity - capacityOf(b.resourceId).capacity ||
+      a.resourceId.localeCompare(b.resourceId),
+  );
 }
 
 /**

@@ -23,7 +23,7 @@ export const FALLBACK_PACKAGE: BranchPackage = {
   vocabulary: DEFAULT_VOCABULARY,
   questionnaire: questionnaireFor(null),
   services: [{ code: "termin", name: "Termin", duration_minutes: 30 }],
-  resources: [{ name: "Team", kind: "staff", capacity: 1 }],
+  resources: [{ name: "Team", kind: "staff", capacity: 1, shared: false }],
   templates: {
     greeting: "Hallo, ich bin {assistant}, die digitale Assistenz (KI) von {business}.",
     reminder: "Hallo {name}, kurze Erinnerung an deinen Termin bei {business}.",

@@ -24,11 +24,12 @@ test("Geändertes Wissen wird sofort für Antworten verwendet", async ({ page })
   }
 });
 
-test("Trainer·innen und buchbare Zeiten pflegen", async ({ page }) => {
+test("Trainer·innen und buchbare Zeiten pflegen (Ressourcen)", async ({ page }) => {
   await page.goto("/termine");
-  await page.getByText("Zeiten der Trainer·innen").click();
-  const editor = page.locator("details", { hasText: "Zeiten der Trainer·innen" });
-  await editor.getByLabel("Neue Trainer·in").fill("E2E Trainerin");
+  await page.getByRole("main").getByRole("link", { name: "Trainer·innen" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Trainer·innen" })).toBeVisible();
+  const editor = page.getByRole("main");
+  await editor.getByLabel("Neu: Trainer·in").fill("E2E Trainerin");
   await editor.getByRole("button", { name: "Hinzufügen", exact: true }).click();
   await expect(editor.getByText("E2E Trainerin").first()).toBeVisible();
   await expect(editor.getByText("keine Zeiten – nicht buchbar").first()).toBeVisible();

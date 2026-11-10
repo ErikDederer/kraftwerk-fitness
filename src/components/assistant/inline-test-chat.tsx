@@ -69,7 +69,7 @@ export function InlineTestChat({
       <header className="flex items-center justify-between gap-2 border-b px-4 py-3">
         <div className="min-w-0">
           <h2 className="font-semibold">Testchat</h2>
-          <p className="text-xs text-muted-foreground">Schreib wie eine Kundin. Nichts wird verschickt, Testbuchungen blockieren keine echten Termine.</p>
+          <p className="text-xs text-muted-foreground">Schreib wie eine Kundin. Nichts wird verschickt, Testbuchungen blockieren nichts Echtes.</p>
         </div>
         {conversationId && (
           <Button size="sm" variant="ghost" onClick={() => router.replace(href(), { scroll: false })} disabled={pending}>

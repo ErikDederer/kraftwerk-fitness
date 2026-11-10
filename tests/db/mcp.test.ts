@@ -32,7 +32,7 @@ beforeAll(async () => {
   a = await createBusinessFixture("mcp-a");
   b = await createBusinessFixture("mcp-b");
   const db = serviceDb();
-  await db.from("trainer_availability").insert([1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ business_id: a.businessId, trainer_id: a.trainerId, weekday, start_time: "08:00", end_time: "20:00" }))).throwOnError();
+  await db.from("availability").insert([1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ business_id: a.businessId, resource_id: a.resourceId, weekday, start_time: "08:00", end_time: "20:00" }))).throwOnError();
   await db.from("chatwoot_links").insert({ business_id: a.businessId, account_id: 300_000 + randomInt(1, 600_000), webhook_token_hash: newToken().hash, handoff_team_id: 2 }).throwOnError();
   const { data } = await db
     .from("conversations")
@@ -74,15 +74,15 @@ describe("Studio-Werkzeuge", () => {
     expect(foreign).toEqual({ ok: false, error: "Kontakt nicht gefunden" });
   });
 
-  it("crm_available_slots + crm_book_appointment (idempotent)", async () => {
+  it("crm_available_slots + crm_create_booking (idempotent)", async () => {
     const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
     const slots = await callBusinessTool(ctx(a.businessId), "crm_available_slots", { service: "probetraining", date_from: tomorrow, date_to: tomorrow });
-    const first = (slots as unknown as { data: { slots: { starts_at: string; trainer_id: string }[] } }).data.slots[0];
+    const first = (slots as unknown as { data: { slots: { starts_at: string; resource_id: string }[] } }).data.slots[0];
     expect(first).toBeDefined();
-    const args = { contact_id: a.contactId, service: "probetraining", trainer_id: first.trainer_id, starts_at: first.starts_at, idempotency_key: "mcp-test-123" };
-    expect(await callBusinessTool(ctx(a.businessId), "crm_book_appointment", args)).toMatchObject({ ok: true, data: { status: "booked" } });
-    expect(await callBusinessTool(ctx(a.businessId), "crm_book_appointment", args)).toMatchObject({ ok: true, data: { status: "already_booked" } });
-    expect(await callBusinessTool(ctx(a.businessId, ["read"]), "crm_book_appointment", args)).toMatchObject({ ok: false });
+    const args = { contact_id: a.contactId, service: "probetraining", resource_id: first.resource_id, starts_at: first.starts_at, idempotency_key: "mcp-test-123" };
+    expect(await callBusinessTool(ctx(a.businessId), "crm_create_booking", args)).toMatchObject({ ok: true, data: { status: "booked" } });
+    expect(await callBusinessTool(ctx(a.businessId), "crm_create_booking", args)).toMatchObject({ ok: true, data: { status: "already_booked" } });
+    expect(await callBusinessTool(ctx(a.businessId, ["read"]), "crm_create_booking", args)).toMatchObject({ ok: false });
   });
 
   it("Magicline-Stub: im Demo-Modus fiktive Daten, im Connected-Modus klare Fehlermeldung", async () => {
