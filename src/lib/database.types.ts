@@ -345,14 +345,14 @@ isOneToOne: false
                   ]
                 },"conversations": {
                   Row: {
-                    "ai_epoch": number,"assigned_user_id": string | null,"assistant_state": NonNullable<Json>,"business_id": string,"channel": string,"chatwoot_conversation_id": number | null,"contact_id": string,"created_at": string,"first_message_role": string | null,"handoff_reason": string | null,"id": string,"last_message_at": string,"last_message_preview": string,"last_message_role": string,"status": string
+                    "ai_epoch": number,"assigned_user_id": string | null,"assistant_state": NonNullable<Json>,"business_id": string,"channel": string,"chatwoot_conversation_id": number | null,"contact_id": string,"created_at": string,"first_message_role": string | null,"handoff_reason": string | null,"id": string,"last_message_at": string,"last_message_preview": string,"last_message_role": string,"status": string,"summary": string,"summary_upto": string | null,"summary_upto_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "ai_epoch"?: number,"assigned_user_id"?: string | null,"assistant_state"?: NonNullable<Json>,"business_id": string,"channel"?: string,"chatwoot_conversation_id"?: number | null,"contact_id": string,"created_at"?: string,"first_message_role"?: string | null,"handoff_reason"?: string | null,"id"?: string,"last_message_at"?: string,"last_message_preview"?: string,"last_message_role"?: string,"status"?: string
+                    "ai_epoch"?: number,"assigned_user_id"?: string | null,"assistant_state"?: NonNullable<Json>,"business_id": string,"channel"?: string,"chatwoot_conversation_id"?: number | null,"contact_id": string,"created_at"?: string,"first_message_role"?: string | null,"handoff_reason"?: string | null,"id"?: string,"last_message_at"?: string,"last_message_preview"?: string,"last_message_role"?: string,"status"?: string,"summary"?: string,"summary_upto"?: string | null,"summary_upto_id"?: string | null
                   }
                   Update: {
-                    "ai_epoch"?: number,"assigned_user_id"?: string | null,"assistant_state"?: NonNullable<Json>,"business_id"?: string,"channel"?: string,"chatwoot_conversation_id"?: number | null,"contact_id"?: string,"created_at"?: string,"first_message_role"?: string | null,"handoff_reason"?: string | null,"id"?: string,"last_message_at"?: string,"last_message_preview"?: string,"last_message_role"?: string,"status"?: string
+                    "ai_epoch"?: number,"assigned_user_id"?: string | null,"assistant_state"?: NonNullable<Json>,"business_id"?: string,"channel"?: string,"chatwoot_conversation_id"?: number | null,"contact_id"?: string,"created_at"?: string,"first_message_role"?: string | null,"handoff_reason"?: string | null,"id"?: string,"last_message_at"?: string,"last_message_preview"?: string,"last_message_role"?: string,"status"?: string,"summary"?: string,"summary_upto"?: string | null,"summary_upto_id"?: string | null
                   }
                   Relationships: [
                     {

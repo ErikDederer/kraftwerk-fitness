@@ -55,6 +55,25 @@ export function createOpenAiModel(opts: {
       }
       return { type: "text", text: choice?.message.content ?? "", usage };
     },
+    async summarize({ instructions, input, signal }) {
+      const response = await client.chat.completions.create(
+        {
+          model: opts.model,
+          messages: [
+            { role: "system", content: instructions },
+            { role: "user", content: input },
+          ],
+          temperature: 0.2,
+          max_completion_tokens: 500,
+          store: false,
+        },
+        { signal },
+      );
+      return {
+        text: response.choices[0]?.message.content?.trim() ?? "",
+        usage: response.usage ? { inputTokens: response.usage.prompt_tokens, outputTokens: response.usage.completion_tokens } : undefined,
+      };
+    },
   };
 }
 

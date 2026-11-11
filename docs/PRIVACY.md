@@ -46,6 +46,7 @@ Im Prototyp ersetzt ein **Simulator** WhatsApp; es werden keine echten Nachricht
 |---|---|---|
 | Kontakt | Anzeigename, Telefonnummer, Quelle, Interessent·in/Mitglied, Notizen | Kommunikation, Zuordnung |
 | Nachrichten | Text, Zeitpunkt, Absenderrolle | Beantwortung von Anfragen, Übergabe ans Team |
+| Gesprächszusammenfassung | Stichpunkte zu älteren Nachrichten eines Gesprächs (ohne Kontaktdaten, ohne Gesundheitsangaben) | Kontext für die Assistenz bei langen Gesprächen; wird mit dem Kontakt bzw. nach der Aufbewahrungsfrist gelöscht |
 | Termine / Buchungen | Zeitpunkt, Leistung, Ressource (z. B. Mitarbeiter·in, Tisch), Personenzahl | Terminbuchung |
 | Anfragen (Betriebe ohne Kalender) | Name, Telefon oder E-Mail, Anliegen im Freitext, je Branche weitere Angaben (z. B. Ort/PLZ) | Bearbeitung der Anfrage durch das Team |
 | Mitgliedschaft | Status (nicht gesendet / gesendet / abgeschlossen / unklar), Zeitstempel | Anmeldeprozess begleiten |
@@ -55,7 +56,7 @@ Im Prototyp ersetzt ein **Simulator** WhatsApp; es werden keine echten Nachricht
 
 Nicht erhoben: Geburtsdatum, Adresse, Zahlungsdaten, Gesundheitsdaten. **[App]**
 
-**Gesundheitsdaten (Art. 9 DSGVO):** Kund·innen können sie trotzdem im Freitext schreiben. Die App erkennt typische Begriffe deterministisch, markiert die Nachricht, gibt **keine** Empfehlung, sendet den Text **nicht** an ein Sprachmodell und bietet die Übergabe an das Team an. Notizfelder weisen darauf hin, keine Gesundheitsdaten einzutragen. **[App]** Das Studio muss festlegen, wie das Team mit solchen Angaben umgeht (Löschung/Weiterleitung). **[Studio]**
+**Gesundheitsdaten (Art. 9 DSGVO):** Kund·innen können sie trotzdem im Freitext schreiben. Die App erkennt typische Begriffe deterministisch, markiert die Nachricht, gibt **keine** Empfehlung, sendet den Text **nicht** an ein Sprachmodell – auch später nicht als Teil des Verlaufs oder der Zusammenfassung – und bietet die Übergabe an das Team an. Notizfelder weisen darauf hin, keine Gesundheitsdaten einzutragen. **[App]** Das Studio muss festlegen, wie das Team mit solchen Angaben umgeht (Löschung/Weiterleitung). **[Studio]**
 
 ## 4. Zwecke und **zu bestätigende** Rechtsgrundlagen
 
