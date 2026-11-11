@@ -5,6 +5,7 @@ import { z } from "zod";
 import { knowledgeTopic } from "@/tools/schemas";
 import { AuthorizationError, requireStaff } from "@/server/auth/context";
 import { rateLimit } from "@/server/rate-limit";
+import { createServiceClient } from "@/server/supabase/clients";
 import type { ActionResult } from "./inbox";
 
 const knowledgeSchema = z.object({ key: knowledgeTopic, content: z.string().max(4000) });
@@ -177,6 +178,30 @@ export async function updateModelProvider(provider: string | null): Promise<Acti
       .select("id");
     if (error || !data?.length) return { ok: false, error: "Speichern nicht möglich." };
     revalidatePath("/einstellungen");
+    return { ok: true };
+  } catch (e) {
+    if (e instanceof AuthorizationError) return { ok: false, error: e.message };
+    return { ok: false, error: "Speichern nicht möglich." };
+  }
+}
+
+const reviewSchema = z.object({ enabled: z.boolean(), url: bookingLinkSchema });
+
+/** Bewertungsbitte nach dem Termin: Schalter und Link zur Bewertungsseite (nur Inhaber·in/Admin). */
+export async function updateReviewSettings(input: { enabled: boolean; url: string }): Promise<ActionResult> {
+  try {
+    const ctx = await requireStaff(["owner", "admin"]);
+    const parsed = reviewSchema.safeParse(input);
+    if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Das ist kein gültiger Link." };
+    const url = parsed.data.url === "" ? null : parsed.data.url;
+    if (parsed.data.enabled && !url) return { ok: false, error: "Trag zuerst den Link zu deiner Bewertungsseite ein." };
+    const { data, error } = await createServiceClient()
+      .from("businesses")
+      .update({ review_request_enabled: parsed.data.enabled, review_url: url })
+      .eq("id", ctx.businessId)
+      .select("id");
+    if (error || !data?.length) return { ok: false, error: "Speichern nicht möglich." };
+    revalidatePath("/assistentin");
     return { ok: true };
   } catch (e) {
     if (e instanceof AuthorizationError) return { ok: false, error: e.message };

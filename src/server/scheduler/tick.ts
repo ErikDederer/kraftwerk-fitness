@@ -11,6 +11,7 @@ import { budgetAlertNotifier } from "@/server/email/notify";
 import { runCampaignBatch } from "@/server/campaigns/runner";
 import { processDueFollowups } from "@/server/followups";
 import { sendBookingReminders } from "@/server/reminders";
+import { sendReviewRequests } from "@/server/reviews";
 import { processWaitlist } from "@/server/waitlist";
 import type { Db } from "@/server/supabase/clients";
 
@@ -140,7 +141,13 @@ const waitlistJob: SchedulerJob = {
   run: (db, now, config) => processWaitlist(db, config, now),
 };
 
-export const SCHEDULER_JOBS: SchedulerJob[] = [followupsJob, remindersJob, waitlistJob, outboxJob, campaignsJob, budgetJob, testBookingsJob, overageJob, calendarJob];
+/** Bewertungsbitten nach dem Termin – nur mit Einwilligung, höchstens eine je Buchung. */
+const reviewsJob: SchedulerJob = {
+  name: "review-requests",
+  run: (db, now, config) => sendReviewRequests(db, config, now),
+};
+
+export const SCHEDULER_JOBS: SchedulerJob[] = [followupsJob, remindersJob, waitlistJob, reviewsJob, outboxJob, campaignsJob, budgetJob, testBookingsJob, overageJob, calendarJob];
 
 /** Führt alle Jobs nacheinander aus; ein Fehler in einem Job stoppt die anderen nicht. */
 export async function runSchedulerTick(

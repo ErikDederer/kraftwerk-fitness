@@ -38,6 +38,8 @@ export type ToolContext = {
   texts: CustomerTexts;
   /** Strukturierte Öffnungszeiten, Feiertage und Betriebsferien (für den Stand „jetzt geöffnet?“) */
   opening?: OpeningSetup;
+  /** Betrieb bittet nach dem Termin um eine Bewertung (Einstellung an und Link hinterlegt) */
+  reviewRequests?: boolean;
   /** Vom Server festgelegte Folgefrage nach der Antwort (z. B. Einwilligung in eine Erinnerung) */
   postReply?: { text: string; awaiting: Awaiting };
   /** In diesem Lauf frisch vorgemerkt (Termin bzw. Absage) – bleibt bis zur nächsten Kundennachricht gültig */

@@ -106,6 +106,10 @@ export type CustomerTexts = {
   bookingReminder: (what: string) => string;
   /** Angebot von der Warteliste; `what` = Leistung, Zeitpunkt und Ressource */
   waitlistOffer: (what: string, holdHours: number) => string;
+  reviewConsentQuestion: string;
+  reviewConsentYes: string;
+  reviewConsentNo: string;
+  reviewRequest: (url: string) => string;
 };
 
 const DU = (v: BusinessVoice): CustomerTexts => ({
@@ -137,6 +141,11 @@ const DU = (v: BusinessVoice): CustomerTexts => ({
     `Hallo, hier ist ${v.assistantName}, die digitale Assistenz (KI) von ${v.businessName}. Kurze Erinnerung: ${what}. Wir freuen uns auf dich! Passt es doch nicht? Antworte einfach hier – ich verschiebe oder sage für dich ab.`,
   waitlistOffer: (what, holdHours) =>
     `Hallo, hier ist ${v.assistantName}, die digitale Assistenz (KI) von ${v.businessName}. Gute Nachricht von der Warteliste – es ist etwas frei geworden: ${what}. Soll ich das für dich buchen? Antworte einfach mit „Ja“. Der Platz ist ${holdHours} Stunden für dich reserviert.`,
+  reviewConsentQuestion: "Noch eine kurze Frage: Darf ich dich nach deinem Termin einmal um eine Bewertung bitten? Antworte einfach mit „Ja“ oder „Nein“.",
+  reviewConsentYes: "Danke! Ich melde mich nach dem Termin einmal mit dem Link. Mit „Stopp“ bleibt es bei keiner Nachricht.",
+  reviewConsentNo: "Alles klar – ich frage nicht nach einer Bewertung.",
+  reviewRequest: (url) =>
+    `Hallo, hier ist ${v.assistantName}, die digitale Assistenz (KI) von ${v.businessName}. Danke für deinen Besuch! Wenn du magst, freuen wir uns über eine kurze Bewertung:\n${url}\nDas ist die einzige Nachricht dazu.`,
 });
 
 const SIE = (v: BusinessVoice): CustomerTexts => ({
@@ -168,6 +177,11 @@ const SIE = (v: BusinessVoice): CustomerTexts => ({
     `Guten Tag, hier ist ${v.assistantName}, die digitale Assistenz (KI) von ${v.businessName}. Kurze Erinnerung: ${what}. Wir freuen uns auf Sie! Passt es doch nicht? Antworten Sie einfach hier – ich verschiebe oder sage für Sie ab.`,
   waitlistOffer: (what, holdHours) =>
     `Guten Tag, hier ist ${v.assistantName}, die digitale Assistenz (KI) von ${v.businessName}. Gute Nachricht von der Warteliste – es ist etwas frei geworden: ${what}. Soll ich das für Sie buchen? Antworten Sie einfach mit „Ja“. Der Platz ist ${holdHours} Stunden für Sie reserviert.`,
+  reviewConsentQuestion: "Noch eine kurze Frage: Darf ich Sie nach Ihrem Termin einmal um eine Bewertung bitten? Antworten Sie einfach mit „Ja“ oder „Nein“.",
+  reviewConsentYes: "Danke! Ich melde mich nach dem Termin einmal mit dem Link. Mit „Stopp“ bleibt es bei keiner Nachricht.",
+  reviewConsentNo: "Alles klar – ich frage nicht nach einer Bewertung.",
+  reviewRequest: (url) =>
+    `Guten Tag, hier ist ${v.assistantName}, die digitale Assistenz (KI) von ${v.businessName}. Danke für Ihren Besuch! Wenn Sie mögen, freuen wir uns über eine kurze Bewertung:\n${url}\nDas ist die einzige Nachricht dazu.`,
 });
 
 /**

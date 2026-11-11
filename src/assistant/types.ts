@@ -12,6 +12,7 @@ export const AWAITING = [
   "booking_choice",
   "cancel_confirmation",
   "waitlist_offer",
+  "review_consent",
 ] as const;
 export type Awaiting = (typeof AWAITING)[number];
 
