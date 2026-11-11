@@ -11,6 +11,7 @@ import { budgetAlertNotifier } from "@/server/email/notify";
 import { runCampaignBatch } from "@/server/campaigns/runner";
 import { processDueFollowups } from "@/server/followups";
 import { sendBookingReminders } from "@/server/reminders";
+import { sendWeeklyReports } from "@/server/reports/weekly";
 import { sendReviewRequests } from "@/server/reviews";
 import { processWaitlist } from "@/server/waitlist";
 import type { Db } from "@/server/supabase/clients";
@@ -147,7 +148,13 @@ const reviewsJob: SchedulerJob = {
   run: (db, now, config) => sendReviewRequests(db, config, now),
 };
 
-export const SCHEDULER_JOBS: SchedulerJob[] = [followupsJob, remindersJob, waitlistJob, reviewsJob, outboxJob, campaignsJob, budgetJob, testBookingsJob, overageJob, calendarJob];
+/** Wochenbericht per E-Mail (montags, je Betrieb und Woche einmal). */
+const weeklyReportJob: SchedulerJob = {
+  name: "weekly-report",
+  run: (db, now, config) => sendWeeklyReports(db, config, now),
+};
+
+export const SCHEDULER_JOBS: SchedulerJob[] = [followupsJob, remindersJob, waitlistJob, reviewsJob, outboxJob, campaignsJob, budgetJob, testBookingsJob, overageJob, calendarJob, weeklyReportJob];
 
 /** Führt alle Jobs nacheinander aus; ein Fehler in einem Job stoppt die anderen nicht. */
 export async function runSchedulerTick(

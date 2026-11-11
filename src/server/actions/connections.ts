@@ -77,3 +77,17 @@ export async function revokeCalendarFeed(feedId: string): Promise<ActionResult> 
     return fail(e, "Widerrufen nicht möglich.");
   }
 }
+
+/** Wochenbericht per E-Mail ein- oder ausschalten (nur Inhaber·in/Admin). */
+export async function setWeeklyReport(enabled: boolean): Promise<ActionResult> {
+  try {
+    const ctx = await requireStaff(["owner", "admin"]);
+    if (typeof enabled !== "boolean") return { ok: false, error: "Ungültig." };
+    const { data, error } = await createServiceClient().from("businesses").update({ weekly_report_enabled: enabled }).eq("id", ctx.businessId).select("id");
+    if (error || !data?.length) return { ok: false, error: "Speichern nicht möglich. Bitte versuch es noch einmal." };
+    revalidatePath("/einstellungen");
+    return { ok: true };
+  } catch (e) {
+    return fail(e, "Speichern nicht möglich. Bitte versuch es noch einmal.");
+  }
+}

@@ -193,6 +193,10 @@ Umgesetzt und mit Vertragstests abgesichert; es fehlen nur die OAuth-Clients der
 - Für WhatsApp außerhalb des 24-Stunden-Fensters: Hinweis-Vorlage `bewertung_bitte` (`{{1}}` = Vorname, `{{2}}` = Link). **Vorher klären:** Meta stuft Bewertungsbitten teils als Werbung ein – wird die Vorlage nicht als „Utility“ freigegeben, bleibt es bei Bitten im offenen Fenster.
 - Bewusst offen: Die Erlaubnis lässt sich bisher nur durch die Kundin selbst („Stopp“) widerrufen, nicht über die Kontaktkarte; die Texte sind deutsch.
 
+### T13 Wochenbericht (Aufgabe 54)
+- Läuft automatisch, sobald SMTP eingerichtet ist (T3): montags ab 7 Uhr an Inhaber·in und Admins, je Betrieb und Woche einmal. Wochen ohne Aktivität werden nicht gemeldet. Abbestellen: Einstellungen → Verbindungen.
+- Inhalt: Gespräche, Antworten der Assistentin, Buchungen bzw. Anfragen, geschätzte Zeitersparnis (Antworten × Minuten je Antwort aus den Einstellungen des Betriebs) und wartende Übergaben – ohne Namen oder Inhalte von Kund·innen.
+
 ## Go-Live-Reihenfolge
 
 Abhaken von oben nach unten. Was die App betrifft, ist umgesetzt und getestet; offen sind nur die Punkte, die Zugänge,
