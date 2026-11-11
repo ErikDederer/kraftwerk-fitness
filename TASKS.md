@@ -25,7 +25,7 @@ Medizin/Physiotherapie bewusst nicht (Gesundheitsdaten).
 | 36 | `perf/model-context-summary` | Kontextbegrenzung + fortlaufende Zusammenfassung | ✅ | [#39](https://github.com/ErikDederer/kraftwerk-fitness/pull/39) |
 | 37 | `feat/branch-landing-pages` | Neutrale Startseite, 14 Branchen-Unterseiten | ✅ | [#40](https://github.com/ErikDederer/kraftwerk-fitness/pull/40) |
 | 38 | `fix/small-review` | Tageszeiten, „Widerspruch erfassen“ nur mit Einwilligung, Kostenvergleich | 🚧 | |
-| 39 | `docs/branches` | ARCHITECTURE.md, README, DEMO.md (Demo je Modell), HANDOFF.md | ⏳ | |
+| 39 | `docs/branches` | ARCHITECTURE.md, README, DEMO.md (Demo je Modell), HANDOFF.md | 🚧 | |
 
 ## Review-Runde 2: Echte Daten schützen & verständlicher
 

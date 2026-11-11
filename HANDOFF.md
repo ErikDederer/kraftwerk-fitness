@@ -6,7 +6,7 @@ führt in Production zu einer klaren Fehlerseite bzw. einem deaktivierten Bereic
 
 Format je Eintrag: **Was** · **Wo** · **Env-Variablen danach** · **Abhängige Aufgabe**
 
-> Stand: Produktplan 9–16 umgesetzt. Die geordnete Go-Live-Reihenfolge steht am Ende.
+> Stand: Produktplan 9–16 und „Branchen & Performance“ (31–39) umgesetzt. Die geordnete Go-Live-Reihenfolge steht am Ende.
 
 ## Zugänge & Accounts
 
@@ -127,6 +127,16 @@ Format je Eintrag: **Was** · **Wo** · **Env-Variablen danach** · **Abhängige
   bestehende Konten) und braucht SMTP in Supabase (H3). Kommt keine Mail an, zeigt die App den Link zum Kopieren.
 - Offen: Teammitglieder werden **nicht** automatisch als Agent in der Team-Inbox (Chatwoot) angelegt – sie antworten in der App.
   Wer zusätzlich in Chatwoot arbeiten soll, dort als Agent einladen.
+
+### T7 Branchen pflegen und erweitern
+- **Was:** Inhalte der 30 Branchenpakete (Wörterbuch, Fragebogen-Beispiele, Leistungen, Vorlagen, Landingpage-Texte) fachlich gegenlesen lassen – idealerweise je Branche von jemandem aus der Praxis. Quelle: `scripts/branch-packages/catalog.ts`; Änderungen als **neue** Migration (`pnpm branches:sql`), siehe docs/ARCHITECTURE.md → „Eine neue Branche anlegen“.
+- **Vorlagen bei Meta:** Die Zurückholen-Vorlage jedes Pakets muss je Betrieb bei Meta freigegeben werden (H4, T2).
+- **Entscheidung:** Welche Unterseiten sollen zum Start indexiert werden? Alle 14 stehen in `sitemap.xml`.
+
+### T8 Bewusst offene Punkte der Buchungsmodelle
+- **Stay:** eine Einheit je Buchung (keine „zwei E-Bikes“ in einem Schritt), keine Preise je Nacht (Preise stehen im Wissen), feste Zeiten Anreise 15 Uhr / Abreise 11 Uhr bzw. Tagesmiete 8–20 Uhr. Für Hotels mit Kanalmanager folgt die Anbindung (Beds24/Apaleo) in Phase B – bis dahin Doppelbuchungen mit Portalen organisatorisch vermeiden oder den externen Buchungslink nutzen.
+- **Lead:** Anfragen werden in der App abgearbeitet; eine Benachrichtigung per E-Mail an das Team folgt mit dem E-Mail-Konnektor (Phase B).
+- **Externer Buchungslink:** Die App prüft nur das Format (https). Ob der Link stimmt, sieht die Inhaberin im Testchat.
 
 ## Go-Live-Reihenfolge
 
