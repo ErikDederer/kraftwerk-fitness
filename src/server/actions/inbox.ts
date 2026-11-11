@@ -3,6 +3,7 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { log } from "@/server/log";
 import { channelForSource } from "@/domain/labels";
 import { handleCustomerMessage, type EngineOutcome } from "@/server/assistant/engine";
 import { AuthorizationError, requireStaff, type StaffContext } from "@/server/auth/context";
@@ -19,7 +20,7 @@ async function guarded<T>(fn: (ctx: StaffContext) => Promise<ActionResult<T>>): 
     return await fn(ctx);
   } catch (e) {
     if (e instanceof AuthorizationError) return { ok: false, error: e.message };
-    console.error("Aktion fehlgeschlagen", e instanceof Error ? e.name : "unbekannt");
+    log.error("action.failed", { error: e instanceof Error ? e : new Error("unbekannt"), area: "inbox" });
     return { ok: false, error: "Die Aktion konnte nicht ausgeführt werden." };
   }
 }

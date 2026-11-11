@@ -15,6 +15,7 @@ import type { AppConfig } from "@/server/config";
 import type { Db } from "@/server/supabase/clients";
 import { handoffWithOpening, openingStatus } from "@/domain/opening";
 import { loadOpeningSetup } from "@/server/opening";
+import { log } from "@/server/log";
 import { detectLanguage, isLanguage, type Language } from "@/domain/language";
 import { parseAssistantState } from "./state";
 import { createAnthropicModel } from "./anthropic-model";
@@ -464,6 +465,7 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
       await audit("assistant.reply_discarded", { reason: "conversation_changed" });
       return "discarded";
     case "failed": {
+      log.warn("assistant.failed", { reason: result.reason, provider: adapter.name });
       await audit("assistant.failed", { reason: result.reason });
       const handed = await db.rpc("assistant_handoff", {
         p_business_id: input.businessId,

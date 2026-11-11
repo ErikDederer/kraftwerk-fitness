@@ -14,6 +14,7 @@ import { sendBookingReminders } from "@/server/reminders";
 import { sendWeeklyReports } from "@/server/reports/weekly";
 import { sendReviewRequests } from "@/server/reviews";
 import { processWaitlist } from "@/server/waitlist";
+import { log } from "@/server/log";
 import type { Db } from "@/server/supabase/clients";
 
 export type JobResult = { job: string; ok: boolean; detail?: Record<string, number> };
@@ -167,7 +168,9 @@ export async function runSchedulerTick(
   for (const job of jobs) {
     try {
       results.push({ job: job.name, ok: true, detail: await job.run(db, now, config) });
-    } catch {
+    } catch (e) {
+      // Ein Job darf die anderen nicht aufhalten; der Fehler steht strukturiert im Log (ohne Inhalte)
+      log.error("scheduler.job_failed", { job: job.name, error: e instanceof Error ? e : new Error("unbekannt") });
       results.push({ job: job.name, ok: false });
     }
   }

@@ -77,6 +77,10 @@ const envSchema = z
     SMTP_PASSWORD: z.string().optional(),
     SMTP_FROM: z.string().optional(),
     SMTP_SECURE: booleanFlag,
+    // Geteilter Speicher für Rate-Limits über mehrere Instanzen (optional; ohne: Speicher je Instanz)
+    REDIS_URL: z.string().regex(/^rediss?:\/\/\S+$/, { error: "muss mit redis:// oder rediss:// beginnen" }).optional(),
+    // Fehlerberichte an Sentry (optional); gesendet werden nur Fehlerart und bereinigte Meldung, nie Inhalte
+    SENTRY_DSN: z.string().regex(/^https:\/\/[^@\s]+@[^/\s]+\/\d+$/, { error: "kein gültiger Sentry-DSN" }).optional(),
     CRON_SECRET: z.string().min(32, { error: "mindestens 32 Zeichen" }).optional(),
     APP_ENCRYPTION_KEY: z
       .string()
@@ -184,6 +188,8 @@ export type AppConfig = {
   };
   /** Geheimnis für den Scheduler-Endpunkt; ohne Wert ist /api/cron/* deaktiviert */
   cronSecret?: string;
+  redisUrl?: string;
+  sentryDsn?: string;
   /** Schlüssel für gespeicherte Zugangsdaten (AES-256-GCM); ohne Wert keine Kanalanbindung */
   encryptionKey?: string;
   magicline?: { baseUrl?: string; apiKey?: string };
@@ -293,6 +299,8 @@ export function parseConfig(
         ? { host: env.SMTP_HOST, port: env.SMTP_PORT, secure: env.SMTP_SECURE || env.SMTP_PORT === 465, user: env.SMTP_USER, password: env.SMTP_PASSWORD, from: env.SMTP_FROM.trim() }
         : undefined,
       cronSecret: env.CRON_SECRET,
+      redisUrl: env.REDIS_URL,
+      sentryDsn: env.SENTRY_DSN,
       encryptionKey: env.APP_ENCRYPTION_KEY,
       magicline: { baseUrl: env.MAGICLINE_API_BASE_URL, apiKey: env.MAGICLINE_API_KEY },
       signupEnabled: env.SIGNUP_ENABLED,

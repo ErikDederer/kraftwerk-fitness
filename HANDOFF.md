@@ -197,6 +197,11 @@ Umgesetzt und mit Vertragstests abgesichert; es fehlen nur die OAuth-Clients der
 - Läuft automatisch, sobald SMTP eingerichtet ist (T3): montags ab 7 Uhr an Inhaber·in und Admins, je Betrieb und Woche einmal. Wochen ohne Aktivität werden nicht gemeldet. Abbestellen: Einstellungen → Verbindungen.
 - Inhalt: Gespräche, Antworten der Assistentin, Buchungen bzw. Anfragen, geschätzte Zeitersparnis (Antworten × Minuten je Antwort aus den Einstellungen des Betriebs) und wartende Übergaben – ohne Namen oder Inhalte von Kund·innen.
 
+### T14 Beobachtbarkeit (Aufgabe 58)
+- **Logs:** eine JSON-Zeile je Ereignis auf der Standardausgabe (`docker compose logs app`). Keine Namen, Nummern, Adressen oder Nachrichtentexte – der Logger verwirft solche Felder und macht Nummern/Adressen in Fehlertexten unkenntlich (Test `tests/unit/observability.test.ts`).
+- **Healthcheck:** `/api/health` meldet `config`, `database`, `chatwoot`, `redis` einzeln als `ok`/`down`/`not_configured`. 503 nur ohne Konfiguration oder Datenbank; fällt die Team-Inbox oder Redis aus, bleibt es bei 200 mit `degraded` (damit kein Neustart ausgelöst wird). Für die Überwachung von außen auf `status` prüfen, nicht nur auf den HTTP-Code.
+- **Sentry (optional, 5 Minuten):** Projekt anlegen, DSN als `SENTRY_DSN` in `deploy/app.env`. Gesendet werden nur Ereignisname, Fehlerart und bereinigte Meldung. Ohne DSN passiert nichts.
+
 ## Go-Live-Reihenfolge
 
 Abhaken von oben nach unten. Was die App betrifft, ist umgesetzt und getestet; offen sind nur die Punkte, die Zugänge,
