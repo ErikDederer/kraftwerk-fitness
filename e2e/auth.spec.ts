@@ -109,10 +109,13 @@ test("Angemeldet ohne Studio → Einrichtung", async ({ page }) => {
 
 test("Landingpage ist öffentlich und zeigt die Tarife aus der Datenbank", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Die KI-Rezeption für dein Fitnessstudio" })).toBeVisible();
+  // branchenneutral: kein Fitness-Begriff in der Überschrift, alle 14 Branchen als Kacheln
+  await expect(page.getByRole("heading", { level: 1, name: "Die KI-Rezeption für deinen Betrieb" })).toBeVisible();
+  await expect(page.locator("#preise")).not.toContainText(/Probetraining|Mitglied|Studio/);
+  await expect(page.locator("#branchen").getByRole("listitem")).toHaveCount(14);
   await expect(page.getByText("249 €").first()).toBeVisible();
   await expect(page.getByText("449 €").first()).toBeVisible();
-  await expect(page.getByText(/Ketten: jeder weitere Betrieb −20 %/).first()).toBeVisible();
+  await expect(page.getByText(/Mehrere Standorte: jeder weitere −20 %/).first()).toBeVisible();
   await page.getByRole("link", { name: "Impressum" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Impressum" })).toBeVisible();
 });
@@ -138,3 +141,61 @@ test("Registrierung: alle Branchen als Kacheln mit Suche; ?branche=hotel startet
   await page.getByRole("button", { name: "Ändern" }).click();
   await expect(page.locator("[data-branch=hotel] input")).toBeChecked();
 });
+
+const LANDING = ["fitness", "beauty", "tattoo", "massage", "werkstatt", "fahrschule", "hotel", "ferienwohnung", "autovermietung", "verleih", "restaurant", "escape-room", "handwerk", "reinigung"];
+
+test("Branchen-Unterseiten: alle 14 ohne Anmeldung erreichbar, mit eigener Überschrift und Registrierung für die Branche", async ({ page, request }) => {
+  const titles = new Set<string>();
+  for (const slug of LANDING) {
+    const res = await request.get(`/${slug}`, { maxRedirects: 0 });
+    expect(res.status(), slug).toBe(200);
+    const html = await res.text();
+    const h1 = /<h1[^>]*>(.*?)<\/h1>/.exec(html)?.[1] ?? "";
+    expect(h1.length, slug).toBeGreaterThan(10);
+    titles.add(h1);
+    expect(html, slug).toMatch(/href="\/registrieren\?branche=[a-z_]+"/);
+    expect(html, slug).toContain('rel="canonical"');
+  }
+  expect(titles.size).toBe(LANDING.length);
+
+  // Von der Startseite zur Branche und weiter zur Registrierung
+  await page.goto("/");
+  await page.locator("#branchen").getByRole("link", { name: /Hotels & Pensionen/ }).click();
+  await expect(page).toHaveURL(/\/hotel$/);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Kommt dir das bekannt vor?" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Beispielgespräch" }).getByRole("listitem").first()).toBeVisible();
+  await expect(page.getByText("249 €").first()).toBeVisible();
+  // FAQ nutzt die Begriffe der Branche und klappt ohne JavaScript auf
+  await page.getByText("Merken Gäste, dass sie mit einer KI schreiben?").click();
+  await expect(page.getByText(/stellt sich in der ersten Nachricht als KI vor/)).toBeVisible();
+  // Rechenbeispiel reagiert
+  await page.getByLabel(/Nachrichten im Monat/).fill("600");
+  await expect(page.getByText("30 Std.")).toBeVisible();
+  await page.getByRole("link", { name: "14 Tage kostenlos testen" }).first().click();
+  await expect(page).toHaveURL(/\/registrieren\?branche=hotel$/);
+});
+
+test("Öffentliche Seiten: Sitemap listet die Branchen; unbekannte Pfade bleiben geschützt", async ({ request }) => {
+  const sitemap = await (await request.get("/sitemap.xml")).text();
+  for (const slug of LANDING) expect(sitemap).toContain(`/${slug}</loc>`);
+  expect((await request.get("/robots.txt")).status()).toBe(200);
+  expect((await request.get("/hotel/opengraph-image")).headers()["content-type"]).toContain("image/png");
+  const unknown = await request.get("/gibt-es-nicht", { maxRedirects: 0 });
+  expect(unknown.status()).toBe(307);
+  expect(unknown.headers().location).toContain("/login");
+});
+
+for (const path of ["/hotel", "/handwerk", "/restaurant"]) {
+  test(`Branchen-Unterseite ${path}: Barrierefreiheit (axe) und 375 px ohne horizontales Scrollen`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+    const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+    expect(serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 2).join(", ")}`)).toEqual([]);
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  });
+}

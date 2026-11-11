@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { LANDING_SLUGS } from "@/domain/landing";
 import { parseBranchPackage } from "@/domain/branch-schema";
 import { anonDb, cleanupFixtures, createBusinessFixture, serviceDb, sql, userDb, type BusinessFixture, type TestDb } from "../support/db";
 
@@ -29,7 +30,9 @@ describe("branch_packages", () => {
   });
 
   it("jede geforderte Landingpage hat genau ein Paket mit Inhalt", async () => {
-    const slugs = ["fitness", "beauty", "tattoo", "massage", "werkstatt", "fahrschule", "hotel", "ferienwohnung", "autovermietung", "verleih", "restaurant", "escape-room", "handwerk", "reinigung"];
+    // Dieselbe Liste steuert Routing, Proxy-Freigabe und Sitemap
+    const slugs = LANDING_SLUGS;
+    expect(slugs).toHaveLength(14);
     const { data } = await anonDb().from("branch_packages").select("landing_slug, landing").not("landing", "is", null);
     expect(data!.map((d) => d.landing_slug).sort()).toEqual([...slugs].sort());
   });

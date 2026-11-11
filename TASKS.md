@@ -23,7 +23,7 @@ Medizin/Physiotherapie bewusst nicht (Gesundheitsdaten).
 | 34 | `feat/lead-and-external-link` | Lead-Modus (Anfragen statt Kalender), externer Buchungslink | ✅ | [#37](https://github.com/ErikDederer/kraftwerk-fitness/pull/37) |
 | 35 | `feat/stay-model` | Stay für Hotel/Ferienwohnung/Autovermietung/Verleih, Belegungsplan | ✅ | [#38](https://github.com/ErikDederer/kraftwerk-fitness/pull/38) |
 | 36 | `perf/model-context-summary` | Kontextbegrenzung + fortlaufende Zusammenfassung | 🚧 | |
-| 37 | `feat/branch-landing-pages` | Neutrale Startseite, 14 Branchen-Unterseiten | ⏳ | |
+| 37 | `feat/branch-landing-pages` | Neutrale Startseite, 14 Branchen-Unterseiten | 🚧 | |
 | 38 | `fix/small-review` | Tageszeiten, „Widerspruch erfassen“ nur mit Einwilligung, Kostenvergleich | ⏳ | |
 | 39 | `docs/branches` | ARCHITECTURE.md, README, DEMO.md (Demo je Modell), HANDOFF.md | ⏳ | |
 
@@ -137,6 +137,13 @@ Leitprinzip: so einfach wie möglich, eine klare Aktion pro Bildschirm, Details 
 - Nachrichten mit möglicher Gesundheitsangabe erreichen das Modell auch später nicht (Platzhalter im Fenster, nicht in der Zusammenfassung)
 - Löschen eines Kontakts und die Aufbewahrungsfrist entfernen die Zusammenfassung
 - `pnpm perf:explain` prüft Kontextfenster, Zusammenfassung, Anfragen und Belegungsplan gegen den Large-Seed
+
+### 37. Branchen-Landingpages
+- `/` ist branchenneutral (Kacheln aller 14 Unterseiten, Funktionen, Ablauf, Preise, FAQ); Tarifbeschreibungen ohne Fitness-Begriffe
+- Unterseiten `/fitness`, `/beauty`, `/tattoo`, `/massage`, `/werkstatt`, `/fahrschule`, `/hotel`, `/ferienwohnung`, `/autovermietung`, `/verleih`, `/restaurant`, `/escape-room`, `/handwerk`, `/reinigung` – öffentlich, Inhalte aus `branch_packages.landing`: Schmerzpunkte, Lösung, Beispiel-Chat (animiert, ohne JavaScript, respektiert „Bewegung reduzieren“), Rechenbeispiel Ersparnis, Preise, FAQ mit den Begriffen der Branche, CTA `/registrieren?branche=…`
+- SEO: Titel, Beschreibung, kanonische Adresse, Open-Graph-Bild je Branche, FAQ als strukturierte Daten, `sitemap.xml`, `robots.txt`
+- Die Liste der Unterseiten (`LANDING_SLUGS`) steuert Routing, Proxy-Freigabe und Sitemap; ein DB-Test hält sie mit den Paketen synchron. Unbekannte Pfade bleiben geschützt
+- Lighthouse mobil (Production-Build): Performance 98, Barrierefreiheit 100, Best Practices 100, SEO 100 (`/`, `/hotel`, `/handwerk`); axe ohne schwere Befunde; 375 px ohne horizontales Scrollen
 
 ### 0. Produktplan
 - docs/ARCHITECTURE.md (Zielbild, Datenfluss einer Nachricht, Abgrenzung Chatwoot ↔ App ↔ Supabase)
