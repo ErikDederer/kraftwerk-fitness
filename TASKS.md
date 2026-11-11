@@ -27,6 +27,49 @@ Medizin/Physiotherapie bewusst nicht (Gesundheitsdaten).
 | 38 | `fix/small-review` | Tageszeiten, „Widerspruch erfassen“ nur mit Einwilligung, Kostenvergleich | 🚧 | |
 | 39 | `docs/branches` | ARCHITECTURE.md, README, DEMO.md (Demo je Modell), HANDOFF.md | 🚧 | |
 
+## Phase B – Konnektor-Bereitschaft („nur noch Schlüssel eintragen“)
+
+Definition of Ready je Anbindung: (1) Adapter-Interface + echte Implementierung nach offizieller Doku, Mock für Demo/Tests ·
+(2) Vertragstests gegen Beispielantworten aus der Doku (Fixtures) inkl. Fehler, Retry, Rate-Limit · (3) Env-Validierung, fehlende
+Werte als verständliche Meldung in der UI – nie stiller Fallback · (4) Einrichtung per Klick/OAuth, Secrets verschlüsselt
+(`APP_ENCRYPTION_KEY`) · (5) Health-Status je Verbindung in Einstellungen · (6) HANDOFF.md-Eintrag (welche Zugangsdaten, woher, welche Variable).
+
+| # | Branch | Inhalt | Status | PR |
+|---|---|---|---|---|
+| 40 | `feat/connector-framework` | Tabelle `connections` (Anbieter, Status, verschlüsselte Zugangsdaten, letzte Synchronisierung, letzter Fehler), gemeinsamer HTTP-Client (Timeout, Retry mit Backoff, Rate-Limit), Fixture-Harness für Vertragstests, Seite Einstellungen → Verbindungen | ⏳ | |
+| 41 | `feat/meta-connectors` | WhatsApp-Vorlagen-Sync (Status aus Meta), Lead-Ads-Webhook (Signatur, Verify-Token) → Kontakt + erste Vorlage mit Einwilligungsprüfung, Click-to-WhatsApp-Herkunft erkennen, Status Instagram/Messenger | ⏳ | |
+| 42 | `feat/model-providers` | Modellwahl je Betrieb (Anthropic Haiku, OpenAI, Mock), Kosten je Aufruf aus Ein-/Ausgabe-Tokens, Prompt-Caching, Vertragstests beider Adapter | ⏳ | |
+| 43 | `feat/stripe-billing` | Checkout, Kundenportal, Webhooks (Bestand prüfen), Ketten-Coupon, Verbrauchsabrechnung über Budget als Rechnungsposition, optionale Anzahlungs-/Zahlungslinks für Buchungen | ⏳ | |
+| 44 | `feat/calendar-sync` | Google Calendar und Microsoft 365 per OAuth (Zwei-Wege-Sync der Belegung), iCal-Export je Betrieb/Ressource | ⏳ | |
+| 45 | `feat/branch-software` | Clients nach öffentlicher Doku bzw. dokumentierte Stubs: Magicline (Fitness), Shore (Beauty), Beds24/Apaleo (Hotel), resmio/Quandoo (Restaurant) hinter `CrmProvider`/`SchedulingProvider` | ⏳ | |
+| 46 | `feat/email-smtp` | SMTP-Adapter; Einladungen, Budgetwarnungen (T3), neue Anfrage ans Team, Grundlage für den Wochenbericht | ⏳ | |
+| 47 | `docs/telephony-interface` | Nur Interface + Architektur-Notiz (Twilio ConversationRelay mit denselben Tools über MCP) – keine Implementierung | ⏳ | |
+
+## Phase C – Konkurrenzfähigkeit & Erlebnis
+
+| # | Branch | Inhalt | Status | PR |
+|---|---|---|---|---|
+| 48 | `docs/competition` | `docs/COMPETITION.md`: Funktionsmatrix und Lücken aus öffentlich zugänglichen Quellen (Studio Partner, StudioPilot, FrontdeskAI, Shore, Treatwell-Messaging); kaufentscheidende Lücken als Aufgaben | ⏳ | |
+| 49 | `feat/reminders-reschedule` | Terminerinnerung vor dem Termin (Utility-Vorlage, möglichst im offenen Service-Fenster), Umbuchung und Absage im Chat | ⏳ | |
+| 50 | `feat/waitlist` | Warteliste bei ausgebuchten Zeiten, Benachrichtigung bei frei werdendem Platz (nur mit Zustimmung im Chat) | ⏳ | |
+| 51 | `feat/multilingual` | Antwort in der Sprache der Kundin (mind. DE, EN, TR, RU, PL, AR, UK), Wissen bleibt Deutsch; feste Servertexte übersetzt | ⏳ | |
+| 52 | `feat/opening-hours` | Strukturierte Öffnungszeiten und Feiertage; Übergaben außerhalb der Zeiten mit ehrlicher Erwartung („Wir melden uns morgen ab 9 Uhr“) | ⏳ | |
+| 53 | `feat/review-requests` | Bewertungsanfrage nach dem Termin – optional, standardmäßig aus, nur mit Einwilligung | ⏳ | |
+| 54 | `feat/weekly-report` | Wochenbericht per E-Mail: Anfragen, Buchungen, Ersparnis, offene Übergaben | ⏳ | |
+| 55 | `feat/onboarding-polish` | Onboarding ≤ 4 Schritte mit Fortschritt, Beispielantworten je Branche, sofort Testchat; Skeletons, leere Zustände, Fehlermeldungen in einem Satz mit Lösung | ⏳ | |
+| 56 | `feat/a11y-mobile` | axe für alle Seiten in allen Demo-Betrieben ohne kritische Befunde, 375 px vollständig bedienbar, Inbox-Antworten am Handy | ⏳ | |
+| 57 | `feat/demo-mode` | Demo-Betriebe Fitness, Friseur, Restaurant, Hotel, Handwerk vollständig; Präsentationsmodus überall; „Demo zurücksetzen“ je Betrieb | ⏳ | |
+
+## Phase D – Betriebsreife
+
+| # | Branch | Inhalt | Status | PR |
+|---|---|---|---|---|
+| 58 | `feat/observability` | Strukturierte Logs ohne personenbezogene Inhalte, Fehler-Tracking-Adapter (Sentry, per Env optional), `/api/health` inkl. Abhängigkeiten | ⏳ | |
+| 59 | `feat/security-hardening` | Rate-Limits in geteiltem Speicher (Redis), CSP, Webhook-Signaturen überall, MFA für Inhaber·innen, Audit-Log für Rollen- und Datenschutzaktionen; docs/SECURITY.md | ⏳ | |
+| 60 | `chore/backup-restore` | Backup und Wiederherstellung dokumentiert und per Skript getestet | ⏳ | |
+| 61 | `chore/staging-profile` | Staging-Profil (`APP_MODE=connected` gegen Testkonten) mit Checkliste | ⏳ | |
+| 62 | `docs/final` | README, ARCHITECTURE, DEMO, PRIVACY, SECURITY, COMPETITION auf Endstand; HANDOFF.md als Go-Live-Checkliste (nur Zugangsdaten, Verträge, Entscheidungen – mit Reihenfolge und Aufwand); Selbstprüfung 1–10 mit Screenshots | ⏳ | |
+
 ## Review-Runde 2: Echte Daten schützen & verständlicher
 
 | # | Branch | Inhalt | Status | PR |
@@ -106,6 +149,76 @@ Leitprinzip: so einfach wie möglich, eine klare Aktion pro Bildschirm, Details 
 - Indizes für alle Listen nach `business_id` + Zeit/Status; RLS als Mengenprüfung (`business_id IN (SELECT private.member_business_ids())`) statt Funktionsaufruf je Zeile
 - Kennzahlen, Kontaktzähler, Kampagnen- und Nutzungsstatistik als Aggregations-RPCs; Vorschau/erste Rolle je Gespräch vorberechnet (Trigger)
 - `pnpm db:seed --large` (1 Gespräch mit 3.000 Nachrichten, 10.000 Kontakte, 500 Gespräche), `pnpm perf:explain`; Playwright-Lasttest in CI: Seiten < 2 s, keine Abfrage > 200 ms
+
+### 40. Konnektor-Rahmen
+- `connections` je Betrieb und Anbieter: Status (`not_connected`, `connected`, `error`), Zugangsdaten nur verschlüsselt, `last_sync_at`, `last_error` (ohne personenbezogene Inhalte); RLS: Inhaber·in/Admin lesen den Status, nie die Geheimnisse; Schreiben nur Server
+- HTTP-Client: Timeout, begrenzte Wiederholungen mit Backoff bei 429/5xx (beachtet `Retry-After`), keine Wiederholung bei 4xx; einheitliche Fehlerklassen
+- Vertragstest-Harness: Fixtures aus der offiziellen Doku je Anbieter, je Adapter Erfolg, Fehler, Rate-Limit, Timeout
+- Einstellungen → Verbindungen: eine Karte je Anbindung mit „Verbunden / Fehler / letzte Synchronisierung“ und genau einem Knopf; fehlende Server-Konfiguration als ein verständlicher Satz
+
+### 41. Meta
+- Vorlagen-Sync: Status (genehmigt, abgelehnt, in Prüfung) aus der WhatsApp Business Management API ersetzt die manuelle Markierung (T2); abgelehnte Vorlagen sperren Kampagnen
+- Lead Ads: Webhook mit Verify-Token und `X-Hub-Signature-256`; Lead → Kontakt (Quelle „Lead-Formular“), Einwilligung nur, wenn das Formular sie ausdrücklich enthält; erste Vorlage nur mit Einwilligung und Quartalsgrenze
+- Click-to-WhatsApp: Herkunft (Anzeige/Kampagne) aus dem Referral am Gespräch gespeichert und in Kennzahlen sichtbar
+- Vertragstests mit Beispiel-Payloads aus der Meta-Doku; HANDOFF-Eintrag
+
+### 42. Modelle
+- Modell je Betrieb wählbar (nur freigegebene Anbieter); Kosten je Aufruf aus Ein- und Ausgabe-Tokens mit konfigurierbaren Preisen statt Pauschale
+- Anthropic: Prompt-Caching für Systemregeln und Werkzeuge; Cache-Treffer in der Nutzung sichtbar
+- Vertragstests: Werkzeugaufruf, Text, Ablehnung, Rate-Limit, Timeout – je Adapter
+
+### 43. Stripe
+- Checkout, Portal und Webhooks gegen Fixtures der Stripe-Doku; Ketten-Coupon automatisch ab dem zweiten Betrieb
+- Verbrauch über Budget (Regel „nach Verbrauch“) wird monatlich als Rechnungsposition angelegt – idempotent je Monat
+- Optional je Betrieb: Anzahlungs-/Zahlungslink zu einer Buchung (Tattoo, Restaurant, Hotel); ohne Stripe-Verbindung ausgeblendet
+
+### 44. Kalender
+- OAuth für Google und Microsoft 365 (Tokens verschlüsselt, Widerruf = „Trennen“); belegte Zeiten aus dem Kalender blockieren Vorschläge, Buchungen aus Tresen erscheinen im Kalender
+- iCal-Export (geheime URL, widerrufbar) je Betrieb und je Ressource
+- Vertragstests mit Beispielantworten; Konflikte und abgelaufene Tokens führen zu Status „Fehler“ mit Lösung
+
+### 45. Branchensoftware
+- Je Anbieter ein Client hinter den bestehenden Interfaces; wo die Doku nicht öffentlich ist: Stub mit dokumentierter Lücke und klarer Meldung
+- Auswahl je Betrieb in Einstellungen → Verbindungen; Vertragstests je Client
+
+### 46. E-Mail
+- SMTP-Adapter mit Env-Validierung; ohne Konfiguration zeigt die App den Link/Hinweis statt still nichts zu senden
+- Einladungen, Budgetwarnung 80/100 %, „Neue Anfrage“ ans Team; Vorlagen als Klartext + HTML, ohne personenbezogene Inhalte im Betreff
+
+### 47. Telefonie
+- `TelephonyProvider`-Interface und Architektur-Notiz; keine Implementierung, kein Code-Pfad zur Laufzeit
+
+### 48. Wettbewerb
+- Nur öffentlich zugängliche Quellen (Websites, Preise, Doku), keine Logins; Funktionsmatrix, Preisvergleich, Lückenliste mit Priorität
+
+### 49. Erinnerung, Umbuchung, Absage
+- Erinnerung je Branche schaltbar (Standard an), als Utility-Vorlage bzw. freie Nachricht im offenen Service-Fenster; genau eine je Buchung
+- Im Chat: „verschieben“ → neue Vorschläge, alte Buchung erst nach bestätigter neuer storniert; „absagen“ → Rückfrage, dann Storno; alles serverseitig auf die eigene Buchung begrenzt
+
+### 50. Warteliste
+- Bei „nichts frei“: Angebot der Warteliste; Eintrag mit Zeitraum; wird etwas frei, eine Nachricht an die erste Person (Service-Fenster oder Utility-Vorlage), Platz kurz reserviert
+
+### 51. Mehrsprachigkeit
+- Sprache der Kundin wird erkannt und am Gespräch gespeichert; Antworten und feste Servertexte (KI-Hinweis, Abmeldung, Übergabe) in dieser Sprache; Abmeldung wird in allen unterstützten Sprachen deterministisch erkannt
+
+### 52. Öffnungszeiten & Feiertage
+- Strukturierte Zeiten je Wochentag und Ausnahmen (Feiertage je Bundesland, Betriebsferien); Übergabetext nennt den nächsten Öffnungszeitpunkt
+
+### 53. Bewertungsanfrage
+- Standard aus; nur mit Einwilligung, nie nach Abmeldung, höchstens eine je Buchung; Link aus den Einstellungen
+
+### 54. Wochenbericht
+- Montags per E-Mail an Inhaber·in: Anfragen, Buchungen, Ersparnis, offene Übergaben – ohne Namen von Kund·innen
+
+### 55.–57. Erlebnis
+- Neue Registrierung als Friseur: Branchenwahl → Fragebogen → Testchat bucht einen Termin – in höchstens 4 Schritten (E2E)
+- Jede Seite hat Ladezustand, leeren Zustand mit genau einem nächsten Schritt und Fehlermeldungen in einem Satz mit Lösung
+- axe ohne kritische Befunde für alle Seiten in allen fünf Demo-Betrieben; 375 px ohne horizontales Scrollen; Antworten in der Inbox am Handy
+
+### 58.–62. Betrieb
+- Logs strukturiert und ohne Namen, Telefonnummern oder Nachrichtentexte (Test); `/api/health` meldet Datenbank, Chatwoot, Redis einzeln
+- Rate-Limits überleben Neustarts und gelten über mehrere Instanzen; MFA für Inhaber·innen; Audit-Log deckt Rollen- und Datenschutzaktionen ab
+- Wiederherstellung aus dem Backup per Skript in eine leere Instanz geprüft; Staging-Checkliste durchlaufbar
 
 ### 33. Slot-Modell
 - `trainers` → `resources` (Art: Mitarbeitende, Tisch, Raum, Hebebühne, Fahrzeug, Boot, Einheit; Kapazität; geteilt ja/nein), `trainer_availability` → `availability`, `appointments` → `bookings` (Personenzahl); Umbenennung erhält Daten, Fremdschlüssel, RLS und Ausführungsrechte
