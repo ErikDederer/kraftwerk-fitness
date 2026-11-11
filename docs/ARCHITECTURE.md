@@ -248,3 +248,18 @@ werden nie mitgeschickt (Platzhalter). Details und Messwerte: `pnpm perf:explain
 4. Neue Unterseite? Slug in `src/domain/landing.ts` (`LANDING_SLUGS`) ergänzen – ein Test hält Liste und Pakete synchron.
 
 Bewusst nicht enthalten: Medizin und Physiotherapie (Gesundheitsdaten).
+
+## 14. Konnektoren (externe Anbindungen)
+
+Jede Anbindung folgt demselben Aufbau – damit für den Echtbetrieb nur noch Zugangsdaten fehlen:
+
+| Baustein | Ort | Aufgabe |
+|---|---|---|
+| HTTP-Client | `src/server/connectors/http.ts` | Zeitlimit, Wiederholungen mit Backoff bei 429/5xx (beachtet `Retry-After`), keine Wiederholung bei 4xx; Fehlerarten (`auth`, `rate_limit`, `timeout`, `server`, `client`, `network`, `invalid_response`) → je ein verständlicher Satz. Antwortinhalte des Anbieters werden nie protokolliert |
+| Speicher | `src/server/connectors/store.ts`, Tabelle `connections` | je Betrieb und Anbieter: Status, verschlüsselte Zugangsdaten (AES-256-GCM, `APP_ENCRYPTION_KEY`), letzte Synchronisierung, letzter Fehler. Über die API ist das Geheimnis für niemanden lesbar; „Trennen“ löscht es sofort |
+| Verzeichnis | `src/server/connectors/registry.ts` | welche Anbindungen es gibt, für welche Branchen, und ob die Server-Voraussetzungen gesetzt sind; liefert die Karte Einstellungen → Verbindungen |
+| Vertragstests | `tests/support/fixtures.ts`, `tests/fixtures/<anbieter>/` | Beispielantworten aus der offiziellen Doku, Fake-`fetch` mit Aufzeichnung; je Adapter Erfolg, Fehler, Rate-Limit, Zeitüberschreitung – ohne Netz |
+
+Zwei Arten: **Dienste von Tresen** (Sprachmodell, Zahlung, E-Mail – Zustand aus der Server-Konfiguration) und
+**Anbindungen je Betrieb** (Kalender, Branchensoftware – Zustand aus `connections`). Fehlt etwas, steht in der Karte ein Satz
+(„schalten wir gerade frei“) – es gibt keinen stillen Ersatz.

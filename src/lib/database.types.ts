@@ -323,6 +323,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"connections": {
+                  Row: {
+                    "account_label": string | null,"business_id": string,"config": NonNullable<Json>,"connected_at": string,"id": string,"last_error": string | null,"last_sync_at": string | null,"provider": string,"secret_ciphertext": string | null,"status": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_label"?: string | null,"business_id": string,"config"?: NonNullable<Json>,"connected_at"?: string,"id"?: string,"last_error"?: string | null,"last_sync_at"?: string | null,"provider": string,"secret_ciphertext"?: string | null,"status"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "account_label"?: string | null,"business_id"?: string,"config"?: NonNullable<Json>,"connected_at"?: string,"id"?: string,"last_error"?: string | null,"last_sync_at"?: string | null,"provider"?: string,"secret_ciphertext"?: string | null,"status"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "connections_business_id_fkey"
+      columns: ["business_id"]
+isOneToOne: false
+      referencedRelation: "businesses"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"contacts": {
                   Row: {
                     "anonymized_at": string | null,"business_id": string,"chatwoot_contact_id": number | null,"created_at": string,"display_name": string,"id": string,"is_test": boolean,"last_visit_at": string | null,"lifecycle": string,"notes": string,"phone": string | null,"search_text": string | null,"source": string,"updated_at": string

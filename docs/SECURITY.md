@@ -90,3 +90,10 @@ Mitgliedschaften werden ausschließlich über die Service-Rolle verwaltet (z. B.
 ## 10. Meldung von Sicherheitslücken
 
 Bitte nicht öffentlich melden, sondern direkt an die verantwortliche Person des Projekts.
+
+## Zugangsdaten externer Anbindungen
+
+- Tokens und Schlüssel je Betrieb liegen ausschließlich verschlüsselt in `connections.secret_ciphertext` (AES-256-GCM, Schlüssel nur in `APP_ENCRYPTION_KEY`). Die Spalte ist für keine API-Rolle freigegeben; Inhaber·in und Admin sehen nur Status, Kontobezeichnung und letzte Synchronisierung.
+- Geschrieben wird nur vom Server (Service-Rolle). „Trennen“ löscht die Zugangsdaten sofort; Verbinden und Trennen stehen im Audit-Log (ohne Geheimnisse).
+- Fehler externer Dienste werden als feste Sätze gespeichert – nie mit Antwortinhalten des Anbieters, die Personendaten enthalten könnten.
+- Geht `APP_ENCRYPTION_KEY` verloren, müssen alle Anbindungen neu verbunden werden; der Schlüssel gehört in den Passwort-Manager (HANDOFF).

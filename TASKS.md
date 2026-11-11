@@ -7,7 +7,7 @@ Was menschliches Handeln braucht, steht in [HANDOFF.md](HANDOFF.md); die Zielarc
 
 Status: ⏳ offen · 🚧 in Arbeit · ✅ in `dev` gemergt · ⛔ blockiert (siehe HANDOFF.md)
 
-**Stand:** Produktplan 9–16, Review-Runden 17–30 und Aufgaben 31–38 in `dev`; Runde „Branchen & Performance“ (39) in Arbeit, Phase B–D (40–62) geplant. Menschliche Schritte: HANDOFF.md → „Go-Live-Reihenfolge“.
+**Stand:** Produktplan 9–16, Review-Runden 17–30 und „Branchen & Performance“ (31–39) vollständig in `dev`; Phase B (Konnektoren, ab 40) in Arbeit, Phase C–D geplant. Menschliche Schritte: HANDOFF.md → „Go-Live-Reihenfolge“.
 
 ## Branchen & Performance
 
@@ -25,7 +25,7 @@ Medizin/Physiotherapie bewusst nicht (Gesundheitsdaten).
 | 36 | `perf/model-context-summary` | Kontextbegrenzung + fortlaufende Zusammenfassung | ✅ | [#39](https://github.com/ErikDederer/kraftwerk-fitness/pull/39) |
 | 37 | `feat/branch-landing-pages` | Neutrale Startseite, 14 Branchen-Unterseiten | ✅ | [#40](https://github.com/ErikDederer/kraftwerk-fitness/pull/40) |
 | 38 | `fix/small-review` | Tageszeiten, „Widerspruch erfassen“ nur mit Einwilligung, Kostenvergleich | ✅ | [#41](https://github.com/ErikDederer/kraftwerk-fitness/pull/41) |
-| 39 | `docs/branches` | ARCHITECTURE.md, README, DEMO.md (Demo je Modell), HANDOFF.md | 🚧 | |
+| 39 | `docs/branches` | ARCHITECTURE.md, README, DEMO.md (Demo je Modell), HANDOFF.md | ✅ | [#42](https://github.com/ErikDederer/kraftwerk-fitness/pull/42) |
 
 ## Phase B – Konnektor-Bereitschaft („nur noch Schlüssel eintragen“)
 
@@ -36,7 +36,7 @@ Werte als verständliche Meldung in der UI – nie stiller Fallback · (4) Einri
 
 | # | Branch | Inhalt | Status | PR |
 |---|---|---|---|---|
-| 40 | `feat/connector-framework` | Tabelle `connections` (Anbieter, Status, verschlüsselte Zugangsdaten, letzte Synchronisierung, letzter Fehler), gemeinsamer HTTP-Client (Timeout, Retry mit Backoff, Rate-Limit), Fixture-Harness für Vertragstests, Seite Einstellungen → Verbindungen | ⏳ | |
+| 40 | `feat/connector-framework` | Tabelle `connections` (Anbieter, Status, verschlüsselte Zugangsdaten, letzte Synchronisierung, letzter Fehler), gemeinsamer HTTP-Client (Timeout, Retry mit Backoff, Rate-Limit), Fixture-Harness für Vertragstests, Seite Einstellungen → Verbindungen | 🚧 | |
 | 41 | `feat/meta-connectors` | WhatsApp-Vorlagen-Sync (Status aus Meta), Lead-Ads-Webhook (Signatur, Verify-Token) → Kontakt + erste Vorlage mit Einwilligungsprüfung, Click-to-WhatsApp-Herkunft erkennen, Status Instagram/Messenger | ⏳ | |
 | 42 | `feat/model-providers` | Modellwahl je Betrieb (Anthropic Haiku, OpenAI, Mock), Kosten je Aufruf aus Ein-/Ausgabe-Tokens, Prompt-Caching, Vertragstests beider Adapter | ⏳ | |
 | 43 | `feat/stripe-billing` | Checkout, Kundenportal, Webhooks (Bestand prüfen), Ketten-Coupon, Verbrauchsabrechnung über Budget als Rechnungsposition, optionale Anzahlungs-/Zahlungslinks für Buchungen | ⏳ | |

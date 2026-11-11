@@ -6,6 +6,7 @@ import { ChatwootLinkForm } from "@/components/channels/chatwoot-link-form";
 import { McpTokens } from "@/components/channels/mcp-tokens";
 import { ProfileForm } from "@/components/knowledge/profile-form";
 import { BillingStep } from "@/components/onboarding/steps";
+import { ConnectionsList } from "@/components/connections/connections-list";
 import { PageHeader } from "@/components/page-header";
 import { RetentionForm } from "@/components/privacy/retention-form";
 import { TeamManager } from "@/components/team/team-manager";
@@ -13,6 +14,7 @@ import { formatBerlin } from "@/lib/time";
 import { ROLE_LABELS, requireStaffPage, type StaffRole } from "@/server/auth/context";
 import { getBusinessBilling } from "@/server/billing/budget";
 import { getChannelState } from "@/server/chatwoot/channels";
+import { getConnectorOverview } from "@/server/connectors/registry";
 import { createServiceClient } from "@/server/supabase/clients";
 
 export const metadata: Metadata = { title: "Einstellungen" };
@@ -43,6 +45,7 @@ export default async function EinstellungenPage({ searchParams }: PageProps<"/ei
     );
   }
   const svc = createServiceClient();
+  const connectors = await getConnectorOverview(svc, ctx.config, ctx.businessId, ctx.branch.code);
   const [billing, { data: link }, { data: team }, { data: business }, { data: sub }, { data: tokens }, { count: failed }, channels, { data: invitations }] = await Promise.all([
     getBusinessBilling(svc, ctx.businessId, new Date()),
     ctx.db
@@ -137,6 +140,13 @@ export default async function EinstellungenPage({ searchParams }: PageProps<"/ei
           </div>
         )}
       </Card>
+
+      {(
+        <Card id="verbindungen" title="Verbindungen">
+          <p className="mb-3 text-sm text-muted-foreground">Was mit Tresen verbunden ist – und ob es läuft.</p>
+          <ConnectionsList items={connectors} />
+        </Card>
+      )}
 
       <Card id="team" title="Team">
         <TeamManager
