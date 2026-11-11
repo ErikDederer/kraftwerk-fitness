@@ -52,6 +52,12 @@ export type ConnectorRequest = {
   timeoutMs?: number;
   /** Zusätzliche Versuche bei 429/5xx/Netzfehler (Standard 2). Nicht idempotente Aufrufe: 0 setzen. */
   retries?: number;
+  /**
+   * Fehlerart aus Status UND Antwort bestimmen, wo der Status allein täuscht (z. B. Google: 403 mit Grund
+   * „rateLimitExceeded“ ist ein Rate-Limit, kein Berechtigungsfehler). Die Antwort wird nur hier ausgewertet
+   * und nie gespeichert oder protokolliert.
+   */
+  inspectError?: (status: number, body: unknown) => ConnectorErrorKind | undefined;
   /** Nur für Tests */
   fetch?: typeof fetch;
   sleep?: (ms: number) => Promise<void>;
@@ -106,10 +112,18 @@ export async function connectorFetch<T = unknown>(req: ConnectorRequest): Promis
           throw new ConnectorError("invalid_response", req.provider, res.status);
         }
       }
-      const kind = kindForStatus(res.status);
+      let kind = kindForStatus(res.status);
+      if (req.inspectError) {
+        const parsed = await res
+          .text()
+          .then((t) => JSON.parse(t) as unknown)
+          .catch(() => undefined);
+        kind = req.inspectError(res.status, parsed) ?? kind;
+      } else {
+        // Antwortkörper verwerfen (nicht protokollieren – kann Personendaten enthalten)
+        await res.body?.cancel().catch(() => undefined);
+      }
       last = new ConnectorError(kind, req.provider, res.status, parseRetryAfter(res.headers.get("retry-after")));
-      // Antwortkörper verwerfen (nicht protokollieren – kann Personendaten enthalten)
-      await res.body?.cancel().catch(() => undefined);
       if (kind !== "rate_limit" && kind !== "server") throw last;
     } catch (e) {
       if (e instanceof ConnectorError) {

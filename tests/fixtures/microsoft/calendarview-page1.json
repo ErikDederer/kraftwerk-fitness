@@ -1,0 +1,9 @@
+{
+  "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#users('me')/calendarView",
+  "@odata.nextLink": "https://graph.microsoft.com/v1.0/me/calendarView?startDateTime=2026-11-16T00%3A00%3A00.000Z&endDateTime=2026-11-17T00%3A00%3A00.000Z&%24top=100&%24skip=100",
+  "value": [
+    { "id": "AAMkAGI1AAAt9AHjAAA=", "isCancelled": false, "showAs": "busy", "start": { "dateTime": "2026-11-16T09:00:00.0000000", "timeZone": "UTC" }, "end": { "dateTime": "2026-11-16T10:30:00.0000000", "timeZone": "UTC" } },
+    { "id": "AAMkAGI1AAAt9AHjAAB=", "isCancelled": false, "showAs": "free", "start": { "dateTime": "2026-11-16T11:00:00.0000000", "timeZone": "UTC" }, "end": { "dateTime": "2026-11-16T12:00:00.0000000", "timeZone": "UTC" } },
+    { "id": "AAMkAGI1AAAt9AHjAAC=", "isCancelled": true, "showAs": "busy", "start": { "dateTime": "2026-11-16T12:00:00.0000000", "timeZone": "UTC" }, "end": { "dateTime": "2026-11-16T12:30:00.0000000", "timeZone": "UTC" } }
+  ]
+}

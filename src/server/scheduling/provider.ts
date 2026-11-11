@@ -1,5 +1,7 @@
 import "server-only";
 import type { AvailabilityRule, BusyInterval } from "@/domain/slots";
+import { externalBusy } from "@/server/calendar";
+import type { AppConfig } from "@/server/config";
 import type { Db } from "@/server/supabase/clients";
 
 /**
@@ -40,7 +42,7 @@ export interface SchedulingProvider {
 }
 
 /** Supabase als Terminquelle (Service-Client; jede Abfrage auf businessId begrenzt). */
-export function createSupabaseSchedulingProvider(db: Db): SchedulingProvider {
+export function createSupabaseSchedulingProvider(db: Db, config?: AppConfig): SchedulingProvider {
   return {
     name: "supabase",
     async getService(businessId, code) {
@@ -80,9 +82,18 @@ export function createSupabaseSchedulingProvider(db: Db): SchedulingProvider {
           .lt("starts_at", to.toISOString())
           .gt("ends_at", from.toISOString()),
       ]);
+      const internal = (busy ?? []).map((b) => ({ resourceId: b.resource_id, startsAt: new Date(b.starts_at), endsAt: new Date(b.ends_at), partySize: b.party_size }));
+      // Verbundener Kalender (Google/Microsoft): dort belegte Zeiten blockieren die Ressource(n) vollständig.
+      // Gilt die Verbindung für eine bestimmte Ressource, nur diese – sonst alle (Ein-Personen-Betrieb).
+      const external = config ? await externalBusy(db, config, businessId, from, to) : null;
+      const blocked = (external?.busy ?? []).flatMap((b) =>
+        resourceIds
+          .filter((id) => !external?.resourceId || external.resourceId === id)
+          .map((resourceId) => ({ resourceId, startsAt: b.start, endsAt: b.end, partySize: Number.MAX_SAFE_INTEGER })),
+      );
       return {
         rules: (rules ?? []).map((r) => ({ resourceId: r.resource_id, weekday: r.weekday, start: r.start_time, end: r.end_time })),
-        busy: (busy ?? []).map((b) => ({ resourceId: b.resource_id, startsAt: new Date(b.starts_at), endsAt: new Date(b.ends_at), partySize: b.party_size })),
+        busy: [...internal, ...blocked],
       };
     },
     async book(r) {

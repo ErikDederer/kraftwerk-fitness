@@ -85,14 +85,14 @@ isOneToOne: false
                   ]
                 },"bookings": {
                   Row: {
-                    "business_id": string,"cancelled_at": string | null,"contact_id": string,"conversation_id": string | null,"created_at": string,"created_by": string,"ends_at": string,"exclusive": boolean,"id": string,"idempotency_key": string,"is_test": boolean,"kind": string,"party_size": number,"resource_id": string,"service_id": string,"starts_at": string,"status": string
+                    "business_id": string,"cancelled_at": string | null,"contact_id": string,"conversation_id": string | null,"created_at": string,"created_by": string,"ends_at": string,"exclusive": boolean,"external_event_id": string | null,"external_provider": string | null,"id": string,"idempotency_key": string,"is_test": boolean,"kind": string,"party_size": number,"resource_id": string,"service_id": string,"starts_at": string,"status": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "business_id": string,"cancelled_at"?: string | null,"contact_id": string,"conversation_id"?: string | null,"created_at"?: string,"created_by": string,"ends_at": string,"exclusive"?: boolean,"id"?: string,"idempotency_key": string,"is_test"?: boolean,"kind"?: string,"party_size"?: number,"resource_id": string,"service_id": string,"starts_at": string,"status"?: string
+                    "business_id": string,"cancelled_at"?: string | null,"contact_id": string,"conversation_id"?: string | null,"created_at"?: string,"created_by": string,"ends_at": string,"exclusive"?: boolean,"external_event_id"?: string | null,"external_provider"?: string | null,"id"?: string,"idempotency_key": string,"is_test"?: boolean,"kind"?: string,"party_size"?: number,"resource_id": string,"service_id": string,"starts_at": string,"status"?: string
                   }
                   Update: {
-                    "business_id"?: string,"cancelled_at"?: string | null,"contact_id"?: string,"conversation_id"?: string | null,"created_at"?: string,"created_by"?: string,"ends_at"?: string,"exclusive"?: boolean,"id"?: string,"idempotency_key"?: string,"is_test"?: boolean,"kind"?: string,"party_size"?: number,"resource_id"?: string,"service_id"?: string,"starts_at"?: string,"status"?: string
+                    "business_id"?: string,"cancelled_at"?: string | null,"contact_id"?: string,"conversation_id"?: string | null,"created_at"?: string,"created_by"?: string,"ends_at"?: string,"exclusive"?: boolean,"external_event_id"?: string | null,"external_provider"?: string | null,"id"?: string,"idempotency_key"?: string,"is_test"?: boolean,"kind"?: string,"party_size"?: number,"resource_id"?: string,"service_id"?: string,"starts_at"?: string,"status"?: string
                   }
                   Relationships: [
                     {
@@ -211,6 +211,32 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "branch_packages"
       referencedColumns: ["code"]
+    }
+                  ]
+                },"calendar_feeds": {
+                  Row: {
+                    "business_id": string,"created_at": string,"id": string,"last_used_at": string | null,"resource_id": string | null,"revoked_at": string | null,"token_hash": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "business_id": string,"created_at"?: string,"id"?: string,"last_used_at"?: string | null,"resource_id"?: string | null,"revoked_at"?: string | null,"token_hash": string
+                  }
+                  Update: {
+                    "business_id"?: string,"created_at"?: string,"id"?: string,"last_used_at"?: string | null,"resource_id"?: string | null,"revoked_at"?: string | null,"token_hash"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "calendar_feeds_business_id_fkey"
+      columns: ["business_id"]
+isOneToOne: false
+      referencedRelation: "businesses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "calendar_feeds_resource_id_fkey"
+      columns: ["resource_id"]
+isOneToOne: false
+      referencedRelation: "resources"
+      referencedColumns: ["id"]
     }
                   ]
                 },"campaign_recipients": {

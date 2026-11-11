@@ -63,6 +63,12 @@ const envSchema = z
     META_FREE_SERVICE_CONVERSATIONS: z.coerce.number().int().nonnegative().optional(),
     // veraltet: früherer Name für den Marketing-Preis
     COST_WHATSAPP_TEMPLATE_EUR: optionalNumber,
+    // Kalender-Anbindungen (OAuth-Clients der Plattform; Betriebe verbinden ihr Konto per Klick)
+    GOOGLE_OAUTH_CLIENT_ID: z.string().min(1).optional(),
+    GOOGLE_OAUTH_CLIENT_SECRET: z.string().min(1).optional(),
+    MICROSOFT_OAUTH_CLIENT_ID: z.string().min(1).optional(),
+    MICROSOFT_OAUTH_CLIENT_SECRET: z.string().min(1).optional(),
+    MICROSOFT_OAUTH_TENANT: z.string().regex(/^[A-Za-z0-9.-]{1,80}$/).optional(),
     // E-Mail an Inhaber·innen (Budgetwarnung, neue Anfrage, Wochenbericht). Ohne SMTP_HOST wird nichts versendet –
     // die App zeigt das unter Einstellungen → Verbindungen an.
     SMTP_HOST: z.string().min(1).optional(),
@@ -105,6 +111,16 @@ const envSchema = z
           path: ["ANTHROPIC_PROCESSING_TERMS_CONFIRMED"],
           message: "Verarbeitungsbedingungen (DPA, Aufbewahrung) müssen bestätigt sein",
         });
+      }
+    }
+    for (const p of ["GOOGLE", "MICROSOFT"] as const) {
+      const id = env[`${p}_OAUTH_CLIENT_ID`];
+      const secret = env[`${p}_OAUTH_CLIENT_SECRET`];
+      if (Boolean(id) !== Boolean(secret)) {
+        ctx.addIssue({ code: "custom", path: [`${p}_OAUTH_CLIENT_SECRET`], message: `${p}_OAUTH_CLIENT_ID und ${p}_OAUTH_CLIENT_SECRET gehören zusammen` });
+      }
+      if (id && !env.APP_ENCRYPTION_KEY) {
+        ctx.addIssue({ code: "custom", path: ["APP_ENCRYPTION_KEY"], message: "wird für Kalender-Verbindungen benötigt (Zugangsdaten werden verschlüsselt gespeichert)" });
       }
     }
     if (env.SMTP_HOST) {
@@ -171,6 +187,8 @@ export type AppConfig = {
   /** Schlüssel für gespeicherte Zugangsdaten (AES-256-GCM); ohne Wert keine Kanalanbindung */
   encryptionKey?: string;
   magicline?: { baseUrl?: string; apiKey?: string };
+  /** OAuth-Clients für Kalender; fehlt einer, ist die Anbindung „bald verfügbar“ */
+  calendar?: { google?: { clientId: string; clientSecret: string }; microsoft?: { clientId: string; clientSecret: string; tenant?: string } };
   /** SMTP-Zugang für E-Mails an Inhaber·innen; fehlt er, wird nichts versendet */
   smtp?: { host: string; port: number; secure: boolean; user?: string; password?: string; from: string };
   signupEnabled?: boolean;
@@ -263,6 +281,13 @@ export function parseConfig(
         timeoutMs: env.ASSISTANT_TIMEOUT_MS,
         maxHistoryMessages: env.ASSISTANT_MAX_HISTORY_MESSAGES,
         dailyModelCallLimit: env.ASSISTANT_DAILY_MODEL_CALL_LIMIT,
+      },
+      calendar: {
+        google: env.GOOGLE_OAUTH_CLIENT_ID && env.GOOGLE_OAUTH_CLIENT_SECRET ? { clientId: env.GOOGLE_OAUTH_CLIENT_ID, clientSecret: env.GOOGLE_OAUTH_CLIENT_SECRET } : undefined,
+        microsoft:
+          env.MICROSOFT_OAUTH_CLIENT_ID && env.MICROSOFT_OAUTH_CLIENT_SECRET
+            ? { clientId: env.MICROSOFT_OAUTH_CLIENT_ID, clientSecret: env.MICROSOFT_OAUTH_CLIENT_SECRET, tenant: env.MICROSOFT_OAUTH_TENANT }
+            : undefined,
       },
       smtp: env.SMTP_HOST && env.SMTP_FROM
         ? { host: env.SMTP_HOST, port: env.SMTP_PORT, secure: env.SMTP_SECURE || env.SMTP_PORT === 465, user: env.SMTP_USER, password: env.SMTP_PASSWORD, from: env.SMTP_FROM.trim() }

@@ -45,16 +45,37 @@ export type BusinessConnector = {
   ready: (config: AppConfig) => boolean;
   /** Nur für bestimmte Branchen sinnvoll (leer = alle) */
   branches?: string[];
+  /** Nur für bestimmte Buchungsmodelle (leer = alle) – ein Betrieb ohne Kalender braucht keinen Kalender-Abgleich */
+  models?: ("slot" | "stay" | "lead")[];
 };
 
-const BUSINESS_CONNECTORS: BusinessConnector[] = [];
+const BUSINESS_CONNECTORS: BusinessConnector[] = [
+  {
+    key: "google_calendar",
+    name: "Google Kalender",
+    category: "kalender",
+    summary: "Was in deinem Google Kalender steht, bietet die Assistentin nicht an – und neue Buchungen erscheinen dort.",
+    ready: (c) => Boolean(c.calendar?.google && c.encryptionKey && !c.isDemo),
+    models: ["slot", "stay"],
+  },
+  {
+    key: "microsoft_calendar",
+    name: "Outlook / Microsoft 365",
+    category: "kalender",
+    summary: "Was in deinem Outlook-Kalender steht, bietet die Assistentin nicht an – und neue Buchungen erscheinen dort.",
+    ready: (c) => Boolean(c.calendar?.microsoft && c.encryptionKey && !c.isDemo),
+    models: ["slot", "stay"],
+  },
+];
 
 /** Spätere Aufgaben (Kalender, Branchensoftware …) melden ihre Anbieter hier an. */
 export function registerBusinessConnector(def: BusinessConnector) {
   if (!BUSINESS_CONNECTORS.some((c) => c.key === def.key)) BUSINESS_CONNECTORS.push(def);
 }
-export function businessConnectors(branchCode?: string): BusinessConnector[] {
-  return BUSINESS_CONNECTORS.filter((c) => !c.branches?.length || (branchCode !== undefined && c.branches.includes(branchCode)));
+export function businessConnectors(branchCode?: string, model?: "slot" | "stay" | "lead"): BusinessConnector[] {
+  return BUSINESS_CONNECTORS.filter(
+    (c) => (!c.branches?.length || (branchCode !== undefined && c.branches.includes(branchCode))) && (!c.models?.length || model === undefined || c.models.includes(model)),
+  );
 }
 
 /** Zustand der von Tresen eingerichteten Dienste – aus der Konfiguration, ohne Werte preiszugeben. */
@@ -112,14 +133,15 @@ function viewFor(def: BusinessConnector, row: ConnectionRow | undefined, config:
     return { ...base, state: "error", detail: row.lastError ?? "Die Verbindung ist gestört. Bitte neu verbinden.", accountLabel: row.accountLabel, lastSyncAt: row.lastSyncAt, manageable: true };
   }
   if (!def.ready(config)) {
-    return { ...base, state: "unavailable", detail: `${def.summary} Diese Verbindung schalten wir gerade frei.`, manageable: false };
+    const why = config.isDemo ? "In der Demo lässt sich kein Konto verbinden." : "Diese Verbindung schalten wir gerade frei.";
+    return { ...base, state: "unavailable", detail: `${def.summary} ${why}`, manageable: false };
   }
   return { ...base, state: "not_connected", detail: def.summary, manageable: true };
 }
 
 /** Alles für die Karte „Verbindungen“: erst die Anbindungen des Betriebs, dann die Dienste von Tresen. */
-export async function getConnectorOverview(db: Db, config: AppConfig, businessId: string, branchCode: string): Promise<ConnectorView[]> {
-  const defs = businessConnectors(branchCode);
+export async function getConnectorOverview(db: Db, config: AppConfig, businessId: string, branchCode: string, model?: "slot" | "stay" | "lead"): Promise<ConnectorView[]> {
+  const defs = businessConnectors(branchCode, model);
   const rows = defs.length ? await listConnections(db, businessId) : [];
   return [...defs.map((d) => viewFor(d, rows.find((r) => r.provider === d.key), config)), ...serverConnectorViews(config)];
 }

@@ -1,0 +1,12 @@
+{
+  "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#users('me')/events/$entity",
+  "@odata.etag": "W/\"ZlnW4RIAV06KYYwlrfNZvQAALfZeRQ==\"",
+  "id": "AAMkAGI1AAAt9AHjAAA=",
+  "iCalUId": "040000008200E00074C5B7101A82E00800000000DA2B357D94B5D201000000000000000010000000EC4597557F0CB34EA4CC2887EA7B17C3",
+  "isReminderOn": true,
+  "isCancelled": false,
+  "showAs": "busy",
+  "type": "singleInstance",
+  "transactionId": "7E163156-7762-4BEB-A1C6-729EA81755A7",
+  "webLink": "https://outlook.office365.com/owa/?itemid=AAMkAGI1AAAt9AHjAAA%3D&exvsurl=1&path=/calendar/item"
+}

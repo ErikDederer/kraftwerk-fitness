@@ -85,6 +85,28 @@ Format je Eintrag: **Was** · **Wo** · **Env-Variablen danach** · **Abhängige
 ### H10 AGB, Datenschutzerklärung, Impressum, AVV
 - Registrierung verlangt Zustimmung zu AGB/Datenschutzhinweisen; die Texte (Seiten `/agb`, `/datenschutzerklaerung`, `/impressum`) müssen juristisch erstellt werden – siehe R1/R3. Branding-Skript verlinkt bereits auf diese Pfade.
 
+### H11 Kalender: Google und Microsoft 365 (Aufgabe 44)
+Umgesetzt und mit Vertragstests abgesichert; es fehlen nur die OAuth-Clients der Plattform. Ohne sie zeigt die App „schalten wir gerade frei“ – das Kalender-Abo (iCal) funktioniert sofort und ohne Schlüssel.
+
+**Google**
+- **Was:** In der Google Cloud Console ein Projekt anlegen, „Google Calendar API“ aktivieren, OAuth-Zustimmungsbildschirm (extern) mit App-Name, Logo, Datenschutz- und AGB-Link ausfüllen, OAuth-Client vom Typ „Webanwendung“ anlegen.
+- **Weiterleitungs-URI:** `https://app.tresen.ai/api/connect/google_calendar/callback`
+- **Scopes:** `https://www.googleapis.com/auth/calendar.freebusy` und `https://www.googleapis.com/auth/calendar.events.owned` (bewusst kein Vollzugriff auf Kalender).
+- **Prüfung durch Google:** Für öffentliche Apps mit Kalender-Scopes verlangt Google eine Verifizierung (Domain-Nachweis, Datenschutzerklärung, ggf. Demo-Video). Bis dahin nur mit eingetragenen Testnutzern nutzbar – **früh beantragen**, das kann Wochen dauern.
+- **Env:** `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`
+
+**Microsoft**
+- **Was:** Im Microsoft Entra Admin Center eine App registrieren (Kontotypen: beliebige Organisationen und persönliche Konten), Plattform „Web“, geheimen Clientschlüssel erzeugen (Ablaufdatum notieren!), delegierte Berechtigungen `Calendars.ReadWrite` und `offline_access`.
+- **Weiterleitungs-URI:** `https://app.tresen.ai/api/connect/microsoft_calendar/callback`
+- **Herausgeber-Verifizierung** (Microsoft Partner-ID) einrichten, sonst sehen Betriebe den Hinweis „nicht verifiziert“.
+- **Env:** `MICROSOFT_OAUTH_CLIENT_ID`, `MICROSOFT_OAUTH_CLIENT_SECRET`, optional `MICROSOFT_OAUTH_TENANT` (leer = alle Kontotypen)
+
+**Beide**
+- **Danach testen (Staging):** Einstellungen → Verbindungen → „Verbinden“ → zustimmen → Status „Verbunden“. Einen Termin im Kalender eintragen → die Assistentin bietet die Zeit nicht mehr an. Im Testchat mit einem echten (nicht Test-)Kontakt buchen → Termin erscheint innerhalb weniger Minuten im Kalender; absagen → er verschwindet.
+- **Nicht aus der Doku bestätigt, daher im Staging prüfen:** Microsoft antwortet beim Löschen eines bereits gelöschten Termins mit 404 (so behandelt); Google akzeptiert `primary` als Kalender-ID in `freeBusy` (so verwendet).
+- **Bewusst so:** Ist der Kalender-Anbieter gestört, bucht die Assistentin weiter nach dem Tresen-Kalender und die Karte „Verbindungen“ zeigt den Fehler – Erreichbarkeit geht vor. **Entscheidung:** Soll stattdessen bei gestörtem Abgleich nicht gebucht werden?
+- **Datenschutz:** Termine im Kalender enthalten Leistung und Namen der Kundin. Der Kalender gehört dem Betrieb (eigener Vertrag mit Google/Microsoft); in der AVV-Anlage als optionale Anbindung nennen.
+
 ## Rechtliches
 
 ### R1 AVV/DPA

@@ -51,6 +51,7 @@ Im Prototyp ersetzt ein **Simulator** WhatsApp; es werden keine echten Nachricht
 | Anfragen (Betriebe ohne Kalender) | Name, Telefon oder E-Mail, Anliegen im Freitext, je Branche weitere Angaben (z. B. Ort/PLZ) | Bearbeitung der Anfrage durch das Team |
 | Mitgliedschaft | Status (nicht gesendet / gesendet / abgeschlossen / unklar), Zeitstempel | Anmeldeprozess begleiten |
 | Einwilligungen/Widersprüche | Art, Status, Quelle, Nachweis-Nachricht | Nachweis (Art. 7 Abs. 1), Beachtung von Widersprüchen |
+| Kalender-Abgleich (optional, vom Betrieb verbunden) | Zugangsdaten zum Kalender des Betriebs (verschlüsselt); im Kalender des Betriebs: Zeitpunkt, Leistung, Name der Kund·in | Belegte Zeiten nicht anbieten, Buchungen im eigenen Kalender sehen |
 | Audit | Aktion, Objekt-ID, Zeitpunkt – **ohne Inhalte, ohne Telefonnummern** | Nachvollziehbarkeit, Sicherheit |
 | Nutzungszähler | Anzahl Nachrichten/Modellaufrufe | Kostenschätzung |
 

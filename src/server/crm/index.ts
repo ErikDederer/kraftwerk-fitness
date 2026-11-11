@@ -17,5 +17,5 @@ export function crmFor(name: string, db: Db, config: AppConfig): CrmProvider {
   if (name === "magicline") {
     return createMagiclineCrm({ baseUrl: config.magicline?.baseUrl, apiKey: config.magicline?.apiKey, isDemo: config.isDemo });
   }
-  return createInternalCrm(db);
+  return createInternalCrm(db, config);
 }

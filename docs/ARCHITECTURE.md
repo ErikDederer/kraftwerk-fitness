@@ -263,3 +263,15 @@ Jede Anbindung folgt demselben Aufbau – damit für den Echtbetrieb nur noch Zu
 Zwei Arten: **Dienste von Tresen** (Sprachmodell, Zahlung, E-Mail – Zustand aus der Server-Konfiguration) und
 **Anbindungen je Betrieb** (Kalender, Branchensoftware – Zustand aus `connections`). Fehlt etwas, steht in der Karte ein Satz
 („schalten wir gerade frei“) – es gibt keinen stillen Ersatz.
+
+### Kalender (Aufgabe 44)
+
+| Richtung | Umsetzung |
+|---|---|
+| Kalender → Tresen | `externalBusy` fragt beim Suchen freier Zeiten die belegten Zeiten ab (Google `freeBusy.query`, Microsoft `calendarView`) und blockiert damit die Ressource(n) – alle oder die eine, für die die Verbindung gilt |
+| Tresen → Kalender | Scheduler-Job `calendar`: bestätigte Buchungen seit dem Verbinden eintragen, abgesagte entfernen. Die Buchungs-ID ist beim Anbieter der Schlüssel gegen Dubletten. Testbuchungen nie |
+| Nur lesen | Kalender-Abo (iCal) unter `/api/ical/<token>.ics` – geheime, widerrufbare Adresse; gespeichert ist nur der Hash |
+
+OAuth: `/api/connect/<anbieter>/start` → Zustimmung beim Anbieter → `/callback`. Der `state` ist signiert (Betrieb, Person, Anbieter,
+10 Minuten) und an ein Cookie gebunden; Tokens liegen verschlüsselt in `connections`. Je Betrieb ist ein Kalender verbunden.
+Code: `src/server/calendar/` (google, microsoft, index, oauth-state), `src/domain/ical.ts`.
