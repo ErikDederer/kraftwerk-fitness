@@ -18,9 +18,10 @@ const WEEKDAYS: Record<string, number> = {
 
 /** Zeitfenster (Berliner Wanduhrzeit) je Tageszeit. */
 export const TIME_OF_DAY_WINDOWS: Record<TimeOfDay, [string, string]> = {
+  // „Vormittag“ bis 12 Uhr, „Mittag“ 11:30–14 Uhr, „Nachmittag“ ab 13 Uhr (Beginn des Termins, Ende exklusiv)
   morning: ["06:00", "12:00"],
-  midday: ["11:00", "14:00"],
-  afternoon: ["12:00", "17:00"],
+  midday: ["11:30", "14:00"],
+  afternoon: ["13:00", "17:00"],
   evening: ["17:00", "23:00"],
   any: ["00:00", "23:59"],
 };

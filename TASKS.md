@@ -7,7 +7,7 @@ Was menschliches Handeln braucht, steht in [HANDOFF.md](HANDOFF.md); die Zielarc
 
 Status: ⏳ offen · 🚧 in Arbeit · ✅ in `dev` gemergt · ⛔ blockiert (siehe HANDOFF.md)
 
-**Stand:** Produktplan 9–16, Review-Runden 17–30 und Aufgaben 31–36 in `dev`; Runde „Branchen & Performance“ (37–39) in Arbeit. Menschliche Schritte: HANDOFF.md → „Go-Live-Reihenfolge“.
+**Stand:** Produktplan 9–16, Review-Runden 17–30 und Aufgaben 31–37 in `dev`; Runde „Branchen & Performance“ (38–39) in Arbeit. Menschliche Schritte: HANDOFF.md → „Go-Live-Reihenfolge“.
 
 ## Branchen & Performance
 
@@ -23,8 +23,8 @@ Medizin/Physiotherapie bewusst nicht (Gesundheitsdaten).
 | 34 | `feat/lead-and-external-link` | Lead-Modus (Anfragen statt Kalender), externer Buchungslink | ✅ | [#37](https://github.com/ErikDederer/kraftwerk-fitness/pull/37) |
 | 35 | `feat/stay-model` | Stay für Hotel/Ferienwohnung/Autovermietung/Verleih, Belegungsplan | ✅ | [#38](https://github.com/ErikDederer/kraftwerk-fitness/pull/38) |
 | 36 | `perf/model-context-summary` | Kontextbegrenzung + fortlaufende Zusammenfassung | ✅ | [#39](https://github.com/ErikDederer/kraftwerk-fitness/pull/39) |
-| 37 | `feat/branch-landing-pages` | Neutrale Startseite, 14 Branchen-Unterseiten | 🚧 | |
-| 38 | `fix/small-review` | Tageszeiten, „Widerspruch erfassen“ nur mit Einwilligung, Kostenvergleich | ⏳ | |
+| 37 | `feat/branch-landing-pages` | Neutrale Startseite, 14 Branchen-Unterseiten | ✅ | [#40](https://github.com/ErikDederer/kraftwerk-fitness/pull/40) |
+| 38 | `fix/small-review` | Tageszeiten, „Widerspruch erfassen“ nur mit Einwilligung, Kostenvergleich | 🚧 | |
 | 39 | `docs/branches` | ARCHITECTURE.md, README, DEMO.md (Demo je Modell), HANDOFF.md | ⏳ | |
 
 ## Review-Runde 2: Echte Daten schützen & verständlicher
@@ -144,6 +144,11 @@ Leitprinzip: so einfach wie möglich, eine klare Aktion pro Bildschirm, Details 
 - SEO: Titel, Beschreibung, kanonische Adresse, Open-Graph-Bild je Branche, FAQ als strukturierte Daten, `sitemap.xml`, `robots.txt`
 - Die Liste der Unterseiten (`LANDING_SLUGS`) steuert Routing, Proxy-Freigabe und Sitemap; ein DB-Test hält sie mit den Paketen synchron. Unbekannte Pfade bleiben geschützt
 - Lighthouse mobil (Production-Build): Performance 98, Barrierefreiheit 100, Best Practices 100, SEO 100 (`/`, `/hotel`, `/handwerk`); axe ohne schwere Befunde; 375 px ohne horizontales Scrollen
+
+### 38. Kleine Review-Punkte
+- Tageszeiten (Beginn des Termins): „Vormittag“ bis 12:00, „Mittag“ 11:30–14:00, „Nachmittag“ ab 13:00
+- „Widerspruch erfassen“ erscheint nur bei bestehender Einwilligung
+- Kostenvergleich „Bisherige Lösung vs. Tresen AI“ auf Start: Vergleichswert trägt Inhaber·in/Admin ein (RLS + Spaltenrecht), daneben der eigene Tarif; günstigere bisherige Lösung wird ehrlich als Mehrkosten gezeigt
 
 ### 0. Produktplan
 - docs/ARCHITECTURE.md (Zielbild, Datenfluss einer Nachricht, Abgrenzung Chatwoot ↔ App ↔ Supabase)

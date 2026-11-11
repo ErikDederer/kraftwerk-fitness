@@ -108,12 +108,15 @@ export function ConsentButton({ contactId, kind, name }: { contactId: string; ki
   );
 }
 
-/** Erfassen (wenn noch keine Einwilligung) und Widerspruch nebeneinander */
+/**
+ * Einwilligung erfassen, solange keine besteht – Widerspruch erfassen nur, wenn eine besteht.
+ * Ohne Einwilligung gibt es nichts zu widerrufen; es wird ohnehin keine Werbung gesendet.
+ */
 export function PermissionActions({ contactId, name, kind, status }: { contactId: string; name: string; kind: "followup" | "marketing"; status?: string }) {
   return (
     <span className="flex flex-wrap gap-x-4">
       {status !== "granted" && <ConsentButton contactId={contactId} kind={kind} name={name} />}
-      {status !== "revoked" && <RevokeButton contactId={contactId} kind={kind} label="Widerspruch erfassen" />}
+      {status === "granted" && <RevokeButton contactId={contactId} kind={kind} label="Widerspruch erfassen" />}
     </span>
   );
 }
