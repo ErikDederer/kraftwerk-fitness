@@ -10,6 +10,7 @@ import { syncAllCalendars } from "@/server/calendar";
 import { budgetAlertNotifier } from "@/server/email/notify";
 import { runCampaignBatch } from "@/server/campaigns/runner";
 import { processDueFollowups } from "@/server/followups";
+import { sendBookingReminders } from "@/server/reminders";
 import type { Db } from "@/server/supabase/clients";
 
 export type JobResult = { job: string; ok: boolean; detail?: Record<string, number> };
@@ -126,7 +127,13 @@ const calendarJob: SchedulerJob = {
   run: (db, now, config) => syncAllCalendars(db, config, now),
 };
 
-export const SCHEDULER_JOBS: SchedulerJob[] = [followupsJob, outboxJob, campaignsJob, budgetJob, testBookingsJob, overageJob, calendarJob];
+/** Terminerinnerungen: je Buchung höchstens eine, nur im offenen Nachrichtenfenster oder mit freigegebener Vorlage. */
+const remindersJob: SchedulerJob = {
+  name: "booking-reminders",
+  run: (db, now, config) => sendBookingReminders(db, config, now),
+};
+
+export const SCHEDULER_JOBS: SchedulerJob[] = [followupsJob, remindersJob, outboxJob, campaignsJob, budgetJob, testBookingsJob, overageJob, calendarJob];
 
 /** Führt alle Jobs nacheinander aus; ein Fehler in einem Job stoppt die anderen nicht. */
 export async function runSchedulerTick(

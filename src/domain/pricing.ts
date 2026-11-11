@@ -141,7 +141,8 @@ export function summarizeUsage(
     } else if (r.kind === "whatsapp_template") {
       b.marketingEur += cost;
       b.marketingMessages += r.units ?? 1;
-    } else if (r.kind === "whatsapp_outbound") {
+    } else if (r.kind === "whatsapp_outbound" || r.kind === "whatsapp_utility") {
+      // Hinweis-Vorlagen (Terminerinnerung außerhalb des 24-Stunden-Fensters) zählen zu den Service-Nachrichten
       b.serviceEur += cost;
       b.serviceMessages += r.units ?? 1;
     }

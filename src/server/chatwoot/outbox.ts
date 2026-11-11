@@ -1,9 +1,16 @@
 import "server-only";
 import type { Db } from "@/server/supabase/clients";
-import type { ChatwootClient } from "./client";
+import type { ChatwootClient, MessageTemplateRef } from "./client";
 import type { ChatwootLink } from "./links";
 
 export type OutboxResult = { sent: number; failed: number; actions: number; actionsFailed: number };
+
+/** Vorlage aus den Metadaten einer Nachricht (vom Server gesetzt, z. B. Terminerinnerung außerhalb des Fensters). */
+function templateOf(meta: unknown): MessageTemplateRef | undefined {
+  const t = (meta as { template?: Partial<MessageTemplateRef> } | null)?.template;
+  if (!t || typeof t.name !== "string" || typeof t.language !== "string" || typeof t.category !== "string" || !Array.isArray(t.params)) return undefined;
+  return { name: t.name, language: t.language, category: t.category, params: t.params.map(String) };
+}
 
 function errorText(e: unknown): string {
   return e instanceof Error ? e.message.slice(0, 300) : "Unbekannter Fehler";
@@ -25,7 +32,8 @@ export async function deliverOutbox(db: Db, link: ChatwootLink, client: Chatwoot
     for (const m of batch) {
       try {
         if (!m.chatwoot_conversation_id) throw new Error("Gespräch ohne Chatwoot-Zuordnung");
-        const { id } = await client.sendMessage(Number(m.chatwoot_conversation_id), m.body);
+        const template = templateOf(m.meta);
+        const { id } = await client.sendMessage(Number(m.chatwoot_conversation_id), m.body, template ? { template } : undefined);
         await db.rpc("outbox_complete_message", {
           p_business_id: businessId,
           p_message_id: m.message_id,

@@ -8,11 +8,14 @@ export type ChatwootStatus = "open" | "pending" | "resolved";
 
 export interface ChatwootClient {
   readonly kind: "http" | "mock";
-  sendMessage(conversationId: number, content: string, opts?: { private?: boolean }): Promise<{ id: number }>;
+  sendMessage(conversationId: number, content: string, opts?: { private?: boolean; template?: MessageTemplateRef }): Promise<{ id: number }>;
   toggleStatus(conversationId: number, status: ChatwootStatus): Promise<void>;
   assignTeam(conversationId: number, teamId: number): Promise<void>;
   addLabels(conversationId: number, labels: string[]): Promise<void>;
 }
+
+/** Freigegebene WhatsApp-Vorlage für Nachrichten außerhalb des 24-Stunden-Fensters. */
+export type MessageTemplateRef = { name: string; language: string; category: string; params: string[] };
 
 export class ChatwootApiError extends Error {
   constructor(
@@ -57,6 +60,16 @@ export function createChatwootHttpClient(opts: {
         content,
         message_type: "outgoing",
         private: o?.private ?? false,
+        ...(o?.template
+          ? {
+              template_params: {
+                name: o.template.name,
+                category: o.template.category.toUpperCase(),
+                language: o.template.language,
+                processed_params: Object.fromEntries(o.template.params.map((p, i) => [String(i + 1), p])),
+              },
+            }
+          : {}),
       });
       return { id: Number(r.id) };
     },

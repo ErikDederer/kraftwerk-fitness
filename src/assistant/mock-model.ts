@@ -56,6 +56,21 @@ const BOOKING_RE = u(
 /** Wunsch nach Aufenthalt oder Miete (Stay-Modell). */
 const STAY_RE = u(/\b(frei|freie[snr]?|verfügbar\w*|zimmer\w*|doppelzimmer|einzelzimmer|übernacht\w*|nacht|nächte|miete\w*|mieten|ausleihen|leihen|buchen|buchung|reservier\w*|wohnung|stellplatz\w*|unterkunft|brauche|bräuchte)\b/);
 const ASK_STAY_WHEN = "Gern! Für welchen Zeitraum? Zum Beispiel „vom 12. bis 14. November“ oder „Freitag bis Sonntag“.";
+/** Eigene Buchung absagen, verschieben oder nachsehen. Reine Regelfragen („Bis wann kann ich absagen?“) bleiben Wissensfragen. */
+const CANCEL_RE = u(/\b(absagen|absage|sage? .{0,30}\bab|stornier\w*|storno|canceln?|kann .{0,25}nicht kommen|schaffe es (doch |leider )?nicht)\b/);
+const RESCHEDULE_RE = u(/\b(verschieb\w*|verleg\w*|umbuch\w*|anderen termin|andere uhrzeit|später kommen|früher kommen)\b/);
+const MY_BOOKING_RE = u(/\b(wann (ist|war|habe ich) (mein|meine|unser|unsere)\w* (termin|buchung|reservierung|tisch)|habe ich (einen|eine) (termin|buchung|reservierung))\b/);
+const RULE_QUESTION_RE = u(/\b(bis wann|wie lange vorher|wie kurzfristig|kostet|kosten|gebühr\w*|regeln|bedingung\w*|frist\w*)\b/);
+
+/** Absicht zur eigenen Buchung aus der Nachricht (undefined = keine). */
+export function detectBookingIntent(t: string): "cancel" | "reschedule" | "info" | undefined {
+  if (RULE_QUESTION_RE.test(t)) return undefined;
+  if (RESCHEDULE_RE.test(t)) return "reschedule";
+  if (CANCEL_RE.test(t)) return "cancel";
+  if (MY_BOOKING_RE.test(t)) return "info";
+  return undefined;
+}
+
 const MEMBERSHIP_STATUS_RE = u(/\b(status|bin ich (schon )?mitglied|anmeldung (ist )?(durch|abgeschlossen|fertig)|hat (es|das) geklappt)\b/);
 
 /**
@@ -278,6 +293,52 @@ function afterTools(results: { name: string; data: Record<string, unknown> }[], 
     return { type: "text", text: UNKNOWN, awaiting: "handoff_offer" };
   }
   switch (last.name) {
+    case "get_my_bookings": {
+      const list = (d.bookings as { booking_ref: string; label: string; service: string; resource: string }[] | undefined) ?? [];
+      const v = ctx.branch?.vocabulary;
+      const intent = d.intent === "cancel" || d.intent === "reschedule" ? d.intent : "info";
+      const line = (b: { label: string; service: string; resource: string }) => `${b.service}, ${b.label}${b.resource ? ` (${b.resource})` : ""}`;
+      if (list.length === 0) {
+        const offer = ctx.availableTools.includes("find_availability") || ctx.availableTools.includes("find_stay");
+        return {
+          type: "text",
+          text: `Ich finde bei uns gerade keine kommende ${v?.booking ?? "Buchung"} von dir.${offer ? ` Möchtest du neu ${v?.booking_verb ?? "buchen"}?` : ""}`,
+          dropBookingIntent: true,
+        };
+      }
+      if (intent === "info") {
+        return { type: "text", text: `Das habe ich für dich gefunden:\n${list.map((b) => `• ${line(b)}`).join("\n")}\n\nKann ich dir sonst noch helfen?`, dropBookingIntent: true };
+      }
+      // Genau eine Buchung: direkt vormerken – die Rückfrage folgt im nächsten Schritt
+      if (list.length === 1) return call("select_booking", { booking_ref: list[0].booking_ref, intent });
+      const verb = intent === "cancel" ? "absagen" : "verschieben";
+      return {
+        type: "text",
+        text: `Welche möchtest du ${verb}? Antworte einfach mit der Nummer:\n${list.map((b, i) => `${i + 1}. ${line(b)}`).join("\n")}`,
+        awaiting: "booking_choice",
+      };
+    }
+    case "select_booking": {
+      const what = `${String(d.service)}, ${String(d.label)}${d.resource ? ` (${String(d.resource)})` : ""}`;
+      if (d.intent === "cancel") {
+        return { type: "text", text: `Soll ich das wirklich absagen?\n• ${what}\n\n(Ja/Nein)`, awaiting: "cancel_confirmation" };
+      }
+      return {
+        type: "text",
+        text: `Gern, ich verschiebe: ${what}.\n\n${d.stay ? "Auf welchen Zeitraum?" : "Auf wann? Zum Beispiel „Freitag Nachmittag“ oder „morgen um 17 Uhr“."} Bis der neue Termin steht, bleibt der alte bestehen.`,
+        awaiting: "booking_when",
+      };
+    }
+    case "cancel_booking": {
+      if (d.status === "cancelled") {
+        const again = ctx.availableTools.includes("find_availability") || ctx.availableTools.includes("find_stay");
+        return { type: "text", text: `Erledigt – ${String(d.service)}, ${String(d.label)}, ist abgesagt.${again ? " Möchtest du gleich etwas Neues ausmachen?" : ""}` };
+      }
+      if (d.status === "started") {
+        return { type: "text", text: "Das hat schon begonnen und lässt sich hier nicht mehr absagen. Soll ich dich mit unserem Team verbinden?", awaiting: "handoff_offer" };
+      }
+      return { type: "text", text: "Das hat leider nicht geklappt. Soll ich dich mit unserem Team verbinden?", awaiting: "handoff_offer" };
+    }
     case "find_stay": {
       const options = (d.options as { slot_id: string; resource: string }[] | undefined) ?? [];
       const party = Number(d.party_size ?? 1);
@@ -340,6 +401,12 @@ function afterTools(results: { name: string; data: Record<string, unknown> }[], 
         awaiting: "booking_confirmation",
       };
     case "create_booking":
+      if (typeof d.rescheduled_from === "string" && (d.status === "booked" || d.status === "already_booked")) {
+        const neu = d.stay ? `${String(d.resource)}, ${String(d.label)}` : `${String(d.service)} am ${String(d.label)} (${String(d.resource)})`;
+        return d.old_booking_cancelled
+          ? { type: "text", text: `Erledigt – verschoben auf: ${neu}. Der bisherige Termin (${d.rescheduled_from}) ist abgesagt. Wir freuen uns auf dich!` }
+          : { type: "text", text: `Der neue Termin steht: ${neu}. Den bisherigen (${d.rescheduled_from}) konnte ich nicht absagen – soll ich dich dafür mit unserem Team verbinden?`, awaiting: "handoff_offer" };
+      }
       if (d.stay && (d.status === "booked" || d.status === "already_booked")) {
         return { type: "text", text: `Erledigt – ${String(d.resource)}, ${String(d.label)}, ist bestätigt. Wir freuen uns auf dich!` };
       }
@@ -516,6 +583,17 @@ export function createMockModel(): ModelAdapter {
           return { type: "text", text: "Kein Problem, ich buche nichts. Möchtest du einen anderen Termin?", awaiting: "booking_when", bookingService: ctx.state.bookingService };
         }
       }
+      const mine = ctx.state.myBookings ?? [];
+      if (awaiting === "cancel_confirmation" && ctx.state.pendingBookingRef && has("cancel_booking")) {
+        if (isAffirmative(t)) return call("cancel_booking", { booking_ref: ctx.state.pendingBookingRef });
+        if (isNegative(t)) return { type: "text", text: "Alles klar, es bleibt alles wie gebucht. Kann ich dir sonst noch helfen?", dropBookingIntent: true };
+      }
+      if (awaiting === "booking_choice" && has("select_booking") && mine.length > 0) {
+        const choice = detectSlotChoice(t, mine.map((b) => ({ slotId: b.ref, label: b.label })));
+        const intent = detectBookingIntent(t) ?? ctx.state.bookingIntent;
+        if (choice && (intent === "cancel" || intent === "reschedule")) return call("select_booking", { booking_ref: choice, intent });
+        if (isNegative(t)) return { type: "text", text: "Alles klar, es bleibt alles wie gebucht. Kann ich dir sonst noch helfen?", dropBookingIntent: true };
+      }
       if (awaiting === "slot_choice" && has("select_slot") && offers.length > 0) {
         const choice = detectSlotChoice(t, offers);
         if (choice) return call("select_slot", { slot_id: choice });
@@ -547,6 +625,12 @@ export function createMockModel(): ModelAdapter {
         if (search) return search;
         const party = detectPartySize(text);
         if (party) return { type: "text", text: ASK_WHEN, awaiting: "booking_when", bookingService: ctx.state.bookingService, bookingParty: party };
+      }
+
+      // Eigene Buchung absagen, verschieben oder nachsehen – vor allen neuen Buchungswünschen
+      if (has("get_my_bookings")) {
+        const intent = detectBookingIntent(t);
+        if (intent) return call("get_my_bookings", { intent });
       }
 
       // Neue Anliegen

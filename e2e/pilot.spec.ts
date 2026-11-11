@@ -93,7 +93,7 @@ test("Pilot: Scheduler-Takt nur mit Secret", async ({ request }) => {
   const res = await request.post("/api/cron/tick", { headers: { Authorization: `Bearer ${secret}` } });
   expect(res.status()).toBe(200);
   const body = await res.json();
-  expect(body.jobs.map((j: { job: string }) => j.job)).toEqual(["followups", "outbox", "campaigns", "budget", "test-bookings", "overage", "calendar"]);
+  expect(body.jobs.map((j: { job: string }) => j.job)).toEqual(["followups", "booking-reminders", "outbox", "campaigns", "budget", "test-bookings", "overage", "calendar"]);
   expect(body.ok).toBe(true);
 });
 

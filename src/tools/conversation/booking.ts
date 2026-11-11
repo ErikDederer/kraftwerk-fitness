@@ -154,6 +154,7 @@ export const bookingHandlers: HandlerMap = {
     const offer = validOffer(ctx.state.offers, ctx.state.offersCreatedAt, ctx.now, slot_id);
     if (!offer) return { result: { error: "Vorschlag nicht (mehr) gültig – bitte neue Termine suchen" } };
     ctx.state = { ...ctx.state, pendingSlotId: slot_id };
+    ctx.fresh = { ...ctx.fresh, slot: true };
     if (offer.stay) {
       return { result: { slot_id, stay: true, label: offer.label, resource: offer.resourceName, service: offer.serviceName, party_size: offer.partySize ?? 1 } };
     }
@@ -190,7 +191,19 @@ export const bookingHandlers: HandlerMap = {
         ? await scheduling.bookStay({ ...base, from: offer.stay.from, to: offer.stay.to })
         : { status: "error" as const }
       : await scheduling.book({ ...base, startsAt: offer.startsAt });
+    // Umbuchung: Die alte Buchung wird erst abgesagt, wenn die neue sicher steht
+    let moved: { from: string; ok: boolean } | undefined;
     if (status === "booked" || status === "already_booked") {
+      const old = ctx.state.rescheduleRef ? ctx.state.myBookings?.find((b) => b.ref === ctx.state.rescheduleRef) : undefined;
+      if (old) {
+        const { data } = await ctx.db.rpc("customer_cancel_booking", {
+          p_business_id: ctx.businessId,
+          p_contact_id: ctx.contactId,
+          p_booking_id: old.bookingId,
+          p_reason: "rescheduled",
+        });
+        moved = { from: old.label, ok: data === "cancelled" || data === "already_cancelled" };
+      }
       ctx.state = { bookingService: ctx.state.bookingService };
     } else if (status === "conflict" || status === "too_soon" || status === "outside_hours") {
       ctx.state = { bookingService: ctx.state.bookingService };
@@ -203,6 +216,7 @@ export const bookingHandlers: HandlerMap = {
         resource: offer.resourceName,
         service: offer.serviceName,
         party_size: offer.partySize ?? 1,
+        ...(moved ? { rescheduled_from: moved.from, old_booking_cancelled: moved.ok } : {}),
       },
     };
   },

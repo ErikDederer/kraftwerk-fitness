@@ -471,7 +471,15 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
       }
       if (next.awaiting !== "lead_field" && next.lead) delete next.lead.asking;
       if (!next.awaiting) delete next.awaiting;
-      if (next.awaiting !== "booking_confirmation") delete next.pendingSlotId;
+      // Vormerkungen gelten genau bis zur nächsten Kundennachricht: frisch gesetzt bleiben sie, sonst verfallen sie.
+      // (Echte Modelle setzen kein „awaiting“ – deshalb zählt, was die Werkzeuge in diesem Lauf vorgemerkt haben.)
+      if (!ctx.fresh?.slot && next.awaiting !== "booking_confirmation") delete next.pendingSlotId;
+      if (!ctx.fresh?.booking && next.awaiting !== "cancel_confirmation") delete next.pendingBookingRef;
+      if (result.dropBookingIntent) {
+        delete next.rescheduleRef;
+        delete next.bookingIntent;
+        delete next.pendingBookingRef;
+      }
       await saveState(next);
       await refreshSummary();
       return "replied";
