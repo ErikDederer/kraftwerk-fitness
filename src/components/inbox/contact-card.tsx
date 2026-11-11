@@ -1,4 +1,5 @@
-import { BellOff, BellRing, CalendarClock, Megaphone, Phone, WalletCards } from "lucide-react";
+import { BellOff, BellRing, CalendarClock, Megaphone, Phone, WalletCards, Languages } from "lucide-react";
+import { isLanguage, LANGUAGE_NAMES } from "@/domain/language";
 import Link from "next/link";
 import {
   FOLLOWUP_LABELS,
@@ -53,6 +54,11 @@ export function ContactCard({ detail, branch }: { detail: ConversationDetail; br
         <Row icon={Phone} label="Telefon">
           {contact.phone ? <span className="font-mono text-xs">{contact.phone}</span> : "—"}
         </Row>
+        {isLanguage(conversation.language) && conversation.language !== "de" && (
+          <Row icon={Languages} label="Sprache">
+            {LANGUAGE_NAMES[conversation.language]} – die Assistentin antwortet in dieser Sprache
+          </Row>
+        )}
         {branch.membershipFlow && (
         <Row icon={WalletCards} label={v.signup ?? "Online-Anmeldung"}>
           {MEMBERSHIP_LABELS[membershipStatus]}

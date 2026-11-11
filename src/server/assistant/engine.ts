@@ -13,6 +13,7 @@ import { isDayRental } from "@/domain/stays";
 import { berlinToUtc, berlinYmd, formatBerlin } from "@/lib/time";
 import type { AppConfig } from "@/server/config";
 import type { Db } from "@/server/supabase/clients";
+import { detectLanguage, isLanguage, type Language } from "@/domain/language";
 import { parseAssistantState } from "./state";
 import { createAnthropicModel } from "./anthropic-model";
 import { createOpenAiModel } from "./openai-model";
@@ -93,7 +94,7 @@ async function recordModelUsage(db: Db, config: AppConfig, adapter: ModelAdapter
 async function loadContext(db: Db, businessId: string, conversationId: string) {
   const { data: conv, error } = await db
     .from("conversations")
-    .select("id, business_id, contact_id, status, ai_epoch, assistant_state, summary, summary_upto, businesses(name, assistant_name, address_form, assistant_enabled, branch_code, external_booking_url, assistant_provider), contacts(phone, display_name)")
+    .select("id, business_id, contact_id, status, ai_epoch, assistant_state, summary, summary_upto, language, businesses(name, assistant_name, address_form, assistant_enabled, branch_code, external_booking_url, assistant_provider), contacts(phone, display_name)")
     .eq("id", conversationId)
     .eq("business_id", businessId)
     .single();
@@ -217,12 +218,18 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
 
   const { conv, hasAssistantMessage } = await loadContext(db, input.businessId, input.conversationId);
   const voice = voiceFromBusiness(conv.businesses);
-  const texts = customerTexts(voice);
+  // Sprache der Kundin: deterministisch erkannt und am Gespräch gespeichert; unklare Nachrichten ändern nichts
+  const stored: Language = isLanguage(conv.language) ? conv.language : "de";
+  const language = detectLanguage(text) ?? stored;
+  if (language !== stored) {
+    await db.from("conversations").update({ language }).eq("id", input.conversationId).eq("business_id", input.businessId);
+  }
+  const texts = customerTexts(voice, language);
   let disclosed = hasAssistantMessage;
   const withDisclosure = (body: string) => {
     if (disclosed) return body;
     disclosed = true;
-    return `${disclosure(voice)} ${body}`;
+    return `${disclosure(voice, language)} ${body}`;
   };
   const appendAssistant = async (body: string, meta: Record<string, unknown> = {}) => {
     const { data } = await db.rpc("assistant_append_message", {
@@ -311,7 +318,7 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
   }
 
   // 4. Mögliche Gesundheitsangaben: nicht an das Modell senden, keine Empfehlung
-  if (mentionsHealth(text)) {
+  if (mentionsHealth(text, language)) {
     await db
       .from("messages")
       .update({ meta: { possible_health_data: true } })
@@ -369,6 +376,7 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
     nowLabel: formatBerlin(now, "EEEE, d. MMMM yyyy, HH:mm"),
     state: ctx.state,
     availableTools: tools,
+    language,
     resourceNames: (resources ?? []).map((t) => t.name),
     branch,
     known: { phone: Boolean(conv.contacts?.phone), name: Boolean(usableContactName(conv.contacts?.display_name)) },
