@@ -57,7 +57,8 @@ test("Self-Service: registrieren, Studio anlegen, Inbox einrichten, Wissen eintr
   await page.getByLabel(/Passwort/).fill("e2e-passwort-sicher-123");
   await page.getByLabel(/AGB/).check();
   await page.getByRole("button", { name: "Konto anlegen" }).click();
-  await expect(page).toHaveURL(/\/onboarding/);
+  // Konto anlegen + erste Übersetzung der Einrichtung dauern auf langsamen Runnern länger als 5 s
+  await expect(page).toHaveURL(/\/onboarding/, { timeout: 20_000 });
 
   await page.getByLabel("Name des Betriebs").fill("E2E Studio Mitte");
   await page.getByLabel("Dein Name").fill("Pat Tester");
@@ -102,7 +103,8 @@ test("Angemeldet ohne Studio → Einrichtung", async ({ page }) => {
   await page.getByLabel(/Passwort/).fill("e2e-passwort-sicher-123");
   await page.getByLabel(/AGB/).check();
   await page.getByRole("button", { name: "Konto anlegen" }).click();
-  await expect(page).toHaveURL(/\/onboarding/);
+  // Konto anlegen + erste Übersetzung der Einrichtung dauern auf langsamen Runnern länger als 5 s
+  await expect(page).toHaveURL(/\/onboarding/, { timeout: 20_000 });
   await page.goto("/gespraeche");
   await expect(page).toHaveURL(/\/onboarding/);
 });
@@ -121,6 +123,8 @@ test("Landingpage ist öffentlich und zeigt die Tarife aus der Datenbank", async
 });
 
 test("Landingpage: Barrierefreiheit (axe, WCAG A/AA)", async ({ page }) => {
+  // Geprüft wird der Endzustand – nicht ein halb eingeblendeter Beispiel-Chat
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
   const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
@@ -188,6 +192,7 @@ test("Öffentliche Seiten: Sitemap listet die Branchen; unbekannte Pfade bleiben
 
 for (const path of ["/hotel", "/handwerk", "/restaurant"]) {
   test(`Branchen-Unterseite ${path}: Barrierefreiheit (axe) und 375 px ohne horizontales Scrollen`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
