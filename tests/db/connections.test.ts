@@ -130,7 +130,10 @@ describe("Übersicht „Verbindungen“", () => {
       ["probe_ready", "not_connected", true],
       ["probe_missing", "unavailable", false],
     ]);
-    expect((await view())[1].detail).toBe("Termine aus deiner Software. Diese Verbindung schalten wir gerade frei.");
+    // Demo sagt offen, dass hier nichts verbunden wird; im Echtbetrieb: „schalten wir gerade frei“
+    expect((await view())[1].detail).toBe("Termine aus deiner Software. In der Demo lässt sich kein Konto verbinden.");
+    const live = (await getConnectorOverview(db(), { ...testConfig(), mode: "connected", isDemo: false }, a.businessId, "friseur")).find((v) => v.key === "probe_missing")!;
+    expect(live.detail).toBe("Termine aus deiner Software. Diese Verbindung schalten wir gerade frei.");
     expect((await view("hotel")).map((v) => v.key)).toContain("probe_hotel");
 
     await saveConnection(db(), key, { businessId: a.businessId, provider: "probe_ready", secret: { t: "x" }, accountLabel: "kalender@example.test" });

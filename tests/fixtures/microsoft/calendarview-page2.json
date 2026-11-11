@@ -1,0 +1,6 @@
+{
+  "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#users('me')/calendarView",
+  "value": [
+    { "id": "AAMkAGI1AAAt9AHjAAD=", "isCancelled": false, "showAs": "tentative", "start": { "dateTime": "2026-11-16T13:00:00.0000000", "timeZone": "UTC" }, "end": { "dateTime": "2026-11-16T14:00:00.0000000", "timeZone": "UTC" } }
+  ]
+}

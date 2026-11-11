@@ -7,6 +7,8 @@ import { McpTokens } from "@/components/channels/mcp-tokens";
 import { ModelProviderForm } from "@/components/knowledge/model-provider-form";
 import { ProfileForm } from "@/components/knowledge/profile-form";
 import { BillingStep } from "@/components/onboarding/steps";
+import { CalendarFeeds } from "@/components/connections/calendar-feeds";
+import { ConnectionActions } from "@/components/connections/connection-actions";
 import { ConnectionsList } from "@/components/connections/connections-list";
 import { PageHeader } from "@/components/page-header";
 import { RetentionForm } from "@/components/privacy/retention-form";
@@ -33,9 +35,19 @@ function Card({ id, title, children }: { id: string; title: string; children: Re
   );
 }
 
+/** Rückmeldung nach dem Verbinden eines Kontos – ein Satz, bei Problemen mit Lösung. */
+const CONNECTION_NOTICES: Record<string, { ok: boolean; text: string }> = {
+  verbunden: { ok: true, text: "Verbunden. Belegte Zeiten aus deinem Kalender werden ab jetzt nicht mehr angeboten; neue Buchungen erscheinen dort innerhalb weniger Minuten." },
+  abgebrochen: { ok: false, text: "Die Verbindung wurde abgebrochen. Klick auf „Verbinden“, um es noch einmal zu versuchen." },
+  ungueltig: { ok: false, text: "Die Anfrage ist abgelaufen. Bitte klick noch einmal auf „Verbinden“." },
+  fehler: { ok: false, text: "Das Verbinden hat nicht geklappt. Bitte versuch es noch einmal und stimme allen Berechtigungen zu." },
+  "nicht-verfuegbar": { ok: false, text: "Diese Verbindung schalten wir gerade frei. Bis dahin hilft dir das Kalender-Abo unten." },
+  "keine-berechtigung": { ok: false, text: "Verbindungen richtet die Inhaberin oder ein Admin ein." },
+};
+
 export default async function EinstellungenPage({ searchParams }: PageProps<"/einstellungen">) {
   const ctx = await requireStaffPage();
-  const { abo } = await searchParams;
+  const { abo, verbindung } = await searchParams;
   const canEdit = ctx.role === "owner" || ctx.role === "admin";
   if (!canEdit) {
     return (
@@ -46,7 +58,12 @@ export default async function EinstellungenPage({ searchParams }: PageProps<"/ei
     );
   }
   const svc = createServiceClient();
-  const connectors = await getConnectorOverview(svc, ctx.config, ctx.businessId, ctx.branch.code);
+  const connectors = await getConnectorOverview(svc, ctx.config, ctx.businessId, ctx.branch.code, ctx.branch.booking_model);
+  const [{ data: feeds }, { data: feedResources }] = await Promise.all([
+    ctx.db.from("calendar_feeds").select("id, resource_id, created_at, last_used_at").eq("business_id", ctx.businessId).is("revoked_at", null).order("created_at"),
+    ctx.db.from("resources").select("id, name").eq("business_id", ctx.businessId).eq("active", true).order("sort").order("name"),
+  ]);
+  const connectionNotice = CONNECTION_NOTICES[typeof verbindung === "string" ? verbindung : ""] ?? null;
   const { data: overages } = await ctx.db.from("overage_charges").select("period, amount_cents, status").eq("business_id", ctx.businessId).order("period", { ascending: false }).limit(3);
   const [billing, { data: link }, { data: team }, { data: business }, { data: sub }, { data: tokens }, { count: failed }, channels, { data: invitations }] = await Promise.all([
     getBusinessBilling(svc, ctx.businessId, new Date()),
@@ -162,7 +179,27 @@ export default async function EinstellungenPage({ searchParams }: PageProps<"/ei
       {(
         <Card id="verbindungen" title="Verbindungen">
           <p className="mb-3 text-sm text-muted-foreground">Was mit Tresen verbunden ist – und ob es läuft.</p>
-          <ConnectionsList items={connectors} />
+          {connectionNotice && (
+            <p role="status" className={`mb-3 rounded-lg border p-3 text-sm ${connectionNotice.ok ? "bg-status-ai-bg" : "bg-status-team-required-bg"}`}>
+              {connectionNotice.text}
+            </p>
+          )}
+          <ConnectionsList
+            items={connectors}
+            actions={(c) => (c.manageable && c.state !== "unavailable" ? <ConnectionActions provider={c.key} name={c.name} state={c.state} /> : null)}
+          />
+          {ctx.branch.booking_model !== "lead" && (
+            <CalendarFeeds
+              bookingPlural={ctx.branch.vocabulary.booking_plural}
+              resources={(feedResources ?? []).map((r) => ({ id: r.id, name: r.name }))}
+              feeds={(feeds ?? []).map((f) => ({
+                id: f.id,
+                resourceName: (feedResources ?? []).find((r) => r.id === f.resource_id)?.name ?? null,
+                createdAt: formatBerlin(new Date(f.created_at), "dd.MM.yyyy"),
+                lastUsedAt: f.last_used_at ? formatBerlin(new Date(f.last_used_at), "dd.MM. HH:mm") : null,
+              }))}
+            />
+          )}
         </Card>
       )}
 

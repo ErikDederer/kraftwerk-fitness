@@ -1,0 +1,1 @@
+{ "access_token": "1/neuesAccessToken", "expires_in": 3920, "scope": "https://www.googleapis.com/auth/calendar.freebusy https://www.googleapis.com/auth/calendar.events.owned", "token_type": "Bearer" }

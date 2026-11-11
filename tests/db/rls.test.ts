@@ -18,7 +18,7 @@ import {
 
 const TABLES = [
   "businesses", "staff_memberships", "contacts", "conversations", "messages", "resources", "services",
-  "availability", "bookings", "inquiries", "connections", "overage_charges", "membership_flows", "communication_permissions",
+  "availability", "bookings", "inquiries", "connections", "overage_charges", "calendar_feeds", "membership_flows", "communication_permissions",
   "scheduled_followups", "knowledge_items", "audit_events", "inbound_events", "usage_events",
 ] as const;
 

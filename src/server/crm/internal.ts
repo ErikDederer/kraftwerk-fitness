@@ -1,10 +1,11 @@
 import "server-only";
 import { createSupabaseSchedulingProvider } from "@/server/scheduling/provider";
+import type { AppConfig } from "@/server/config";
 import type { Db } from "@/server/supabase/clients";
 import { maskPhone, type CrmContact, type CrmProvider } from "./types";
 
 /** Eigener Kalender und Kontakte in Supabase (Prototyp-Daten). Besuche werden hier nicht erfasst. */
-export function createInternalCrm(db: Db): CrmProvider {
+export function createInternalCrm(db: Db, config?: AppConfig): CrmProvider {
   const toContact = (c: { id: string; display_name: string; lifecycle: string; source: string; phone: string | null }): CrmContact => ({
     id: c.id,
     name: c.display_name,
@@ -16,7 +17,7 @@ export function createInternalCrm(db: Db): CrmProvider {
   return {
     name: "internal",
     simulated: false,
-    scheduling: createSupabaseSchedulingProvider(db),
+    scheduling: createSupabaseSchedulingProvider(db, config),
 
     async findContacts(businessId, query, limit = 10) {
       const q = query.trim().replace(/[%_,()]/g, " ").slice(0, 60);

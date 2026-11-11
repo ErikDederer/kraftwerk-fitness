@@ -6,6 +6,7 @@ import { berlinYmd } from "@/lib/time";
 import { getBusinessBilling, recordBudgetAlerts } from "@/server/billing/budget";
 import { billAllOverages } from "@/server/billing/overage";
 import { getStripe } from "@/server/billing/stripe";
+import { syncAllCalendars } from "@/server/calendar";
 import { budgetAlertNotifier } from "@/server/email/notify";
 import { runCampaignBatch } from "@/server/campaigns/runner";
 import { processDueFollowups } from "@/server/followups";
@@ -119,7 +120,13 @@ const overageJob: SchedulerJob = {
   },
 };
 
-export const SCHEDULER_JOBS: SchedulerJob[] = [followupsJob, outboxJob, campaignsJob, budgetJob, testBookingsJob, overageJob];
+/** Kalender-Abgleich: neue Buchungen in den verbundenen Kalender eintragen, abgesagte entfernen. */
+const calendarJob: SchedulerJob = {
+  name: "calendar",
+  run: (db, now, config) => syncAllCalendars(db, config, now),
+};
+
+export const SCHEDULER_JOBS: SchedulerJob[] = [followupsJob, outboxJob, campaignsJob, budgetJob, testBookingsJob, overageJob, calendarJob];
 
 /** Führt alle Jobs nacheinander aus; ein Fehler in einem Job stoppt die anderen nicht. */
 export async function runSchedulerTick(
