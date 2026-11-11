@@ -11,6 +11,7 @@ import { CalendarFeeds } from "@/components/connections/calendar-feeds";
 import { ConnectionActions } from "@/components/connections/connection-actions";
 import { ConnectionsList } from "@/components/connections/connections-list";
 import { PageHeader } from "@/components/page-header";
+import { OpeningHoursCard } from "@/components/settings/opening-hours-card";
 import { RetentionForm } from "@/components/privacy/retention-form";
 import { TeamManager } from "@/components/team/team-manager";
 import { formatBerlin } from "@/lib/time";
@@ -108,6 +109,10 @@ export default async function EinstellungenPage({ searchParams }: PageProps<"/ei
             <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden /> {failed} Nachricht{failed === 1 ? "" : "en"} nicht zugestellt – wir versuchen es automatisch erneut.
           </p>
         )}
+      </Card>
+
+      <Card id="oeffnungszeiten" title="Öffnungszeiten & Feiertage">
+        <OpeningHoursCard ctx={ctx} canEdit={canEdit} />
       </Card>
 
       <Card id="tarif" title="Tarif & Budget">

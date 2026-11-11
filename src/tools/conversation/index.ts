@@ -3,6 +3,7 @@ import type { PromptBranch } from "@/assistant/prompt";
 import type { ToolExecutor, ToolOutcome } from "@/assistant/runner";
 import type { ToolArgs, ToolName } from "@/tools/schemas";
 import type { AssistantState, Awaiting } from "@/assistant/types";
+import { openingStatusLine, openingWeekText, type OpeningSetup } from "@/domain/opening";
 import type { CustomerTexts, BusinessVoice } from "@/domain/voice";
 import type { AppConfig } from "@/server/config";
 import type { Db } from "@/server/supabase/clients";
@@ -35,6 +36,8 @@ export type ToolContext = {
   /** Stimme des Betriebs (Name, Assistenz, Anrede) und daraus abgeleitete feste Texte */
   voice: BusinessVoice;
   texts: CustomerTexts;
+  /** Strukturierte Öffnungszeiten, Feiertage und Betriebsferien (für den Stand „jetzt geöffnet?“) */
+  opening?: OpeningSetup;
   /** Vom Server festgelegte Folgefrage nach der Antwort (z. B. Einwilligung in eine Erinnerung) */
   postReply?: { text: string; awaiting: Awaiting };
   /** In diesem Lauf frisch vorgemerkt (Termin bzw. Absage) – bleibt bis zur nächsten Kundennachricht gültig */
@@ -53,6 +56,12 @@ const baseHandlers: HandlerMap = {
       .eq("key", topic)
       .maybeSingle();
     if (error) return { result: { error: "Information derzeit nicht verfügbar" } };
+    if (topic === "opening_hours" && ctx.opening?.rules.length) {
+      // Der Stand („jetzt geöffnet“, Feiertage, Betriebsferien) kommt vom Server, nicht aus dem Freitext
+      const written = data?.content.trim() || openingWeekText(ctx.opening);
+      const status = openingStatusLine(ctx.now, ctx.opening);
+      return { result: { topic, title: data?.title ?? "Öffnungszeiten", content: status ? `${written}\n\n${status}` : written } };
+    }
     if (!data || !data.content.trim()) return { result: { topic, content: "" } };
     return { result: { topic, title: data.title, content: data.content } };
   },

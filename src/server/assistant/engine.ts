@@ -13,6 +13,8 @@ import { isDayRental } from "@/domain/stays";
 import { berlinToUtc, berlinYmd, formatBerlin } from "@/lib/time";
 import type { AppConfig } from "@/server/config";
 import type { Db } from "@/server/supabase/clients";
+import { handoffWithOpening, openingStatus } from "@/domain/opening";
+import { loadOpeningSetup } from "@/server/opening";
 import { detectLanguage, isLanguage, type Language } from "@/domain/language";
 import { parseAssistantState } from "./state";
 import { createAnthropicModel } from "./anthropic-model";
@@ -94,7 +96,7 @@ async function recordModelUsage(db: Db, config: AppConfig, adapter: ModelAdapter
 async function loadContext(db: Db, businessId: string, conversationId: string) {
   const { data: conv, error } = await db
     .from("conversations")
-    .select("id, business_id, contact_id, status, ai_epoch, assistant_state, summary, summary_upto, language, businesses(name, assistant_name, address_form, assistant_enabled, branch_code, external_booking_url, assistant_provider), contacts(phone, display_name)")
+    .select("id, business_id, contact_id, status, ai_epoch, assistant_state, summary, summary_upto, language, businesses(name, assistant_name, address_form, assistant_enabled, branch_code, external_booking_url, assistant_provider, federal_state, closed_on_holidays), contacts(phone, display_name)")
     .eq("id", conversationId)
     .eq("business_id", businessId)
     .single();
@@ -224,7 +226,12 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
   if (language !== stored) {
     await db.from("conversations").update({ language }).eq("id", input.conversationId).eq("business_id", input.businessId);
   }
-  const texts = customerTexts(voice, language);
+  // Ehrliche Erwartung: Übergabetexte nennen, ob das Team gerade da ist bzw. wann es wieder da ist
+  const opening = await loadOpeningSetup(db, input.businessId, conv.businesses);
+  const openNow = openingStatus(now, opening);
+  const baseTexts = customerTexts(voice, language);
+  const withOpening = (t: string) => handoffWithOpening(t, openNow, berlinYmd(now), language, voice.addressForm === "sie");
+  const texts = { ...baseTexts, handoff: withOpening(baseTexts.handoff), assistantOff: withOpening(baseTexts.assistantOff) };
   let disclosed = hasAssistantMessage;
   const withDisclosure = (body: string) => {
     if (disclosed) return body;
@@ -285,6 +292,7 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
     appendAssistant,
     voice,
     texts,
+    opening,
   };
   const saveState = (state: AssistantState) =>
     db.rpc("assistant_set_state", {

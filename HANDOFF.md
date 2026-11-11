@@ -182,6 +182,11 @@ Umgesetzt und mit Vertragstests abgesichert; es fehlen nur die OAuth-Clients der
 - **Vor dem Start prüfen lassen (ca. 1 Stunde je Sprache):** Die festen Texte in `src/domain/voice.ts` (`TRANSLATED`) einmal von Muttersprachler·innen gegenlesen lassen.
 - **Bewusst offen:** Erinnerungen, Wartelisten-Angebote und die Einwilligungsfrage zur Anmelde-Erinnerung sind noch deutsch; die Oberfläche fürs Team bleibt deutsch und übersetzt fremdsprachige Nachrichten nicht.
 
+### T11 Öffnungszeiten & Feiertage (Aufgabe 52)
+- Je Betrieb unter Einstellungen → „Öffnungszeiten & Feiertage“ eintragen (2 Minuten): Zeiten je Wochentag, Bundesland, geschlossene Tage. Ohne Eintrag bleibt der allgemeine Übergabetext („in der Regel während unserer Öffnungszeiten“) – die Assistentin behauptet dann nichts.
+- Enthalten sind die gesetzlichen Feiertage aller 16 Bundesländer. Nicht enthalten sind Feiertage einzelner Gemeinden (Mariä Himmelfahrt in Teilen Bayerns, Fronleichnam in Teilen Sachsens und Thüringens, Augsburger Friedensfest) – dafür „Geschlossene Tage“ nutzen.
+- Die Öffnungszeiten steuern nur die Auskunft und die Erwartung bei der Übergabe. Buchbare Zeiten kommen weiter aus den Zeiten der Ressourcen.
+
 ## Go-Live-Reihenfolge
 
 Abhaken von oben nach unten. Was die App betrifft, ist umgesetzt und getestet; offen sind nur die Punkte, die Zugänge,
