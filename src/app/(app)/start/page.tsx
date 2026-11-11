@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarCheck, CalendarDays, ChevronRight, Circle, CircleCheck, ClipboardList, Hand, History, Inbox, Link2, PiggyBank, Presentation, Receipt, UserRound, type LucideIcon } from "lucide-react";
+import { CostComparison } from "@/components/dashboard/cost-comparison";
 import { SavingsCard } from "@/components/dashboard/savings-card";
 import { EmptyState } from "@/components/empty-state";
 import { AutoRefresh } from "@/components/inbox/auto-refresh";
@@ -226,6 +227,13 @@ export default async function StartPage({ searchParams }: PageProps<"/start">) {
             prices={prices}
             minutesPerReply={o.savingsAssumptions.minutesPerReply}
             hourlyRateEur={o.savingsAssumptions.hourlyRateEur}
+            canEdit={canEdit && !presentation}
+          />
+
+          <CostComparison
+            comparisonEur={o.savingsAssumptions.comparisonMonthlyEur}
+            planName={billing?.plan?.name ?? null}
+            planPriceEur={billing?.plan ? billing.plan.monthly_price_cents / 100 : null}
             canEdit={canEdit && !presentation}
           />
 

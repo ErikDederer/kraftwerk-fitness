@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { parseDateHint } from "@/domain/date-hints";
+import { parseDateHint, TIME_OF_DAY_WINDOWS } from "@/domain/date-hints";
+import { computeSlots } from "@/domain/slots";
+import { berlinHm } from "@/lib/time";
 
 // 2026-10-13 ist ein Dienstag
 const TODAY = "2026-10-13";
@@ -50,5 +52,23 @@ describe("Wochentag, der heute ist", () => {
   });
   it("ohne bekannte Uhrzeit bleibt es wie bisher bei heute", () => {
     expect(parseDateHint("Dienstag um 19 Uhr", TUESDAY)?.dateFrom).toBe("2026-10-13");
+  });
+});
+
+describe("Tageszeiten (Beginn des Termins)", () => {
+  it("Vormittag bis 12 Uhr, Mittag 11:30–14 Uhr, Nachmittag ab 13 Uhr", () => {
+    expect(TIME_OF_DAY_WINDOWS.morning).toEqual(["06:00", "12:00"]);
+    expect(TIME_OF_DAY_WINDOWS.midday).toEqual(["11:30", "14:00"]);
+    expect(TIME_OF_DAY_WINDOWS.afternoon).toEqual(["13:00", "17:00"]);
+  });
+
+  it("„nachmittags“ bietet nichts vor 13 Uhr an, „vormittags“ nichts ab 12 Uhr", () => {
+    const day = "2026-10-14";
+    const base = { rules: [{ resourceId: "r", weekday: 3, start: "08:00", end: "18:00" }], busy: [], durationMinutes: 30, dateFrom: day, dateTo: day, now: new Date("2026-10-13T08:00:00Z"), leadMinutes: 0 };
+    const starts = (w: keyof typeof TIME_OF_DAY_WINDOWS) => computeSlots({ ...base, window: TIME_OF_DAY_WINDOWS[w] }).map((s) => berlinHm(s.startsAt));
+    expect(starts("afternoon")[0]).toBe("13:00");
+    expect(starts("afternoon").at(-1)).toBe("16:30");
+    expect(starts("morning").at(-1)).toBe("11:30");
+    expect(starts("midday")).toEqual(["11:30", "12:00", "12:30", "13:00", "13:30"]);
   });
 });

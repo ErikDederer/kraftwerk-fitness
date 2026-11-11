@@ -65,7 +65,7 @@ export async function getOverview(ctx: StaffContext, now = new Date()) {
       .gte("created_at", since30)
       .order("created_at", { ascending: false })
       .limit(1000),
-    ctx.db.from("businesses").select("savings_minutes_per_reply, savings_hourly_rate_eur, onboarding_completed_at").eq("id", s).single(),
+    ctx.db.from("businesses").select("savings_minutes_per_reply, savings_hourly_rate_eur, savings_comparison_monthly_eur, onboarding_completed_at").eq("id", s).single(),
   ]);
   if (counts.error) throw new Error("Kennzahlen konnten nicht geladen werden");
   const c = counts.data as unknown as OverviewCounts;
@@ -130,6 +130,7 @@ export async function getOverview(ctx: StaffContext, now = new Date()) {
       campaignSends,
     },
     savingsAssumptions: {
+      comparisonMonthlyEur: business.data?.savings_comparison_monthly_eur == null ? null : Number(business.data.savings_comparison_monthly_eur),
       minutesPerReply: Number(business.data?.savings_minutes_per_reply ?? 3),
       hourlyRateEur: Number(business.data?.savings_hourly_rate_eur ?? 18),
     },

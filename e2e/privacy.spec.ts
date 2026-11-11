@@ -34,6 +34,8 @@ test("Einwilligung erfassen: „Wie erhalten?“ ist Pflicht, Nachweis mit Zeitp
   const card = page.getByRole("complementary", { name: "Kontaktkarte" });
   const werbung = card.locator("section", { hasText: "Werbung" });
   await expect(werbung.getByText("Keine Einwilligung")).toBeVisible();
+  // Ohne Einwilligung gibt es nichts zu widerrufen
+  await expect(werbung.getByRole("button", { name: "Widerspruch erfassen" })).toHaveCount(0);
   await werbung.getByRole("button", { name: "Einwilligung erfassen" }).click();
 
   const dialog = page.getByRole("dialog", { name: "Einwilligung für Werbung" });

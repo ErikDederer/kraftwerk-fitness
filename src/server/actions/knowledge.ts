@@ -124,6 +124,23 @@ const savingsSchema = z.object({
   savings_hourly_rate_eur: z.coerce.number().min(0).max(200),
 });
 
+/** Monatliche Kosten der bisherigen Lösung für den Kostenvergleich (leer = kein Vergleich) – nur Inhaber·in/Admin. */
+export async function updateCostComparison(input: { monthlyEur: number | null }): Promise<ActionResult> {
+  try {
+    const ctx = await requireStaff(["owner", "admin"]);
+    const parsed = z.number().min(0).max(100000).nullable().safeParse(input.monthlyEur);
+    if (!parsed.success) return { ok: false, error: "Bitte einen Betrag zwischen 0 und 100.000 € angeben." };
+    const value = parsed.data === null ? null : Math.round(parsed.data * 100) / 100;
+    const { data, error } = await ctx.db.from("businesses").update({ savings_comparison_monthly_eur: value }).eq("id", ctx.businessId).select("id");
+    if (error || !data?.length) return { ok: false, error: "Speichern nicht möglich." };
+    revalidatePath("/start");
+    return { ok: true };
+  } catch (e) {
+    if (e instanceof AuthorizationError) return { ok: false, error: e.message };
+    return { ok: false, error: "Speichern nicht möglich." };
+  }
+}
+
 /** Annahmen der Ersparnisrechnung (Dashboard) – nur Inhaber·in/Admin. */
 export async function updateSavingsAssumptions(input: { minutes: number; rate: number }): Promise<ActionResult> {
   try {

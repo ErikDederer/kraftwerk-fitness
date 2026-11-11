@@ -24,6 +24,22 @@ test("Dashboard: Kennzahlen, Ersparnis mit einstellbaren Annahmen, Präsentation
   await page.getByRole("button", { name: "Annahmen speichern" }).click();
   await expect(page.getByText(/Arbeitszeit: 4 Minuten je Antwort/)).toBeVisible();
 
+  // Kostenvergleich: Vergleichswert eintragen → Ersparnis gegenüber dem Tarif; günstiger → ehrlich als Mehrkosten
+  const compare = page.getByRole("region", { name: "Bisherige Lösung vs. Tresen AI" });
+  await compare.getByLabel("Bisherige Kosten im Monat (€)").fill("520");
+  await compare.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByText("Vergleichswert gespeichert.")).toBeVisible();
+  await expect(compare.getByText("Du sparst")).toBeVisible();
+  await expect(compare.getByText("520 €")).toBeVisible();
+  await compare.getByText("Vergleichswert ändern").click();
+  await compare.getByLabel("Bisherige Kosten im Monat (€)").fill("100");
+  await compare.getByRole("button", { name: "Speichern" }).click();
+  await expect(compare.getByText("Mehrkosten")).toBeVisible();
+  await compare.getByLabel("Bisherige Kosten im Monat (€)").fill("");
+  await compare.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByText("Vergleich entfernt.")).toBeVisible();
+  await expect(compare.getByText(/Trag ein, was dich Erreichbarkeit bisher im Monat kostet/)).toBeVisible();
+
   await page.getByRole("link", { name: /Präsentationsmodus \(Namen ausblenden\)/ }).click();
   await expect(page).toHaveURL(/praesentation=1/);
   await expect(page.getByText("Kontakt A").first()).toBeVisible();
