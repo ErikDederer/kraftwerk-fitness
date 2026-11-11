@@ -17,7 +17,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tok
   const notFound = () => new Response("Nicht gefunden", { status: 404, headers: { "cache-control": "no-store" } });
   if (!cfg.ok || !/^[A-Za-z0-9_-]{32,64}$/.test(raw)) return notFound();
   const hash = sha256Hex(raw);
-  if (!rateLimit(`ical:${hash}`, 60, 60_000).ok) return new Response("Zu viele Abrufe", { status: 429, headers: { "retry-after": "60" } });
+  if (!(await rateLimit(`ical:${hash}`, 60, 60_000)).ok) return new Response("Zu viele Abrufe", { status: 429, headers: { "retry-after": "60" } });
 
   const db = createServiceClient();
   const { data: feed } = await db.from("calendar_feeds").select("id, business_id, resource_id, businesses(name), resources(name)").eq("token_hash", hash).is("revoked_at", null).maybeSingle();

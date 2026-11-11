@@ -14,7 +14,7 @@ const WEEKDAYS = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Sa
 async function admin(fn: (ctx: StaffContext) => Promise<ActionResult>): Promise<ActionResult> {
   try {
     const ctx = await requireStaff(["owner", "admin"]);
-    if (!rateLimit(`opening:${ctx.userId}`, 30, 60_000).ok) return { ok: false, error: "Zu viele Änderungen. Bitte kurz warten." };
+    if (!(await rateLimit(`opening:${ctx.userId}`, 30, 60_000)).ok) return { ok: false, error: "Zu viele Änderungen. Bitte kurz warten." };
     const r = await fn(ctx);
     if (r.ok) revalidatePath("/einstellungen");
     return r;

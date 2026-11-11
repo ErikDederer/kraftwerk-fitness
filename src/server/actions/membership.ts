@@ -27,7 +27,7 @@ export async function simulate24Hours(): Promise<ActionResult<FollowupRunResult>
   try {
     const ctx = await requireStaff();
     if (!ctx.config.isDemo) return { ok: false, error: "Nur im Demo-Modus verfügbar." };
-    if (!rateLimit(`sim24:${ctx.userId}`, 20, 60_000).ok) return { ok: false, error: "Zu viele Aktionen." };
+    if (!(await rateLimit(`sim24:${ctx.userId}`, 20, 60_000)).ok) return { ok: false, error: "Zu viele Aktionen." };
     const result = await processDueFollowups(createServiceClient(), ctx.businessId, new Date(Date.now() + DAY_MS));
     revalidateAll();
     return { ok: true, data: result };
@@ -82,7 +82,7 @@ export async function simulateMembershipCompletion(token: string): Promise<Actio
     if (!config.isDemo) return { ok: false, error: "In dieser Umgebung ist keine Simulation möglich." };
     if (!TOKEN_RE.test(token)) return { ok: false, error: "Ungültiger Link." };
     const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
-    if (!rateLimit(`sim-complete:${ip}`, 20, 60_000).ok) return { ok: false, error: "Zu viele Versuche." };
+    if (!(await rateLimit(`sim-complete:${ip}`, 20, 60_000)).ok) return { ok: false, error: "Zu viele Versuche." };
     const { data, error } = await createServiceClient().rpc("membership_record_event", {
       p_token: token,
       p_event: "completed",

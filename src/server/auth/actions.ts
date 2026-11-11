@@ -27,7 +27,7 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
   const h = await headers();
   const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
   const email = parsed.data.email.toLowerCase();
-  if (!rateLimit(`login:ip:${ip}`, 20, 15 * 60_000).ok || !rateLimit(`login:email:${email}`, 8, 15 * 60_000).ok) {
+  if (!(await rateLimit(`login:ip:${ip}`, 20, 15 * 60_000)).ok || !(await rateLimit(`login:email:${email}`, 8, 15 * 60_000)).ok) {
     return { error: "Zu viele Anmeldeversuche. Bitte warte einige Minuten." };
   }
 
@@ -35,7 +35,13 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
   const { error } = await db.auth.signInWithPassword({ email, password: parsed.data.password });
   // Einheitliche Meldung – verrät nicht, ob das Konto existiert
   if (error) return { error: "Anmeldung fehlgeschlagen. Bitte Zugangsdaten prüfen." };
-  redirect(safeNextPath(formData.get("next")) ?? "/start");
+  const next = safeNextPath(formData.get("next"));
+  // Zwei-Faktor-Anmeldung eingerichtet: erst der Code, dann die App
+  const { data: level } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (level?.nextLevel === "aal2" && level.currentLevel !== "aal2") {
+    redirect(next ? `/login/code?next=${encodeURIComponent(next)}` : "/login/code");
+  }
+  redirect(next ?? "/start");
 }
 
 export async function logout() {

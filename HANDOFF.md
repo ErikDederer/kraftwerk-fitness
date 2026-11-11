@@ -202,6 +202,12 @@ Umgesetzt und mit Vertragstests abgesichert; es fehlen nur die OAuth-Clients der
 - **Healthcheck:** `/api/health` meldet `config`, `database`, `chatwoot`, `redis` einzeln als `ok`/`down`/`not_configured`. 503 nur ohne Konfiguration oder Datenbank; fällt die Team-Inbox oder Redis aus, bleibt es bei 200 mit `degraded` (damit kein Neustart ausgelöst wird). Für die Überwachung von außen auf `status` prüfen, nicht nur auf den HTTP-Code.
 - **Sentry (optional, 5 Minuten):** Projekt anlegen, DSN als `SENTRY_DSN` in `deploy/app.env`. Gesendet werden nur Ereignisname, Fehlerart und bereinigte Meldung. Ohne DSN passiert nichts.
 
+### T15 Sicherheit (Aufgabe 59)
+- **Redis für Rate-Limits (5 Minuten):** `REDIS_URL` in `deploy/app.env` setzen – derselbe Redis wie die Team-Inbox, eigene Datenbank-Nummer: `redis://:<REDIS_PASSWORD>@redis:6379/3`. Ohne Eintrag zählt jede Instanz für sich (für eine Instanz ausreichend).
+- **Zwei-Faktor-Anmeldung:** Jede Person schaltet sie unter Einstellungen → „Sicherheit deines Kontos“ selbst ein. **Entscheidung:** für Inhaber·innen verpflichtend machen? (bisher Empfehlung). In Supabase Cloud unter Authentication → MFA prüfen, dass TOTP aktiv ist.
+- **Handy verloren:** Faktor im Supabase-Dashboard entfernen (Authentication → Users → Person → Factors). Wiederherstellungscodes gibt es nicht.
+- Stand und offene Punkte: `docs/SECURITY.md` Abschnitt 9.
+
 ## Go-Live-Reihenfolge
 
 Abhaken von oben nach unten. Was die App betrifft, ist umgesetzt und getestet; offen sind nur die Punkte, die Zugänge,

@@ -43,7 +43,7 @@ export async function inviteMember(input: z.input<typeof inviteSchema>): Promise
     const ctx = await requireStaff(["owner", "admin"]);
     const parsed = inviteSchema.safeParse(input);
     if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Bitte Eingaben prüfen." };
-    if (!rateLimit(`invite:${ctx.userId}`, 20, 60 * 60_000).ok) return { ok: false, error: "Zu viele Einladungen. Bitte später erneut versuchen." };
+    if (!(await rateLimit(`invite:${ctx.userId}`, 20, 60 * 60_000)).ok) return { ok: false, error: "Zu viele Einladungen. Bitte später erneut versuchen." };
     const email = parsed.data.email.toLowerCase();
     const { data, error } = await ctx.db.rpc("staff_invite_member", { p_business_id: ctx.businessId, p_email: email, p_role: parsed.data.role });
     if (error || !data?.[0]) {
@@ -117,7 +117,7 @@ export async function acceptInvitation(_prev: AcceptState, formData: FormData): 
   if (!parsed.success) return { error: parsed.error.issues.find((i) => i.path[0] !== "token")?.message ?? "Die Einladung ist ungültig." };
   const { token, displayName, password } = parsed.data;
   const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
-  if (!rateLimit(`invite-accept:${ip}`, 10, 15 * 60_000).ok) return { error: "Zu viele Versuche. Bitte warte einige Minuten." };
+  if (!(await rateLimit(`invite-accept:${ip}`, 10, 15 * 60_000)).ok) return { error: "Zu viele Versuche. Bitte warte einige Minuten." };
 
   if (await getSessionUser()) return joinAndGo(token, displayName);
 

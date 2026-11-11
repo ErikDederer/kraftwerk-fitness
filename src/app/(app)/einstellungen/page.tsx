@@ -12,6 +12,7 @@ import { ConnectionActions } from "@/components/connections/connection-actions";
 import { ConnectionsList } from "@/components/connections/connections-list";
 import { WeeklyReportToggle } from "@/components/connections/weekly-report-toggle";
 import { PageHeader } from "@/components/page-header";
+import { MfaCard } from "@/components/settings/mfa-card";
 import { OpeningHoursCard } from "@/components/settings/opening-hours-card";
 import { RetentionForm } from "@/components/privacy/retention-form";
 import { TeamManager } from "@/components/team/team-manager";
@@ -55,7 +56,10 @@ export default async function EinstellungenPage({ searchParams }: PageProps<"/ei
     return (
       <div className="mx-auto max-w-3xl space-y-6">
         <PageHeader title="Einstellungen" />
-        <p className="rounded-lg border bg-muted p-3 text-sm">Einstellungen ändert die Inhaberin oder ein Admin deines Betriebs.</p>
+        <p className="rounded-lg border bg-muted p-3 text-sm">Einstellungen für den Betrieb ändert die Inhaberin oder ein Admin. Dein eigenes Konto kannst du hier absichern.</p>
+        <Card id="sicherheit" title="Sicherheit deines Kontos">
+          <MfaCard enabled={((await ctx.db.auth.mfa.listFactors()).data?.totp?.length ?? 0) > 0} recommended={false} />
+        </Card>
       </div>
     );
   }
@@ -89,6 +93,8 @@ export default async function EinstellungenPage({ searchParams }: PageProps<"/ei
       .gt("expires_at", new Date().toISOString())
       .order("created_at", { ascending: false }),
   ]);
+  const { data: mfaFactors } = await ctx.db.auth.mfa.listFactors();
+  const mfaEnabled = (mfaFactors?.totp?.length ?? 0) > 0;
   const b = billing.budget;
   const c = ctx.config;
 
@@ -209,6 +215,10 @@ export default async function EinstellungenPage({ searchParams }: PageProps<"/ei
           <WeeklyReportToggle initial={business?.weekly_report_enabled ?? true} canEdit={canEdit} />
         </Card>
       )}
+
+      <Card id="sicherheit" title="Sicherheit deines Kontos">
+        <MfaCard enabled={mfaEnabled} recommended={ctx.role === "owner"} />
+      </Card>
 
       <Card id="team" title="Team">
         <TeamManager

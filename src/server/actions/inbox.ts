@@ -25,8 +25,8 @@ async function guarded<T>(fn: (ctx: StaffContext) => Promise<ActionResult<T>>): 
   }
 }
 
-function limited(ctx: StaffContext, key: string, limit: number) {
-  return rateLimit(`${key}:${ctx.userId}`, limit, 60_000).ok;
+async function limited(ctx: StaffContext, key: string, limit: number) {
+  return (await rateLimit(`${key}:${ctx.userId}`, limit, 60_000)).ok;
 }
 
 async function callConversationRpc(
@@ -36,7 +36,7 @@ async function callConversationRpc(
   return guarded(async (ctx) => {
     const id = uuid.safeParse(conversationId);
     if (!id.success) return { ok: false, error: "Ungültiges Gespräch." };
-    if (!limited(ctx, "conv-action", 60)) return { ok: false, error: "Zu viele Aktionen. Bitte kurz warten." };
+    if (!(await limited(ctx, "conv-action", 60))) return { ok: false, error: "Zu viele Aktionen. Bitte kurz warten." };
     const { error } = await ctx.db.rpc(name, { p_conversation_id: id.data });
     if (error) return { ok: false, error: "Gespräch nicht gefunden oder keine Berechtigung." };
     revalidatePath("/gespraeche");
@@ -63,7 +63,7 @@ export async function sendStaffMessage(input: { conversationId: string; body: st
   return guarded(async (ctx) => {
     const parsed = staffMessageSchema.safeParse(input);
     if (!parsed.success) return { ok: false, error: "Bitte eine Nachricht (max. 2000 Zeichen) eingeben." };
-    if (!limited(ctx, "staff-msg", 30)) return { ok: false, error: "Zu viele Nachrichten. Bitte kurz warten." };
+    if (!(await limited(ctx, "staff-msg", 30))) return { ok: false, error: "Zu viele Nachrichten. Bitte kurz warten." };
     const { error } = await ctx.db.rpc("staff_send_message", {
       p_conversation_id: parsed.data.conversationId,
       p_body: parsed.data.body,
@@ -114,7 +114,7 @@ export async function simulateCustomerMessage(input: { conversationId: string; t
     if (!simulatorAllowed(ctx)) return { ok: false, error: "Der Simulator ist in dieser Umgebung deaktiviert." };
     const parsed = simSchema.safeParse(input);
     if (!parsed.success) return { ok: false, error: "Bitte eine Nachricht (max. 1000 Zeichen) eingeben." };
-    if (!limited(ctx, "simulator", 30)) return { ok: false, error: "Zu viele Nachrichten. Bitte kurz warten." };
+    if (!(await limited(ctx, "simulator", 30))) return { ok: false, error: "Zu viele Nachrichten. Bitte kurz warten." };
 
     // Zugehörigkeit über RLS prüfen, bevor der Service-Client verwendet wird
     const { data: conv } = await ctx.db
@@ -152,7 +152,7 @@ export async function createSimulatedConversation(source: string): Promise<Actio
     if (!simulatorAllowed(ctx)) return { ok: false, error: "Der Simulator ist in dieser Umgebung deaktiviert." };
     const parsedSource = sourceSchema.safeParse(source);
     if (!parsedSource.success) return { ok: false, error: "Ungültige Quelle." };
-    if (!limited(ctx, "sim-contact", 30)) return { ok: false, error: "Zu viele neue Kontakte. Bitte kurz warten." };
+    if (!(await limited(ctx, "sim-contact", 30))) return { ok: false, error: "Zu viele neue Kontakte. Bitte kurz warten." };
 
     const db = createServiceClient();
     for (let attempt = 0; attempt < 5; attempt++) {

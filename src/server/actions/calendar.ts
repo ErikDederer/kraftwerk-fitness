@@ -11,7 +11,7 @@ export async function cancelBooking(bookingId: string): Promise<ActionResult> {
     const ctx = await requireStaff();
     const id = z.uuid().safeParse(bookingId);
     if (!id.success) return { ok: false, error: "Ungültige Buchung." };
-    if (!rateLimit(`cancel:${ctx.userId}`, 30, 60_000).ok) return { ok: false, error: "Zu viele Aktionen." };
+    if (!(await rateLimit(`cancel:${ctx.userId}`, 30, 60_000)).ok) return { ok: false, error: "Zu viele Aktionen." };
     const { error } = await ctx.db.rpc("staff_cancel_booking", { p_booking_id: id.data });
     if (error) return { ok: false, error: "Buchung nicht gefunden oder keine Berechtigung." };
     revalidatePath("/termine");
@@ -28,7 +28,7 @@ export async function removeWaitlistEntry(entryId: string): Promise<ActionResult
     const ctx = await requireStaff();
     const id = z.uuid().safeParse(entryId);
     if (!id.success) return { ok: false, error: "Ungültiger Eintrag." };
-    if (!rateLimit(`waitlist:${ctx.userId}`, 30, 60_000).ok) return { ok: false, error: "Zu viele Aktionen." };
+    if (!(await rateLimit(`waitlist:${ctx.userId}`, 30, 60_000)).ok) return { ok: false, error: "Zu viele Aktionen." };
     const { error } = await ctx.db.rpc("staff_remove_waitlist_entry", { p_entry_id: id.data });
     if (error) return { ok: false, error: "Eintrag nicht gefunden oder keine Berechtigung." };
     revalidatePath("/termine");

@@ -15,7 +15,7 @@ export async function resetDemo(): Promise<ActionResult> {
     const ctx = await requireStaff(["owner"]);
     if (!ctx.config.isDemo) return { ok: false, error: "Nur im Demo-Modus verfügbar." };
     if (ctx.businessId !== DEMO_BUSINESS_ID && ctx.businessId !== DEMO_BUSINESS_2_ID && !BRANCH_DEMO_IDS.includes(ctx.businessId)) return { ok: false, error: "Nur für Demo-Betriebe verfügbar." };
-    if (!rateLimit(`demo-reset:${ctx.userId}`, 3, 60_000).ok) return { ok: false, error: "Bitte kurz warten." };
+    if (!(await rateLimit(`demo-reset:${ctx.userId}`, 3, 60_000)).ok) return { ok: false, error: "Bitte kurz warten." };
     await applyDemoSeed(createServiceClient() as never, { now: new Date() });
     revalidatePath("/", "layout");
     return { ok: true };

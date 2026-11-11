@@ -19,7 +19,7 @@ export async function exportContact(contactId: string): Promise<ActionResult<{ f
     const ctx = await requireStaff(["owner", "admin"]);
     const id = z.uuid().safeParse(contactId);
     if (!id.success) return { ok: false, error: "Ungültiger Kontakt." };
-    if (!rateLimit(`export:${ctx.userId}`, 20, 60_000).ok) return { ok: false, error: "Zu viele Exporte." };
+    if (!(await rateLimit(`export:${ctx.userId}`, 20, 60_000)).ok) return { ok: false, error: "Zu viele Exporte." };
     const { data, error } = await ctx.db.rpc("staff_export_contact", { p_contact_id: id.data });
     if (error) return { ok: false, error: "Kontakt nicht gefunden oder keine Berechtigung." };
     return { ok: true, data: { filename: `kontakt-${id.data}.json`, json: JSON.stringify(data, null, 2) } };

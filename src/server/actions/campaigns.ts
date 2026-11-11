@@ -18,7 +18,7 @@ import type { ActionResult } from "./inbox";
 async function admin<T>(key: string, fn: (ctx: StaffContext) => Promise<ActionResult<T>>, limit = 30): Promise<ActionResult<T>> {
   try {
     const ctx = await requireStaff(["owner", "admin"]);
-    if (!rateLimit(`${key}:${ctx.userId}`, limit, 60_000).ok) return { ok: false, error: "Zu viele Aktionen. Bitte kurz warten." };
+    if (!(await rateLimit(`${key}:${ctx.userId}`, limit, 60_000)).ok) return { ok: false, error: "Zu viele Aktionen. Bitte kurz warten." };
     return await fn(ctx);
   } catch (e) {
     if (e instanceof AuthorizationError) return { ok: false, error: e.message };

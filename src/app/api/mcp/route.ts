@@ -32,7 +32,7 @@ export async function POST(request: NextRequest) {
   const db = createServiceClient();
   const principal = await authenticateMcp(db, request.headers.get("authorization"));
   if (!principal) return unauthorized();
-  if (!rateLimit(`mcp:${principal.tokenId}`, 120, 60_000).ok) {
+  if (!(await rateLimit(`mcp:${principal.tokenId}`, 120, 60_000)).ok) {
     return Response.json({ jsonrpc: "2.0", id: null, error: { code: -32002, message: "Zu viele Anfragen" } }, { status: 429 });
   }
 
