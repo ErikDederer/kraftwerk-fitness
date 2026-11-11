@@ -2,7 +2,10 @@ import "server-only";
 import { defaultClientFactory, findLinkByBusiness } from "@/server/chatwoot/links";
 import { deliverOutbox } from "@/server/chatwoot/outbox";
 import type { AppConfig } from "@/server/config";
+import { berlinYmd } from "@/lib/time";
 import { getBusinessBilling, recordBudgetAlerts } from "@/server/billing/budget";
+import { billAllOverages } from "@/server/billing/overage";
+import { getStripe } from "@/server/billing/stripe";
 import { runCampaignBatch } from "@/server/campaigns/runner";
 import { processDueFollowups } from "@/server/followups";
 import type { Db } from "@/server/supabase/clients";
@@ -97,7 +100,22 @@ const testBookingsJob: SchedulerJob = {
   },
 };
 
-export const SCHEDULER_JOBS: SchedulerJob[] = [followupsJob, outboxJob, campaignsJob, budgetJob, testBookingsJob];
+/**
+ * Mehrverbrauch des Vormonats als Rechnungsposition an Stripe (Regel „nach Verbrauch“).
+ * Läuft in der ersten Monatswoche; jeder Betrieb und Monat wird höchstens einmal berechnet.
+ */
+const overageJob: SchedulerJob = {
+  name: "overage",
+  async run(db, now, config): Promise<Record<string, number>> {
+    // außerhalb der ersten Monatswoche bzw. ohne Stripe: nichts zu tun
+    if (Number(berlinYmd(now).slice(8, 10)) > 7) return { outside_window: 1 };
+    const stripe = getStripe(config);
+    if (!stripe) return { stripe_not_configured: 1 };
+    return billAllOverages(db, stripe, now);
+  },
+};
+
+export const SCHEDULER_JOBS: SchedulerJob[] = [followupsJob, outboxJob, campaignsJob, budgetJob, testBookingsJob, overageJob];
 
 /** Führt alle Jobs nacheinander aus; ein Fehler in einem Job stoppt die anderen nicht. */
 export async function runSchedulerTick(

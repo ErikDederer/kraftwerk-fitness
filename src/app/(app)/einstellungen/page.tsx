@@ -47,6 +47,7 @@ export default async function EinstellungenPage({ searchParams }: PageProps<"/ei
   }
   const svc = createServiceClient();
   const connectors = await getConnectorOverview(svc, ctx.config, ctx.businessId, ctx.branch.code);
+  const { data: overages } = await ctx.db.from("overage_charges").select("period, amount_cents, status").eq("business_id", ctx.businessId).order("period", { ascending: false }).limit(3);
   const [billing, { data: link }, { data: team }, { data: business }, { data: sub }, { data: tokens }, { count: failed }, channels, { data: invitations }] = await Promise.all([
     getBusinessBilling(svc, ctx.businessId, new Date()),
     ctx.db
@@ -135,6 +136,22 @@ export default async function EinstellungenPage({ searchParams }: PageProps<"/ei
         <div className="mt-4 max-w-md">
           <OveragePolicyForm initial={billing.policy} disabled={!billing.plan} />
         </div>
+        {(overages ?? []).length > 0 && (
+          <div className="mt-4">
+            <h3 className="text-sm font-semibold">Mehrverbrauch</h3>
+            <ul className="mt-1 space-y-1 text-sm" aria-label="Mehrverbrauch je Monat">
+              {(overages ?? []).map((o) => (
+                <li key={o.period} className="flex flex-wrap justify-between gap-x-4 text-muted-foreground">
+                  <span>
+                    {formatBerlin(new Date(`${o.period}-15T12:00:00Z`), "MMMM yyyy")}: <span className="font-medium text-foreground tabular-nums">{(o.amount_cents / 100).toLocaleString("de-DE", { style: "currency", currency: "EUR" })}</span>{" "}
+                    über dem inklusiven Budget
+                  </span>
+                  <span>{o.status === "invoiced" ? "kommt auf deine nächste Rechnung" : "wird noch berechnet"}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {ctx.role === "owner" && (
           <div className="mt-4">
             <BillingStep status={sub?.status ?? null} hasStripe={Boolean(c.stripe?.secretKey)} hasCustomer={Boolean(sub?.billing_accounts?.stripe_customer_id)} />

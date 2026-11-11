@@ -1,0 +1,19 @@
+{
+  "id": "ii_1MtGUtLkdIwHu7ixBYwjAM00",
+  "object": "invoiceitem",
+  "amount": 1250,
+  "currency": "eur",
+  "customer": "cus_NeZei8imSbMVvi",
+  "date": 1794300000,
+  "description": "Mehrverbrauch",
+  "discountable": true,
+  "discounts": [],
+  "invoice": null,
+  "livemode": false,
+  "metadata": {},
+  "parent": null,
+  "period": { "end": 1794300000, "start": 1794300000 },
+  "proration": false,
+  "quantity": 1,
+  "tax_rates": []
+}

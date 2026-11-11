@@ -611,6 +611,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"overage_charges": {
+                  Row: {
+                    "amount_cents": number,"business_id": string,"created_at": string,"id": string,"included_cents": number,"last_error": string | null,"period": string,"spent_cents": number,"status": string,"stripe_invoice_item_id": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_cents": number,"business_id": string,"created_at"?: string,"id"?: string,"included_cents": number,"last_error"?: string | null,"period": string,"spent_cents": number,"status"?: string,"stripe_invoice_item_id"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "amount_cents"?: number,"business_id"?: string,"created_at"?: string,"id"?: string,"included_cents"?: number,"last_error"?: string | null,"period"?: string,"spent_cents"?: number,"status"?: string,"stripe_invoice_item_id"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "overage_charges_business_id_fkey"
+      columns: ["business_id"]
+isOneToOne: false
+      referencedRelation: "businesses"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"plans": {
                   Row: {
                     "active": boolean,"chain_discount_percent": number,"code": string,"description": string,"features": (string)[],"included_budget_cents": number,"monthly_price_cents": number,"name": string,"sort": number,"stripe_price_id": string | null
@@ -970,6 +990,9 @@ isOneToOne: false
                            },
 "staff_take_over":
 { Args: { "p_conversation_id": string }; Returns: undefined
+                           },
+"usage_cost_between":
+{ Args: { "p_business_id": string,"p_from": string,"p_to": string }; Returns: number
                            },
 "usage_summary":
 { Args: { "p_business_id": string,"p_since": string }; Returns: {
