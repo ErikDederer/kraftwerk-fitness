@@ -7,7 +7,7 @@ Was menschliches Handeln braucht, steht in [HANDOFF.md](HANDOFF.md); die Zielarc
 
 Status: ⏳ offen · 🚧 in Arbeit · ✅ in `dev` gemergt · ⛔ blockiert (siehe HANDOFF.md)
 
-**Stand:** Produktplan 9–16, Review-Runden 17–30 und Aufgaben 31–36 in `dev`; Runde „Branchen & Performance“ (37–39) in Arbeit. Menschliche Schritte: HANDOFF.md → „Go-Live-Reihenfolge“.
+**Stand:** Produktplan 9–16, Review-Runden 17–30 und Aufgaben 31–37 in `dev`; Runde „Branchen & Performance“ (38–39) in Arbeit. Menschliche Schritte: HANDOFF.md → „Go-Live-Reihenfolge“.
 
 ## Branchen & Performance
 
@@ -23,7 +23,7 @@ Medizin/Physiotherapie bewusst nicht (Gesundheitsdaten).
 | 34 | `feat/lead-and-external-link` | Lead-Modus (Anfragen statt Kalender), externer Buchungslink | ✅ | [#37](https://github.com/ErikDederer/kraftwerk-fitness/pull/37) |
 | 35 | `feat/stay-model` | Stay für Hotel/Ferienwohnung/Autovermietung/Verleih, Belegungsplan | ✅ | [#38](https://github.com/ErikDederer/kraftwerk-fitness/pull/38) |
 | 36 | `perf/model-context-summary` | Kontextbegrenzung + fortlaufende Zusammenfassung | ✅ | [#39](https://github.com/ErikDederer/kraftwerk-fitness/pull/39) |
-| 37 | `feat/branch-landing-pages` | Neutrale Startseite, 14 Branchen-Unterseiten | 🚧 | |
+| 37 | `feat/branch-landing-pages` | Neutrale Startseite, 14 Branchen-Unterseiten | ✅ | [#40](https://github.com/ErikDederer/kraftwerk-fitness/pull/40) |
 | 38 | `fix/small-review` | Tageszeiten, „Widerspruch erfassen“ nur mit Einwilligung, Kostenvergleich | 🚧 | |
 | 39 | `docs/branches` | ARCHITECTURE.md, README, DEMO.md (Demo je Modell), HANDOFF.md | ⏳ | |
 
