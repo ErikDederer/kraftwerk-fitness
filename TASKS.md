@@ -7,7 +7,7 @@ Was menschliches Handeln braucht, steht in [HANDOFF.md](HANDOFF.md); die Zielarc
 
 Status: ⏳ offen · 🚧 in Arbeit · ✅ in `dev` gemergt · ⛔ blockiert (siehe HANDOFF.md)
 
-**Stand:** Produktplan 9–16, Review-Runden 17–30 und Aufgaben 31–34 in `dev`; Runde „Branchen & Performance“ (35–39) in Arbeit. Menschliche Schritte: HANDOFF.md → „Go-Live-Reihenfolge“.
+**Stand:** Produktplan 9–16, Review-Runden 17–30 und Aufgaben 31–35 in `dev`; Runde „Branchen & Performance“ (36–39) in Arbeit. Menschliche Schritte: HANDOFF.md → „Go-Live-Reihenfolge“.
 
 ## Branchen & Performance
 
@@ -21,7 +21,7 @@ Medizin/Physiotherapie bewusst nicht (Gesundheitsdaten).
 | 32 | `perf/pagination-virtualization` | Keyset-Pagination, Virtualisierung, Indizes, serverseitige Suche (pg_trgm), Large-Seed, Lasttests | ✅ | [#35](https://github.com/ErikDederer/kraftwerk-fitness/pull/35) |
 | 33 | `feat/slot-model` | Ressourcen-Typen, Kapazität; Pakete Beauty, Tattoo, Restaurant, Werkstatt funktionsfähig | ✅ | [#36](https://github.com/ErikDederer/kraftwerk-fitness/pull/36) |
 | 34 | `feat/lead-and-external-link` | Lead-Modus (Anfragen statt Kalender), externer Buchungslink | ✅ | [#37](https://github.com/ErikDederer/kraftwerk-fitness/pull/37) |
-| 35 | `feat/stay-model` | Stay für Hotel/Ferienwohnung/Autovermietung/Verleih, Belegungsplan | 🚧 | |
+| 35 | `feat/stay-model` | Stay für Hotel/Ferienwohnung/Autovermietung/Verleih, Belegungsplan | ✅ | [#38](https://github.com/ErikDederer/kraftwerk-fitness/pull/38) |
 | 36 | `perf/model-context-summary` | Kontextbegrenzung + fortlaufende Zusammenfassung | 🚧 | |
 | 37 | `feat/branch-landing-pages` | Neutrale Startseite, 14 Branchen-Unterseiten | ⏳ | |
 | 38 | `fix/small-review` | Tageszeiten, „Widerspruch erfassen“ nur mit Einwilligung, Kostenvergleich | ⏳ | |
