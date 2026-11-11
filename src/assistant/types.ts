@@ -28,6 +28,8 @@ export type SlotOffer = {
   serviceName: string;
   /** Personenzahl (Tisch, Kursplätze) */
   partySize?: number;
+  /** Aufenthalt/Miete über Kalendertage (Stay-Modell): An- und Abreisetag */
+  stay?: { from: Ymd; to: Ymd };
 };
 
 /** Persistierter Gesprächszustand (conversations.assistant_state). */

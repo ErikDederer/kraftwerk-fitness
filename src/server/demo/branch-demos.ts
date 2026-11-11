@@ -3,6 +3,7 @@ import type { Database } from "@/lib/database.types";
 import { parseBranchPackage } from "@/domain/branch-schema";
 import { fillTemplate, questionnaireFor } from "@/domain/branches";
 import { disclosure } from "@/domain/voice";
+import { berlinYmd } from "@/lib/time";
 
 type ServiceDb = SupabaseClient<Database>;
 
@@ -184,6 +185,42 @@ export async function seedBranchDemos(db: ServiceDb, opts: { now: Date; ownerId:
       ]),
       `messages ${demo.branch}`,
     );
+
+    // Aufenthalte/Mieten: drei fiktive Buchungen, damit der Belegungsplan nicht leer ist
+    if (pkg.booking_model === "stay") {
+      const { data: units } = await db.from("resources").select("id, kind").eq("business_id", businessId).order("sort");
+      const { data: svc } = await db.from("services").select("id").eq("business_id", businessId).order("sort").limit(1);
+      const guests = [
+        { name: "Familie Okafor", phone: "+4930231251311", unit: 3, from: 1, to: 4, party: 4 },
+        { name: "Lukas Brenner", phone: "+4930231251312", unit: 1, from: 2, to: 3, party: 2 },
+        { name: "Ines Halvorsen", phone: "+4930231251313", unit: 0, from: 6, to: 9, party: 1 },
+      ];
+      for (const g of guests) {
+        const unit = units?.[g.unit] ?? units?.[0];
+        if (!unit || !svc?.[0]) break;
+        const guest = must(
+          await db.from("contacts").insert({ business_id: businessId, display_name: g.name, phone: g.phone, source: "whatsapp" }).select("id").single(),
+          `stay contact ${demo.branch}`,
+        );
+        const day = (n: number) => berlinYmd(new Date(now.getTime() + n * 86_400_000));
+        const booked = must(
+          await db.rpc("book_stay", {
+            p_business_id: businessId,
+            p_contact_id: guest.id,
+            p_conversation_id: null as unknown as string,
+            p_resource_id: unit.id,
+            p_service_id: svc[0].id,
+            p_from: day(g.from),
+            p_to: day(g.to),
+            p_party_size: g.party,
+            p_idempotency_key: `demo:${demo.branch}:${g.phone}`,
+            p_created_by: "assistant",
+          }),
+          `stay ${demo.branch}`,
+        );
+        if (booked[0]?.status !== "booked") throw new Error(`Seed fehlgeschlagen (stay ${demo.branch}): ${booked[0]?.status}`);
+      }
+    }
 
     // Betriebe ohne Kalender: zwei fiktive Anfragen (neu / in Arbeit), damit „Anfragen“ nicht leer ist
     if (pkg.booking_model === "lead") {

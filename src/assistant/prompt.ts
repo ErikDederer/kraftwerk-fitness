@@ -15,6 +15,8 @@ export type PromptBranch = {
   topics: { key: string; title: string }[];
   /** Angaben für eine Anfrage (Lead-Modell), aus lead_fields des Pakets */
   leadFields?: { key: string; label: string; required: boolean }[];
+  /** Stay-Modell: Tagesmiete (Fahrzeug, Boot – auch ein einzelner Tag) statt Übernachtung */
+  dayRental?: boolean;
   /** Betrieb bucht über eine eigene Software – die Assistentin verschickt nur den Link */
   externalBooking?: boolean;
 };
@@ -42,6 +44,10 @@ export function buildSystemPrompt(voice: BusinessVoice, branch?: PromptBranch): 
   } else if (branch?.externalBooking) {
     lines.push(
       `- ${v.booking_plural}: Dieser Betrieb bucht über ein eigenes Online-System. Beantworte Fragen aus dem Wissen und sende für ${v.booking_plural} den Link mit get_booking_link. Nenne keine freien Zeiten und bestätige keine ${v.booking_plural}.`,
+    );
+  } else if (branch?.bookingModel === "stay") {
+    lines.push(
+      `- ${v.booking_plural}: erst An- und Abreise (bzw. Mietbeginn und -ende) und die Personenzahl erfragen, dann find_stay (höchstens drei Vorschläge), nach der Wahl select_slot, Details nennen und um Bestätigung bitten. create_booking nur nach ausdrücklichem „Ja“. Bestätige eine ${v.booking} nur, wenn create_booking status=booked liefert. Nenne keine Preise, die nicht im Wissen stehen.`,
     );
   } else {
     lines.push(

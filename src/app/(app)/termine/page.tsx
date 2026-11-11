@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight, Info } from "lucide-react";
 import { BookingBlock } from "@/components/calendar/booking-block";
 import { ExternalBookingNotice, InquiriesView } from "@/components/inquiries/inquiries-view";
+import { OccupancyView } from "@/components/occupancy/occupancy-view";
 import { resourceColor } from "@/components/calendar/resource-colors";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
@@ -46,6 +47,10 @@ export default async function TerminePage({ searchParams }: PageProps<"/termine"
   }
   if (ctx.externalBookingUrl) {
     return <ExternalBookingNotice title={v.booking_plural} url={ctx.externalBookingUrl} canEdit={ctx.role === "owner" || ctx.role === "admin"} bookingPlural={v.booking_plural} />;
+  }
+  // Aufenthalte/Mieten über Kalendertage: Belegungsplan statt Wochenraster
+  if (ctx.branch.booking_model === "stay") {
+    return <OccupancyView ctx={ctx} from={typeof sp.ab === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.ab) ? sp.ab : null} />;
   }
   const now = new Date();
   const today = berlinYmd(now);

@@ -30,13 +30,14 @@ export default async function RessourcenPage() {
         title={v.resource_plural}
         description={
           ctx.branch.booking_model === "stay"
-            ? `Deine ${v.resource_plural} und wann sie vermietet werden können.`
+            ? `Was gebucht werden kann – die Assistentin nennt freie Zeiträume und bucht passend zur Personenzahl.`
             : `In diesen Zeiten bucht die Assistentin ${v.booking_plural}${showCapacity ? " – passend zu den Plätzen" : ""}.`
         }
       />
       <ResourceEditor
         canEdit={canEdit}
         showCapacity={showCapacity}
+        showTimes={ctx.branch.booking_model !== "stay"}
         resources={list.map((t) => ({
           id: t.id,
           name: t.name,

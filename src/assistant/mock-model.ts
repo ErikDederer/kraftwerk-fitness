@@ -1,6 +1,7 @@
 import { parseDateHint } from "@/domain/date-hints";
 import { isAffirmative, isGreetingOnly, isNegative, normalize, u, wantsHuman } from "@/domain/intents";
 import { leadQuestion, looksLikeContact, missingLeadFields, type LeadField } from "@/domain/leads";
+import { matchResourcesByText, parseDateRange } from "@/domain/stays";
 import type { KNOWLEDGE_TOPICS } from "@/tools/schemas";
 import type { ModelAdapter, ModelContext, ModelMessage, ModelResponse, ServiceCode, ToolCall } from "./types";
 
@@ -52,6 +53,9 @@ const LEAD_GENERIC_RE = u(/^(hallo[,!]? )?(ich )?(möchte|hätte|bräuchte|brauc
 const BOOKING_RE = u(
   /\b(buchen|buchung|termin\w*|probetraining|probe\w*|ausprobieren|vorbeikommen|beratung|personal ?training|einweisung|reservier\w*|tisch|plätze|platz|frei)\b/,
 );
+/** Wunsch nach Aufenthalt oder Miete (Stay-Modell). */
+const STAY_RE = u(/\b(frei|freie[snr]?|verfügbar\w*|zimmer\w*|doppelzimmer|einzelzimmer|übernacht\w*|nacht|nächte|miete\w*|mieten|ausleihen|leihen|buchen|buchung|reservier\w*|wohnung|stellplatz\w*|unterkunft|brauche|bräuchte)\b/);
+const ASK_STAY_WHEN = "Gern! Für welchen Zeitraum? Zum Beispiel „vom 12. bis 14. November“ oder „Freitag bis Sonntag“.";
 const MEMBERSHIP_STATUS_RE = u(/\b(status|bin ich (schon )?mitglied|anmeldung (ist )?(durch|abgeschlossen|fertig)|hat (es|das) geklappt)\b/);
 
 /**
@@ -132,7 +136,11 @@ export function detectSlotChoice(t: string, offers: { slotId: string; label: str
 }
 
 /** Kurze Wiederholung der Terminvorschläge, wenn die Auswahl nicht eindeutig war. */
-function reofferSlots(offers: { label: string; resourceName: string }[]): ModelResponse {
+function reofferSlots(offers: { label: string; resourceName: string; stay?: unknown }[]): ModelResponse {
+  if (offers.some((o) => o.stay)) {
+    const list = offers.map((o, i) => `${i + 1}. ${o.resourceName}`).join("\n");
+    return { type: "text", text: `Was darf es sein? Antworte einfach mit der Nummer:\n${list}`, awaiting: "slot_choice" };
+  }
   const lines = offers.map((o, i) => `${i + 1}. ${o.label} bei ${o.resourceName}`).join("\n");
   const numbers = offers.length === 1 ? "1" : `${offers.slice(0, -1).map((_, i) => i + 1).join(", ")} oder ${offers.length}`;
   return {
@@ -260,10 +268,34 @@ function afterTools(results: { name: string; data: Record<string, unknown> }[], 
     const parts = info.map((r) => String(r.data.content ?? "").trim()).filter(Boolean);
     if (parts.length) return { type: "text", text: `${parts.join("\n\n")}\n\nDen Link zur Online-Buchung habe ich dir geschickt – dort siehst du alle freien Zeiten.` };
   }
+  if (last.name === "find_stay" && typeof d.error === "string") {
+    // Verständliche Gründe (Vergangenheit, Reihenfolge, zu lang) direkt nennen; zu große Gruppen übernimmt das Team
+    if (d.max_party !== undefined) return { type: "text", text: `${d.error}. Soll ich dich mit unserem Team verbinden?`, awaiting: "handoff_offer" };
+    if (/nicht online buchbar/.test(d.error)) return { type: "text", text: UNKNOWN, awaiting: "handoff_offer" };
+    return { type: "text", text: `${d.error}. Magst du mir den Zeitraum noch einmal nennen?`, awaiting: "booking_when", bookingService: ctx.state.bookingService };
+  }
   if (typeof d.error === "string") {
     return { type: "text", text: UNKNOWN, awaiting: "handoff_offer" };
   }
   switch (last.name) {
+    case "find_stay": {
+      const options = (d.options as { slot_id: string; resource: string }[] | undefined) ?? [];
+      const party = Number(d.party_size ?? 1);
+      const who = party > 1 ? ` für ${party} Personen` : "";
+      if (options.length === 0) {
+        return {
+          type: "text",
+          text: `Für ${String(d.period)}${who} ist leider nichts mehr frei. Magst du einen anderen Zeitraum nennen?`,
+          awaiting: "booking_when",
+          bookingService: ctx.state.bookingService,
+        };
+      }
+      if (options.length === 1) {
+        return { type: "text", text: `Für ${String(d.period)}${who} ist frei: ${options[0].resource}.\n\nSoll ich das für dich vormerken?`, awaiting: "slot_choice" };
+      }
+      const lines = options.map((o, i) => `${i + 1}. ${o.resource}`).join("\n");
+      return { type: "text", text: `Für ${String(d.period)}${who} ist frei:\n${lines}\n\nWas darf es sein? Antworte einfach mit der Nummer.`, awaiting: "slot_choice" };
+    }
     case "get_info": {
       const content = String(d.content ?? "").trim();
       if (!content) return { type: "text", text: UNKNOWN, awaiting: "handoff_offer" };
@@ -295,12 +327,25 @@ function afterTools(results: { name: string; data: Record<string, unknown> }[], 
       };
     }
     case "select_slot":
+      if (d.stay) {
+        return {
+          type: "text",
+          text: `Zur Bestätigung:\n• ${String(d.resource)}\n• ${String(d.label)}${Number(d.party_size ?? 1) > 1 ? `\n• ${String(d.party_size)} Personen` : ""}\n\nSoll ich das verbindlich ${ctx.branch?.vocabulary.booking_verb ?? "buchen"}? (Ja/Nein)`,
+          awaiting: "booking_confirmation",
+        };
+      }
       return {
         type: "text",
         text: `Zur Bestätigung:\n• ${String(d.service)} (${String(d.duration_minutes)} Min.)\n• ${String(d.label)}\n• ${String(d.resource)}${Number(d.party_size ?? 1) > 1 ? `\n• ${String(d.party_size)} Personen` : ""}\n\nSoll ich das verbindlich ${ctx.branch?.vocabulary.booking_verb ?? "buchen"}? (Ja/Nein)`,
         awaiting: "booking_confirmation",
       };
     case "create_booking":
+      if (d.stay && (d.status === "booked" || d.status === "already_booked")) {
+        return { type: "text", text: `Erledigt – ${String(d.resource)}, ${String(d.label)}, ist bestätigt. Wir freuen uns auf dich!` };
+      }
+      if (d.stay && d.status === "conflict") {
+        return { type: "text", text: "Das wurde leider gerade vergeben. Für welchen anderen Zeitraum soll ich schauen?", awaiting: "booking_when", bookingService: ctx.state.bookingService };
+      }
       if (d.status === "booked" || d.status === "already_booked") {
         return {
           type: "text",
@@ -365,6 +410,26 @@ function slotSearch(text: string, ctx: ModelContext, service: ServiceCode): Mode
     time_of_day: hint.timeOfDay,
     ...(hint.around ? { around: hint.around } : {}),
     ...(resource ? { resource_name: resource } : {}),
+  });
+}
+
+/** Stay-Modell: Zeitraum aus der Nachricht → freie Einheiten suchen; nur ein Datum → nach dem Ende fragen. */
+function staySearch(text: string, ctx: ModelContext): ModelResponse | undefined {
+  const range = parseDateRange(text, ctx.today);
+  if (!range) return undefined;
+  const party = detectPartySize(text) ?? ctx.state.bookingParty;
+  // Tagesmiete: ein einzelner Tag genügt („morgen ein E-Bike“); Übernachtung braucht An- und Abreise
+  const to = range.to ?? (ctx.branch?.dayRental ? range.from : undefined);
+  if (!to || (!ctx.branch?.dayRental && to === range.from)) {
+    return { type: "text", text: "Und bis wann? Nenn mir bitte An- und Abreise, zum Beispiel „vom 12. bis 14.“.", awaiting: "booking_when", bookingParty: party };
+  }
+  const wanted = matchResourcesByText(ctx.resourceNames.map((name) => ({ name })), normalize(text));
+  return call("find_stay", {
+    date_from: range.from,
+    date_to: to,
+    ...(party && party > 1 ? { party_size: party } : {}),
+    // ein unterscheidendes Wort genügt dem Server („doppel“, „transporter“)
+    ...(wanted.length && wanted.length < ctx.resourceNames.length ? { resource_name: normalize(text).slice(0, 60) } : {}),
   });
 }
 
@@ -459,7 +524,10 @@ export function createMockModel(): ModelAdapter {
         if (isNegative(t)) {
           return { type: "text", text: "Kein Problem. An welchem anderen Tag oder zu welcher Tageszeit soll ich suchen?", awaiting: "booking_when", bookingService: ctx.state.bookingService };
         }
-        const search = has("find_availability") ? slotSearch(text, ctx, ctx.state.bookingService ?? defaultService(ctx)) : undefined;
+        // „das Doppelzimmer“ / „den Transporter“: Wahl über den Namen der Einheit
+        const named = matchResourcesByText(offers.map((o) => ({ name: o.resourceName, slotId: o.slotId })), t);
+        if (named.length === 1) return call("select_slot", { slot_id: named[0].slotId });
+        const search = has("find_availability") ? slotSearch(text, ctx, ctx.state.bookingService ?? defaultService(ctx)) : has("find_stay") ? staySearch(text, ctx) : undefined;
         if (search) return search;
         const topics = detectTopics(t, ctx.branch?.topics);
         if (topics.length > 0) return callTopics(topics);
@@ -469,6 +537,10 @@ export function createMockModel(): ModelAdapter {
       if (awaiting === "lead_field" && has("create_inquiry") && ctx.state.lead?.asking) {
         const answered = answerLeadField(text, t, ctx);
         if (answered) return answered;
+      }
+      if (awaiting === "booking_when" && has("find_stay")) {
+        const search = staySearch(text, ctx);
+        if (search) return search;
       }
       if (awaiting === "booking_when" && has("find_availability")) {
         const search = slotSearch(text, ctx, ctx.state.bookingService ?? defaultService(ctx));
@@ -493,6 +565,14 @@ export function createMockModel(): ModelAdapter {
         if (topics.length > 0 && !explicit) return callTopics(topics);
         const smallTalk = isGreetingOnly(t) || isAffirmative(t) || isNegative(t) || /^(danke|vielen dank|dankeschön|merci|super danke)\b/u.test(t);
         if (!smallTalk && (explicit || t.length >= 12 || ctx.state.lead)) return startLead(text, t, ctx);
+      }
+      // Aufenthalt/Miete: Zeitraum suchen; reine Wissensfragen („Habt ihr am 24. geöffnet?“) bleiben Wissensfragen
+      if (has("find_stay") && (STAY_RE.test(t) || (topics.length === 0 && parseDateRange(text, ctx.today)))) {
+        const search = staySearch(text, ctx);
+        if (search) return search;
+        const questions = topics.filter((x) => x !== "services");
+        if (questions.length > 0) return callTopics(questions);
+        if (STAY_RE.test(t) && !isGreetingOnly(t)) return { type: "text", text: ASK_STAY_WHEN, awaiting: "booking_when", bookingParty: detectPartySize(text) };
       }
       if (BOOKING_RE.test(t) && has("find_availability")) {
         const service = detectService(t, ctx.branch?.services) ?? ctx.state.bookingService ?? defaultService(ctx);

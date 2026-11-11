@@ -20,7 +20,10 @@ export type BookingRequest = {
   createdBy: "assistant" | "staff";
 };
 
-export type BookingStatus = "booked" | "already_booked" | "conflict" | "too_soon" | "outside_hours" | "too_many" | "invalid" | "idempotency_mismatch" | "error";
+/** Aufenthalt/Miete über Kalendertage (Stay-Modell) */
+export type StayRequest = Omit<BookingRequest, "startsAt"> & { from: string; to: string };
+
+export type BookingStatus = "too_long" | "booked" | "already_booked" | "conflict" | "too_soon" | "outside_hours" | "too_many" | "invalid" | "idempotency_mismatch" | "error";
 
 export type ResourceInfo = { id: string; name: string; kind: string; capacity: number; shared: boolean };
 export type ServiceInfo = { id: string; name: string; durationMinutes: number; maxParty: number };
@@ -32,6 +35,8 @@ export interface SchedulingProvider {
   getBookingLeadMinutes(businessId: string): Promise<number>;
   getAvailability(businessId: string, resourceIds: string[], from: Date, to: Date): Promise<{ rules: AvailabilityRule[]; busy: BusyInterval[] }>;
   book(request: BookingRequest): Promise<{ status: BookingStatus; bookingId?: string }>;
+  /** Nur Terminquellen mit Stay-Modell; fehlt die Methode, bucht die Assistentin keine Aufenthalte. */
+  bookStay?(request: StayRequest): Promise<{ status: BookingStatus; bookingId?: string }>;
 }
 
 /** Supabase als Terminquelle (Service-Client; jede Abfrage auf businessId begrenzt). */
@@ -88,6 +93,22 @@ export function createSupabaseSchedulingProvider(db: Db): SchedulingProvider {
         p_resource_id: r.resourceId,
         p_service_id: r.serviceId,
         p_starts_at: r.startsAt,
+        p_party_size: r.partySize ?? 1,
+        p_idempotency_key: r.idempotencyKey,
+        p_created_by: r.createdBy,
+      });
+      if (error || !data?.[0]) return { status: "error" };
+      return { status: data[0].status as BookingStatus, bookingId: data[0].booking_id ?? undefined };
+    },
+    async bookStay(r) {
+      const { data, error } = await db.rpc("book_stay", {
+        p_business_id: r.businessId,
+        p_contact_id: r.contactId,
+        p_conversation_id: r.conversationId as string,
+        p_resource_id: r.resourceId,
+        p_service_id: r.serviceId,
+        p_from: r.from,
+        p_to: r.to,
         p_party_size: r.partySize ?? 1,
         p_idempotency_key: r.idempotencyKey,
         p_created_by: r.createdBy,

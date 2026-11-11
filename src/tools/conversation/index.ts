@@ -71,21 +71,27 @@ const baseHandlers: HandlerMap = {
 const handlers: HandlerMap = { ...baseHandlers, ...bookingHandlers, ...membershipHandlers, ...leadHandlers };
 
 const MEMBERSHIP_TOOLS: ToolName[] = ["get_membership_status", "get_membership_link"];
-const BOOKING_TOOLS: ToolName[] = ["find_availability", "select_slot", "create_booking"];
+const BOOKING_TOOLS: ToolName[] = ["find_availability", "find_stay", "select_slot", "create_booking"];
 
 /**
  * Werkzeuge je Betrieb: Online-Anmeldung nur mit membership_flow; Kalender weder bei Leads noch mit
- * externem Buchungslink (dann get_booking_link); Anfragen nur im Lead-Modell.
+ * externem Buchungslink (dann get_booking_link); Anfragen nur im Lead-Modell; Zeiträume (find_stay) nur im Stay-Modell.
  */
 export function availableTools(branch?: Pick<PromptBranch, "bookingModel" | "membershipFlow" | "externalBooking">): ToolName[] {
   const all = Object.keys(handlers) as ToolName[];
   // Ohne Paket (alte Tests): der ursprüngliche Werkzeugsatz
-  if (!branch) return all.filter((t) => t !== "create_inquiry" && t !== "get_booking_link");
+  if (!branch) return all.filter((t) => t !== "create_inquiry" && t !== "get_booking_link" && t !== "find_stay");
   const lead = branch.bookingModel === "lead";
   const external = !lead && branch.externalBooking === true;
   return all.filter((t) => {
     if (MEMBERSHIP_TOOLS.includes(t)) return branch.membershipFlow;
-    if (BOOKING_TOOLS.includes(t)) return !lead && !external;
+    if (BOOKING_TOOLS.includes(t)) {
+      if (lead || external) return false;
+      // Termine suchen im Slot-Modell, Zeiträume im Stay-Modell – Auswahl und Buchung sind gleich
+      if (t === "find_availability") return branch.bookingModel !== "stay";
+      if (t === "find_stay") return branch.bookingModel === "stay";
+      return true;
+    }
     if (t === "create_inquiry") return lead;
     if (t === "get_booking_link") return external;
     return true;

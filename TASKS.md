@@ -7,7 +7,7 @@ Was menschliches Handeln braucht, steht in [HANDOFF.md](HANDOFF.md); die Zielarc
 
 Status: ⏳ offen · 🚧 in Arbeit · ✅ in `dev` gemergt · ⛔ blockiert (siehe HANDOFF.md)
 
-**Stand:** Produktplan 9–16, Review-Runden 17–30 und Aufgaben 31–33 in `dev`; Runde „Branchen & Performance“ (34–39) in Arbeit. Menschliche Schritte: HANDOFF.md → „Go-Live-Reihenfolge“.
+**Stand:** Produktplan 9–16, Review-Runden 17–30 und Aufgaben 31–34 in `dev`; Runde „Branchen & Performance“ (35–39) in Arbeit. Menschliche Schritte: HANDOFF.md → „Go-Live-Reihenfolge“.
 
 ## Branchen & Performance
 
@@ -20,8 +20,8 @@ Medizin/Physiotherapie bewusst nicht (Gesundheitsdaten).
 | 31 | `feat/business-branches` | `studios` → `businesses` (Migration, Daten bleiben), `branch_packages` + Seed (30 Branchen), Wörterbuch in UI/Assistentin, Registrierung mit Branchenwahl, Demo-Betriebe je Modell | ✅ | [#34](https://github.com/ErikDederer/kraftwerk-fitness/pull/34) |
 | 32 | `perf/pagination-virtualization` | Keyset-Pagination, Virtualisierung, Indizes, serverseitige Suche (pg_trgm), Large-Seed, Lasttests | ✅ | [#35](https://github.com/ErikDederer/kraftwerk-fitness/pull/35) |
 | 33 | `feat/slot-model` | Ressourcen-Typen, Kapazität; Pakete Beauty, Tattoo, Restaurant, Werkstatt funktionsfähig | ✅ | [#36](https://github.com/ErikDederer/kraftwerk-fitness/pull/36) |
-| 34 | `feat/lead-and-external-link` | Lead-Modus (Anfragen statt Kalender), externer Buchungslink | 🚧 | |
-| 35 | `feat/stay-model` | Stay für Hotel/Ferienwohnung/Autovermietung/Verleih, Belegungsplan | ⏳ | |
+| 34 | `feat/lead-and-external-link` | Lead-Modus (Anfragen statt Kalender), externer Buchungslink | ✅ | [#37](https://github.com/ErikDederer/kraftwerk-fitness/pull/37) |
+| 35 | `feat/stay-model` | Stay für Hotel/Ferienwohnung/Autovermietung/Verleih, Belegungsplan | 🚧 | |
 | 36 | `perf/model-context-summary` | Kontextbegrenzung + fortlaufende Zusammenfassung | ⏳ | |
 | 37 | `feat/branch-landing-pages` | Neutrale Startseite, 14 Branchen-Unterseiten | ⏳ | |
 | 38 | `fix/small-review` | Tageszeiten, „Widerspruch erfassen“ nur mit Einwilligung, Kostenvergleich | ⏳ | |
@@ -122,6 +122,14 @@ Leitprinzip: so einfach wie möglich, eine klare Aktion pro Bildschirm, Details 
 - Externer Buchungslink (`businesses.external_booking_url`, nur https, nur Inhaber·in/Admin): Assistentin verschickt den Link als eigene Nachricht und bucht nicht selbst; Kalender und Ressourcen entfallen
 - Datenschutz: Export enthält Anfragen, Anonymisieren entfernt die Angaben, Aufbewahrungsfrist leert erledigte Anfragen, Testanfragen nach 24 h entfernt
 - „Dienstag um 19 Uhr“ am Dienstagabend meint den nächsten Dienstag
+
+### 35. Stay-Modell
+- Aufenthalte und Mieten liegen in `bookings` (`kind = stay`); `book_stay` bucht über Kalendertage: Übernachtung Anreise 15 Uhr/Abreise 11 Uhr (am Abreisetag neu belegbar), Tagesmiete für Fahrzeuge und Boote 8–20 Uhr (auch ein einzelner Tag). Überschneidungsschutz über denselben Exclusion Constraint, parallel korrekt, idempotent, Testbuchungen blockieren nichts Echtes
+- Grenzen: nicht in der Vergangenheit, höchstens 30 Nächte, höchstens ein Jahr im Voraus, Personen ≤ Plätze der Einheit
+- Assistentin: Werkzeug `find_stay` (Zeitraum, Personen, gewünschte Art wie „Doppelzimmer“), danach Auswahl und Bestätigung wie bei Terminen; versteht „vom 12. bis 14.“, „3. bis 10. August“, „Freitag bis Sonntag“, „2 Nächte ab Freitag“
+- Belegungsplan statt Wochenraster (14 Tage, Zeilen = Einheiten, mobil als Liste); Testbuchungen gekennzeichnet; Einheiten ohne Wochenzeiten
+- Tests: jedes Stay-Paket wird nach der Selbstregistrierung im Chat bis zur bestätigten Buchung geprüft (`tests/db/stay.test.ts`); E2E Demo-Hotel
+- Offen (Phase C): mehrere Einheiten in einer Buchung („zwei E-Bikes“), Preise je Nacht, eigene An-/Abreisezeiten
 
 ### 0. Produktplan
 - docs/ARCHITECTURE.md (Zielbild, Datenfluss einer Nachricht, Abgrenzung Chatwoot ↔ App ↔ Supabase)

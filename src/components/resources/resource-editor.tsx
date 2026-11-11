@@ -25,7 +25,18 @@ export type EditableResource = {
  * (z. B. Mitarbeitende, Tische, Zimmer). Plätze: bei Tischen Sitzplätze, bei Kursen Teilnehmende.
  * showCapacity: nur wo Plätze eine Rolle spielen (nicht bei Terminen mit einer Fachkraft).
  */
-export function ResourceEditor({ resources, canEdit, showCapacity }: { resources: EditableResource[]; canEdit: boolean; showCapacity: boolean }) {
+export function ResourceEditor({
+  resources,
+  canEdit,
+  showCapacity,
+  showTimes = true,
+}: {
+  resources: EditableResource[];
+  canEdit: boolean;
+  showCapacity: boolean;
+  /** Wochenzeiten nur bei Terminen – Zimmer, Wohnungen und Mietobjekte sind tageweise buchbar */
+  showTimes?: boolean;
+}) {
   const v = useVocabulary();
   const [pending, start] = useTransition();
   const run = (p: Promise<{ ok: boolean; error?: string }>, msg: string) =>
@@ -44,7 +55,7 @@ export function ResourceEditor({ resources, canEdit, showCapacity }: { resources
             </span>
             {showCapacity && (
               <label className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground">
-                {t.shared ? "Teilnehmende" : "Plätze"}
+                {t.shared ? "Teilnehmende" : showTimes ? "Plätze" : "Personen"}
                 <Input
                   type="number"
                   min={1}
@@ -66,7 +77,7 @@ export function ResourceEditor({ resources, canEdit, showCapacity }: { resources
               </Button>
             )}
           </div>
-          <ul className="flex flex-wrap gap-1.5">
+          {showTimes && <ul className="flex flex-wrap gap-1.5">
             {t.slots.map((s) => (
               <li key={s.id} className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs">
                 {DAYS[s.weekday]} {s.start}–{s.end}
@@ -78,8 +89,8 @@ export function ResourceEditor({ resources, canEdit, showCapacity }: { resources
               </li>
             ))}
             {t.slots.length === 0 && <li className="text-xs text-muted-foreground">keine Zeiten – nicht buchbar</li>}
-          </ul>
-          {canEdit && (
+          </ul>}
+          {canEdit && showTimes && (
             <form
               className="flex flex-wrap items-end gap-2"
               onSubmit={(e) => {
@@ -129,7 +140,7 @@ export function ResourceEditor({ resources, canEdit, showCapacity }: { resources
           </div>
           {showCapacity && (
             <div className="space-y-1">
-              <Label htmlFor="new-capacity" className="text-xs">Plätze</Label>
+              <Label htmlFor="new-capacity" className="text-xs">{showTimes ? "Plätze" : "Personen"}</Label>
               <Input id="new-capacity" name="capacity" type="number" min={1} max={500} defaultValue={2} className="h-8 w-20" />
             </div>
           )}
