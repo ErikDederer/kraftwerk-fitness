@@ -8,6 +8,7 @@ test("Einstellungen → Verbindungen: Zustand je Anbindung in einem Satz, auch b
   // Demo: kein Sprachmodell, keine Zahlungen – ehrlich benannt statt still ersetzt
   await expect(list.getByRole("listitem", { name: "Sprachmodell: Nicht verbunden" })).toContainText("Demo: Die Assistentin antwortet nach festen Regeln");
   await expect(list.getByRole("listitem", { name: "Online-Zahlung: Nicht verbunden" })).toContainText("Demo: Es werden keine Zahlungen ausgelöst.");
+  await expect(list.getByRole("listitem", { name: "E-Mail an dich: Nicht verbunden" })).toContainText("Demo: Es werden keine E-Mails verschickt.");
 
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/einstellungen#verbindungen");

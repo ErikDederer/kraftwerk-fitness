@@ -6,6 +6,7 @@ import { berlinYmd } from "@/lib/time";
 import { getBusinessBilling, recordBudgetAlerts } from "@/server/billing/budget";
 import { billAllOverages } from "@/server/billing/overage";
 import { getStripe } from "@/server/billing/stripe";
+import { budgetAlertNotifier } from "@/server/email/notify";
 import { runCampaignBatch } from "@/server/campaigns/runner";
 import { processDueFollowups } from "@/server/followups";
 import type { Db } from "@/server/supabase/clients";
@@ -82,10 +83,13 @@ const campaignsJob: SchedulerJob = {
 /** Budgetwarnungen (80 %/100 %) für Betriebe mit Abo. */
 const budgetJob: SchedulerJob = {
   name: "budget",
-  async run(db, now) {
+  async run(db, now, config) {
     const { data } = await db.from("business_subscriptions").select("business_id").neq("status", "canceled").limit(1000);
     let alerts = 0;
-    for (const s of data ?? []) alerts += await recordBudgetAlerts(db, s.business_id, await getBusinessBilling(db, s.business_id, now));
+    for (const s of data ?? []) {
+      const billing = await getBusinessBilling(db, s.business_id, now);
+      alerts += await recordBudgetAlerts(db, s.business_id, billing, budgetAlertNotifier(db, config, s.business_id, billing));
+    }
     return { businesses: data?.length ?? 0, alerts };
   },
 };
