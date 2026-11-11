@@ -11,6 +11,7 @@ export const AWAITING = [
   "lead_field",
   "booking_choice",
   "cancel_confirmation",
+  "waitlist_offer",
 ] as const;
 export type Awaiting = (typeof AWAITING)[number];
 
@@ -52,6 +53,8 @@ export type AssistantState = {
   pendingBookingRef?: string;
   /** Wird verschoben: Nach der neuen Buchung sagt der Server diese Buchung ab */
   rescheduleRef?: string;
+  /** Zuletzt erfolglose Suche – nur dafür darf ein Eintrag in die Warteliste entstehen */
+  waitlistWish?: import("@/domain/waitlist").WaitlistWish;
 };
 
 export type BookingIntent = "cancel" | "reschedule" | "info";

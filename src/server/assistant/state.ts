@@ -45,6 +45,15 @@ const stateSchema = z.object({
   bookingIntent: z.enum(["cancel", "reschedule", "info"]).optional(),
   pendingBookingRef: z.string().regex(/^B[1-3]$/).optional(),
   rescheduleRef: z.string().regex(/^B[1-3]$/).optional(),
+  waitlistWish: z
+    .object({
+      service: z.string().regex(SERVICE_CODE_RE),
+      from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      timeOfDay: z.enum(["morning", "midday", "afternoon", "evening", "any"]),
+      party: z.number().int().min(1).max(500),
+    })
+    .optional(),
 });
 
 /** Liest den gespeicherten Zustand defensiv; Ungültiges wird verworfen. */

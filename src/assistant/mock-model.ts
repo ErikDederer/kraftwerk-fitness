@@ -339,6 +339,18 @@ function afterTools(results: { name: string; data: Record<string, unknown> }[], 
       }
       return { type: "text", text: "Das hat leider nicht geklappt. Soll ich dich mit unserem Team verbinden?", awaiting: "handoff_offer" };
     }
+    case "join_waitlist": {
+      if (d.status === "joined" || d.status === "already") {
+        return {
+          type: "text",
+          text: `${d.status === "already" ? "Du stehst dafür schon auf der Warteliste" : "Erledigt – du stehst auf der Warteliste"}: ${String(d.service)}, ${String(d.period)}. Sobald etwas frei wird, melde ich mich einmal hier im Chat; der Platz ist dann ${String(d.hold_hours)} Stunden für dich reserviert.`,
+        };
+      }
+      if (d.status === "limit") {
+        return { type: "text", text: "Du stehst schon für drei Zeiträume auf der Warteliste – mehr geht online nicht. Soll ich dich mit unserem Team verbinden?", awaiting: "handoff_offer" };
+      }
+      return { type: "text", text: "Das hat leider nicht geklappt. Soll ich dich mit unserem Team verbinden?", awaiting: "handoff_offer" };
+    }
     case "find_stay": {
       const options = (d.options as { slot_id: string; resource: string }[] | undefined) ?? [];
       const party = Number(d.party_size ?? 1);
@@ -371,6 +383,14 @@ function afterTools(results: { name: string; data: Record<string, unknown> }[], 
     }
     case "find_availability": {
       const slots = (d.slots as { slot_id: string; label: string; resource: string }[] | undefined) ?? [];
+      if (slots.length === 0 && d.waitlist_possible && ctx.availableTools.includes("join_waitlist")) {
+        return {
+          type: "text",
+          text: `Für diesen Zeitraum habe ich leider keinen freien Termin gefunden. Soll ich dich auf die Warteliste setzen (${String(d.period)})? Dann melde ich mich einmal, sobald etwas frei wird. Oder nenn mir einfach einen anderen Tag oder eine andere Tageszeit.`,
+          awaiting: "waitlist_offer",
+          bookingService: ctx.state.bookingService,
+        };
+      }
       if (slots.length === 0) {
         return {
           type: "text",
@@ -620,7 +640,11 @@ export function createMockModel(): ModelAdapter {
         const search = staySearch(text, ctx);
         if (search) return search;
       }
-      if (awaiting === "booking_when" && has("find_availability")) {
+      if (awaiting === "waitlist_offer" && has("join_waitlist")) {
+        if (isAffirmative(t)) return call("join_waitlist");
+        if (isNegative(t)) return { type: "text", text: "Kein Problem. Sag einfach Bescheid, wenn ich an einem anderen Tag schauen soll.", awaiting: "booking_when", bookingService: ctx.state.bookingService };
+      }
+      if ((awaiting === "booking_when" || awaiting === "waitlist_offer") && has("find_availability")) {
         const search = slotSearch(text, ctx, ctx.state.bookingService ?? defaultService(ctx));
         if (search) return search;
         const party = detectPartySize(text);

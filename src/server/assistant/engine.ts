@@ -475,6 +475,7 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
       // (Echte Modelle setzen kein „awaiting“ – deshalb zählt, was die Werkzeuge in diesem Lauf vorgemerkt haben.)
       if (!ctx.fresh?.slot && next.awaiting !== "booking_confirmation") delete next.pendingSlotId;
       if (!ctx.fresh?.booking && next.awaiting !== "cancel_confirmation") delete next.pendingBookingRef;
+      if (!ctx.fresh?.waitlist && next.awaiting !== "waitlist_offer") delete next.waitlistWish;
       if (result.dropBookingIntent) {
         delete next.rescheduleRef;
         delete next.bookingIntent;

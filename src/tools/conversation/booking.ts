@@ -3,6 +3,7 @@ import type { SlotOffer } from "@/assistant/types";
 import { TIME_OF_DAY_WINDOWS } from "@/domain/date-hints";
 import { isAffirmative } from "@/domain/intents";
 import { computeSlots, pickSuggestions } from "@/domain/slots";
+import { WAITLIST_HOLD_MS, waitlistPeriodLabel } from "@/domain/waitlist";
 import { formatStay, freeForStay, matchResourcesByText, stayInterval, validStayRange } from "@/domain/stays";
 import { addDaysYmd, berlinToUtc, berlinYmd, formatSlotLong } from "@/lib/time";
 import { getCrmProvider } from "@/server/crm";
@@ -72,6 +73,8 @@ export const bookingHandlers: HandlerMap = {
       serviceName: service.name,
       partySize: party,
     }));
+    // Nichts frei: Den Wunsch merken – nur dafür darf danach ein Eintrag in die Warteliste entstehen
+    const nothingFree = offers.length === 0 && to >= today;
     ctx.state = {
       ...ctx.state,
       bookingService: args.service,
@@ -79,14 +82,41 @@ export const bookingHandlers: HandlerMap = {
       offers,
       offersCreatedAt: ctx.now.toISOString(),
       pendingSlotId: undefined,
+      waitlistWish: nothingFree ? { service: args.service, from, to, timeOfDay: args.time_of_day, party } : undefined,
     };
+    if (nothingFree) ctx.fresh = { ...ctx.fresh, waitlist: true };
     return {
       result: {
         service: service.name,
         searched: { from, to, time_of_day: args.time_of_day, party_size: party },
         slots: offers.map((o) => ({ slot_id: o.slotId, label: o.label, resource: o.resourceName })),
+        ...(nothingFree ? { waitlist_possible: true, period: waitlistPeriodLabel(from, to, args.time_of_day) } : {}),
       },
     };
+  },
+
+  async join_waitlist(ctx) {
+    const wish = ctx.state.waitlistWish;
+    if (!wish) return { result: { status: "invalid", error: "Erst nach einer erfolglosen Terminsuche möglich" } };
+    if (!isAffirmative(ctx.customerText)) {
+      return { result: { status: "invalid", error: "Ausdrückliche Zustimmung des Kunden fehlt – bitte nachfragen" } };
+    }
+    const scheduling = (await getCrmProvider(ctx.db, ctx.config, ctx.businessId)).scheduling;
+    const service = await scheduling.getService(ctx.businessId, wish.service);
+    if (!service) return { result: { status: "invalid", error: "Leistung derzeit nicht buchbar" } };
+    const { data, error } = await ctx.db.rpc("join_waitlist", {
+      p_business_id: ctx.businessId,
+      p_contact_id: ctx.contactId,
+      p_conversation_id: ctx.conversationId,
+      p_service_id: service.id,
+      p_date_from: wish.from,
+      p_date_to: wish.to,
+      p_time_of_day: wish.timeOfDay,
+      p_party_size: wish.party,
+    });
+    if (error) return { result: { status: "error" } };
+    ctx.state = { bookingService: ctx.state.bookingService };
+    return { result: { status: data, service: service.name, period: waitlistPeriodLabel(wish.from, wish.to, wish.timeOfDay), hold_hours: WAITLIST_HOLD_MS / 3_600_000 } };
   },
 
   /**

@@ -59,6 +59,11 @@ export function buildSystemPrompt(voice: BusinessVoice, branch?: PromptBranch): 
       `- Absagen und Verschieben: zuerst get_my_bookings. Absage: select_booking (intent=cancel), Details nennen, um Bestätigung bitten, cancel_booking nur nach ausdrücklichem „Ja“; bestätige die Absage nur bei status=cancelled. Verschieben: select_booking (intent=reschedule), dann neuen Termin suchen und buchen – der Server sagt die alte ${v.booking} nach der neuen ab (rescheduled_from im Ergebnis). Sage nie zu, dass etwas abgesagt ist, bevor das Werkzeug es bestätigt.`,
     );
   }
+  if (branch && branch.bookingModel === "slot" && !branch.externalBooking) {
+    lines.push(
+      "- Warteliste: Liefert find_availability keine Termine und waitlist_possible, biete an, die Person für diesen Zeitraum auf die Warteliste zu setzen (eine Nachricht, sobald etwas frei wird). join_waitlist nur nach ausdrücklichem „Ja“; bestätige den Eintrag nur bei status=joined oder already.",
+    );
+  }
   if (!branch || branch.membershipFlow) {
     const signup = v.signup ?? "Online-Anmeldung";
     lines.push(
@@ -95,6 +100,7 @@ export function buildContextMessage(ctx: ModelContext): string {
   if (s.myBookings?.length) {
     lines.push(`Kommende Buchungen des Kontakts: ${s.myBookings.map((b) => `${b.ref}=${b.label} bei ${b.resourceName} (${b.serviceName})`).join("; ")}.`);
   }
+  if (s.waitlistWish) lines.push(`Zuletzt nichts frei gefunden (${s.waitlistWish.service}, ${s.waitlistWish.from} bis ${s.waitlistWish.to}) – Warteliste möglich.`);
   if (s.pendingBookingRef) lines.push(`Zur Absage vorgemerkt, wartet auf Bestätigung: ${s.pendingBookingRef}.`);
   if (s.rescheduleRef) lines.push(`Wird verschoben: ${s.rescheduleRef} – nach der neuen Buchung sagt der Server sie ab.`);
   return lines.join("\n");

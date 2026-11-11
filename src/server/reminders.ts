@@ -11,6 +11,20 @@ export function renderTemplate(body: string, params: string[]): string {
   return body.replace(/\{\{(\d)\}\}/g, (_, n: string) => params[Number(n) - 1] ?? "");
 }
 
+/** Freigegebene Hinweis-Vorlage eines Betriebs (nie Werbung, nie Entwürfe). */
+export async function approvedUtilityTemplate(db: Db, businessId: string, name: string) {
+  const { data } = await db
+    .from("message_templates")
+    .select("name, language, category, body")
+    .eq("business_id", businessId)
+    .eq("category", "utility")
+    .eq("status", "approved")
+    .eq("name", name)
+    .limit(1)
+    .maybeSingle();
+  return data;
+}
+
 /**
  * Sendet fällige Terminerinnerungen aller Betriebe. Ob gesendet werden darf (Abmeldung, Nachrichtenfenster,
  * höchstens eine je Buchung), entscheidet die Datenbankfunktion atomar – hier wird nur vorbereitet.
@@ -45,15 +59,7 @@ export async function sendBookingReminders(db: Db, config: AppConfig, now: Date)
     total.businesses++;
 
     const texts = customerTexts(voiceFromBusiness(b));
-    const { data: template } = await db
-      .from("message_templates")
-      .select("name, language, category, body")
-      .eq("business_id", b.id)
-      .eq("category", "utility")
-      .eq("status", "approved")
-      .eq("name", REMINDER_TEMPLATE_NAME)
-      .limit(1)
-      .maybeSingle();
+    const template = await approvedUtilityTemplate(db, b.id, REMINDER_TEMPLATE_NAME);
 
     for (const booking of due) {
       const startsAt = new Date(booking.starts_at).getTime();

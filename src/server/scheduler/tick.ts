@@ -11,6 +11,7 @@ import { budgetAlertNotifier } from "@/server/email/notify";
 import { runCampaignBatch } from "@/server/campaigns/runner";
 import { processDueFollowups } from "@/server/followups";
 import { sendBookingReminders } from "@/server/reminders";
+import { processWaitlist } from "@/server/waitlist";
 import type { Db } from "@/server/supabase/clients";
 
 export type JobResult = { job: string; ok: boolean; detail?: Record<string, number> };
@@ -133,7 +134,13 @@ const remindersJob: SchedulerJob = {
   run: (db, now, config) => sendBookingReminders(db, config, now),
 };
 
-export const SCHEDULER_JOBS: SchedulerJob[] = [followupsJob, remindersJob, outboxJob, campaignsJob, budgetJob, testBookingsJob, overageJob, calendarJob];
+/** Warteliste: frei gewordene Plätze der ersten wartenden Person anbieten, abgelaufene Angebote freigeben. */
+const waitlistJob: SchedulerJob = {
+  name: "waitlist",
+  run: (db, now, config) => processWaitlist(db, config, now),
+};
+
+export const SCHEDULER_JOBS: SchedulerJob[] = [followupsJob, remindersJob, waitlistJob, outboxJob, campaignsJob, budgetJob, testBookingsJob, overageJob, calendarJob];
 
 /** Führt alle Jobs nacheinander aus; ein Fehler in einem Job stoppt die anderen nicht. */
 export async function runSchedulerTick(
