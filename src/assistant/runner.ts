@@ -50,7 +50,7 @@ export async function runAssistant(opts: {
   const { adapter, context, limits } = opts;
   const messages = [...opts.messages];
   const toolCalls: string[] = [];
-  const usage: ModelUsage = { inputTokens: 0, outputTokens: 0 };
+  const usage: ModelUsage = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 };
   const specs = toolSpecsForModel(opts.tools);
   const allowed = new Set<string>(opts.tools);
 
@@ -78,6 +78,8 @@ export async function runAssistant(opts: {
       if (response.usage) {
         usage.inputTokens += response.usage.inputTokens;
         usage.outputTokens += response.usage.outputTokens;
+        usage.cacheReadTokens = (usage.cacheReadTokens ?? 0) + (response.usage.cacheReadTokens ?? 0);
+        usage.cacheWriteTokens = (usage.cacheWriteTokens ?? 0) + (response.usage.cacheWriteTokens ?? 0);
       }
 
       if (response.type === "text") {

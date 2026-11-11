@@ -72,7 +72,31 @@ export function budgetState(spentEur: number, budgetEur: number, policy: Overage
   };
 }
 
-/** Kosten eines Modellaufrufs aus Tokens und dem konfigurierten Satz (EUR je 1.000 Tokens). */
+/** Preise eines Modellanbieters in EUR je 1 Mio. Tokens – aus der Konfiguration, nie aus dem Code. */
+export type ModelPrices = { inputPerMTok: number; outputPerMTok: number; cacheReadPerMTok?: number; cacheWritePerMTok?: number };
+
+export type TokenUsage = { inputTokens: number; outputTokens: number; cacheReadTokens?: number; cacheWriteTokens?: number };
+
+/**
+ * Kosten eines Modellaufrufs aus Ein- und Ausgabe-Tokens. Cache-Lesen und -Schreiben haben eigene Sätze;
+ * fehlen sie, gilt der Eingabepreis (vorsichtig gerechnet). Ohne Preise: 0 – dann greift ggf. die alte Pauschale.
+ */
+export function modelUsageCostEur(usage: TokenUsage, prices: ModelPrices | undefined): number {
+  if (!prices) return 0;
+  const eur =
+    (usage.inputTokens * prices.inputPerMTok +
+      usage.outputTokens * prices.outputPerMTok +
+      (usage.cacheReadTokens ?? 0) * (prices.cacheReadPerMTok ?? prices.inputPerMTok) +
+      (usage.cacheWriteTokens ?? 0) * (prices.cacheWritePerMTok ?? prices.inputPerMTok)) /
+    1_000_000;
+  return Math.round(eur * 1_000_000) / 1_000_000;
+}
+
+export function totalTokens(usage: TokenUsage): number {
+  return usage.inputTokens + usage.outputTokens + (usage.cacheReadTokens ?? 0) + (usage.cacheWriteTokens ?? 0);
+}
+
+/** Kosten eines Modellaufrufs aus Tokens und dem konfigurierten Satz (EUR je 1.000 Tokens) – alte Pauschale. */
 export function modelCallCostEur(tokens: number, eurPer1k: number | undefined): number {
   return eurPer1k ? Math.round((tokens / 1000) * eurPer1k * 1_000_000) / 1_000_000 : 0;
 }

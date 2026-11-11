@@ -38,7 +38,7 @@ Werte als verständliche Meldung in der UI – nie stiller Fallback · (4) Einri
 |---|---|---|---|---|
 | 40 | `feat/connector-framework` | Tabelle `connections` (Anbieter, Status, verschlüsselte Zugangsdaten, letzte Synchronisierung, letzter Fehler), gemeinsamer HTTP-Client (Timeout, Retry mit Backoff, Rate-Limit), Fixture-Harness für Vertragstests, Seite Einstellungen → Verbindungen | 🚧 | |
 | 41 | `feat/meta-connectors` | WhatsApp-Vorlagen-Sync (Status aus Meta), Lead-Ads-Webhook (Signatur, Verify-Token) → Kontakt + erste Vorlage mit Einwilligungsprüfung, Click-to-WhatsApp-Herkunft erkennen, Status Instagram/Messenger | ⏳ | |
-| 42 | `feat/model-providers` | Modellwahl je Betrieb (Anthropic Haiku, OpenAI, Mock), Kosten je Aufruf aus Ein-/Ausgabe-Tokens, Prompt-Caching, Vertragstests beider Adapter | ⏳ | |
+| 42 | `feat/model-providers` | Modellwahl je Betrieb (Anthropic Haiku, OpenAI, Mock), Kosten je Aufruf aus Ein-/Ausgabe-Tokens, Prompt-Caching, Vertragstests beider Adapter | 🚧 | |
 | 43 | `feat/stripe-billing` | Checkout, Kundenportal, Webhooks (Bestand prüfen), Ketten-Coupon, Verbrauchsabrechnung über Budget als Rechnungsposition, optionale Anzahlungs-/Zahlungslinks für Buchungen | ⏳ | |
 | 44 | `feat/calendar-sync` | Google Calendar und Microsoft 365 per OAuth (Zwei-Wege-Sync der Belegung), iCal-Export je Betrieb/Ressource | ⏳ | |
 | 45 | `feat/branch-software` | Clients nach öffentlicher Doku bzw. dokumentierte Stubs: Magicline (Fitness), Shore (Beauty), Beds24/Apaleo (Hotel), resmio/Quandoo (Restaurant) hinter `CrmProvider`/`SchedulingProvider` | ⏳ | |

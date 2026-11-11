@@ -195,14 +195,14 @@ isOneToOne: false
                   ]
                 },"businesses": {
                   Row: {
-                    "address_form": string,"assistant_enabled": boolean,"assistant_name": string,"booking_lead_minutes": number,"branch_code": string,"created_at": string,"crm_provider": string,"external_booking_url": string | null,"followup_enabled": boolean,"id": string,"marketing_broadcasts_enabled": boolean,"name": string,"onboarding_completed_at": string | null,"retention_days_closed_conversations": number | null,"savings_comparison_monthly_eur": number | null,"savings_hourly_rate_eur": number,"savings_minutes_per_reply": number,"slug": string | null,"timezone": string
+                    "address_form": string,"assistant_enabled": boolean,"assistant_name": string,"assistant_provider": string | null,"booking_lead_minutes": number,"branch_code": string,"created_at": string,"crm_provider": string,"external_booking_url": string | null,"followup_enabled": boolean,"id": string,"marketing_broadcasts_enabled": boolean,"name": string,"onboarding_completed_at": string | null,"retention_days_closed_conversations": number | null,"savings_comparison_monthly_eur": number | null,"savings_hourly_rate_eur": number,"savings_minutes_per_reply": number,"slug": string | null,"timezone": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address_form"?: string,"assistant_enabled"?: boolean,"assistant_name"?: string,"booking_lead_minutes"?: number,"branch_code"?: string,"created_at"?: string,"crm_provider"?: string,"external_booking_url"?: string | null,"followup_enabled"?: boolean,"id"?: string,"marketing_broadcasts_enabled"?: boolean,"name": string,"onboarding_completed_at"?: string | null,"retention_days_closed_conversations"?: number | null,"savings_comparison_monthly_eur"?: number | null,"savings_hourly_rate_eur"?: number,"savings_minutes_per_reply"?: number,"slug"?: string | null,"timezone"?: string
+                    "address_form"?: string,"assistant_enabled"?: boolean,"assistant_name"?: string,"assistant_provider"?: string | null,"booking_lead_minutes"?: number,"branch_code"?: string,"created_at"?: string,"crm_provider"?: string,"external_booking_url"?: string | null,"followup_enabled"?: boolean,"id"?: string,"marketing_broadcasts_enabled"?: boolean,"name": string,"onboarding_completed_at"?: string | null,"retention_days_closed_conversations"?: number | null,"savings_comparison_monthly_eur"?: number | null,"savings_hourly_rate_eur"?: number,"savings_minutes_per_reply"?: number,"slug"?: string | null,"timezone"?: string
                   }
                   Update: {
-                    "address_form"?: string,"assistant_enabled"?: boolean,"assistant_name"?: string,"booking_lead_minutes"?: number,"branch_code"?: string,"created_at"?: string,"crm_provider"?: string,"external_booking_url"?: string | null,"followup_enabled"?: boolean,"id"?: string,"marketing_broadcasts_enabled"?: boolean,"name"?: string,"onboarding_completed_at"?: string | null,"retention_days_closed_conversations"?: number | null,"savings_comparison_monthly_eur"?: number | null,"savings_hourly_rate_eur"?: number,"savings_minutes_per_reply"?: number,"slug"?: string | null,"timezone"?: string
+                    "address_form"?: string,"assistant_enabled"?: boolean,"assistant_name"?: string,"assistant_provider"?: string | null,"booking_lead_minutes"?: number,"branch_code"?: string,"created_at"?: string,"crm_provider"?: string,"external_booking_url"?: string | null,"followup_enabled"?: boolean,"id"?: string,"marketing_broadcasts_enabled"?: boolean,"name"?: string,"onboarding_completed_at"?: string | null,"retention_days_closed_conversations"?: number | null,"savings_comparison_monthly_eur"?: number | null,"savings_hourly_rate_eur"?: number,"savings_minutes_per_reply"?: number,"slug"?: string | null,"timezone"?: string
                   }
                   Relationships: [
                     {
@@ -739,14 +739,14 @@ isOneToOne: false
                   ]
                 },"usage_events": {
                   Row: {
-                    "business_id": string,"cost_eur": number,"created_at": string,"id": number,"kind": string,"units": number
+                    "business_id": string,"cached_units": number,"cost_eur": number,"created_at": string,"id": number,"kind": string,"units": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "business_id": string,"cost_eur"?: number,"created_at"?: string,"id"?: never,"kind": string,"units"?: number
+                    "business_id": string,"cached_units"?: number,"cost_eur"?: number,"created_at"?: string,"id"?: never,"kind": string,"units"?: number
                   }
                   Update: {
-                    "business_id"?: string,"cost_eur"?: number,"created_at"?: string,"id"?: never,"kind"?: string,"units"?: number
+                    "business_id"?: string,"cached_units"?: number,"cost_eur"?: number,"created_at"?: string,"id"?: never,"kind"?: string,"units"?: number
                   }
                   Relationships: [
                     {

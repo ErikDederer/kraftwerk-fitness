@@ -1,0 +1,18 @@
+{
+  "id": "chatcmpl-abc123",
+  "object": "chat.completion",
+  "created": 1794300000,
+  "model": "gpt-4.1-mini",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [{ "id": "call_abc123", "type": "function", "function": { "name": "get_info", "arguments": "{\"topic\":\"opening_hours\"}" } }]
+      },
+      "finish_reason": "tool_calls"
+    }
+  ],
+  "usage": { "prompt_tokens": 1900, "completion_tokens": 17, "total_tokens": 1917, "prompt_tokens_details": { "cached_tokens": 0 } }
+}

@@ -1,0 +1,13 @@
+{
+  "id": "msg_01Aq9w938a90dw8q",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    { "type": "thinking", "thinking": "", "signature": "EqQBCgIYAhIM1gbcDa9GJwZA2b3hGgxBdjrkzLoky3dl1pkiMOYds" },
+    { "type": "tool_use", "id": "toolu_01A09q90qw90lq917835lq9", "name": "get_info", "input": { "topic": "opening_hours" } }
+  ],
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "usage": { "input_tokens": 42, "output_tokens": 61, "cache_creation_input_tokens": 1840, "cache_read_input_tokens": 0 }
+}

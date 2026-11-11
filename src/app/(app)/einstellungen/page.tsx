@@ -4,6 +4,7 @@ import { OveragePolicyForm } from "@/components/campaigns/forms";
 import { ChannelCards } from "@/components/channels/channel-cards";
 import { ChatwootLinkForm } from "@/components/channels/chatwoot-link-form";
 import { McpTokens } from "@/components/channels/mcp-tokens";
+import { ModelProviderForm } from "@/components/knowledge/model-provider-form";
 import { ProfileForm } from "@/components/knowledge/profile-form";
 import { BillingStep } from "@/components/onboarding/steps";
 import { ConnectionsList } from "@/components/connections/connections-list";
@@ -54,7 +55,7 @@ export default async function EinstellungenPage({ searchParams }: PageProps<"/ei
       .eq("business_id", ctx.businessId)
       .maybeSingle(),
     ctx.db.from("staff_memberships").select("user_id, display_name, role").eq("business_id", ctx.businessId).order("role").order("display_name"),
-    ctx.db.from("businesses").select("name, assistant_name, address_form, crm_provider, retention_days_closed_conversations").eq("id", ctx.businessId).single(),
+    ctx.db.from("businesses").select("name, assistant_name, address_form, crm_provider, retention_days_closed_conversations, assistant_provider").eq("id", ctx.businessId).single(),
     svc.from("business_subscriptions").select("status, billing_accounts(stripe_customer_id)").eq("business_id", ctx.businessId).maybeSingle(),
     ctx.db.from("mcp_tokens").select("id, name, scopes, created_at, last_used_at, revoked_at").eq("business_id", ctx.businessId).order("created_at", { ascending: false }).limit(20),
     ctx.db.from("messages").select("id", { count: "exact", head: true }).eq("business_id", ctx.businessId).eq("delivery_status", "failed"),
@@ -229,6 +230,9 @@ export default async function EinstellungenPage({ searchParams }: PageProps<"/ei
                   : "Demo-Modus ohne externes Sprachmodell"}{" "}
               · max. {c.assistant.maxToolCalls} Werkzeugaufrufe je Nachricht · {c.assistant.timeoutMs / 1000} s Zeitlimit · Tageslimit {c.assistant.dailyModelCallLimit} Aufrufe
             </p>
+            {(c.assistant.available?.length ?? 0) > 1 && (
+              <ModelProviderForm available={c.assistant.available!} current={business?.assistant_provider ?? null} defaultProvider={c.assistant.provider} />
+            )}
           </section>
         </div>
       </details>
