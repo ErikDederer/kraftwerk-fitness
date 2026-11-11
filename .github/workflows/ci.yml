@@ -54,7 +54,8 @@ jobs:
           git diff --exit-code src/lib/database.types.ts
       - run: pnpm db:seed
       - run: pnpm test:db
-      - run: pnpm exec playwright install --with-deps chromium
+      # Systempakete kommen von den Ubuntu-Spiegeln; fallen sie aus, genügt der Browser allein (die Runner bringen die Bibliotheken mit)
+      - run: pnpm exec playwright install --with-deps chromium || pnpm exec playwright install chromium
       - run: pnpm test:e2e
       - name: Lasttest (1 Gespräch mit 3.000 Nachrichten, 10.000 Kontakte, 500 Gespräche)
         run: |
