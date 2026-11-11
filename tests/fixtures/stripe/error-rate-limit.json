@@ -1,0 +1,1 @@
+{ "error": { "message": "Too many requests hit the API too quickly.", "type": "rate_limit_error" } }

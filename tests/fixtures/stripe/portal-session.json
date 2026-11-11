@@ -1,0 +1,9 @@
+{
+  "id": "bps_1MrSjzLkdIwHu7ixex0IvU9b",
+  "object": "billing_portal.session",
+  "customer": "cus_NeZei8imSbMVvi",
+  "livemode": false,
+  "locale": "de",
+  "return_url": "https://app.example.test/einstellungen#tarif",
+  "url": "https://billing.stripe.com/p/session/test_YWNjdF8xTTJKVGtMa2RJd0h1N2l4LF9OY2hBYlVoTHJpZ"
+}

@@ -24,8 +24,8 @@ export class BillingError extends Error {
   }
 }
 
-export async function createCheckoutSession(db: Db, config: AppConfig, businessId: string, actorEmail: string | null): Promise<string> {
-  const stripe = getStripe(config);
+export async function createCheckoutSession(db: Db, config: AppConfig, businessId: string, actorEmail: string | null, client?: Stripe): Promise<string> {
+  const stripe = client ?? getStripe(config);
   if (!stripe) throw new BillingError("Zahlung ist noch nicht eingerichtet.");
   const { data: sub } = await db
     .from("business_subscriptions")
@@ -60,8 +60,8 @@ export async function createCheckoutSession(db: Db, config: AppConfig, businessI
   return session.url;
 }
 
-export async function createPortalSession(db: Db, config: AppConfig, businessId: string): Promise<string> {
-  const stripe = getStripe(config);
+export async function createPortalSession(db: Db, config: AppConfig, businessId: string, client?: Stripe): Promise<string> {
+  const stripe = client ?? getStripe(config);
   if (!stripe) throw new BillingError("Zahlung ist noch nicht eingerichtet.");
   const { data } = await db.from("business_subscriptions").select("billing_accounts(stripe_customer_id)").eq("business_id", businessId).single();
   const customer = data?.billing_accounts?.stripe_customer_id;
