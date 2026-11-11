@@ -1,6 +1,6 @@
 # Demo-Ablauf Tresen AI (8–10 Minuten)
 
-Für Vorführungen bei Studio-Inhaber·innen. Alle Daten sind fiktiv; es werden **keine** echten Nachrichten,
+Für Vorführungen bei Inhaber·innen – mit einem Demo-Betrieb je Buchungsmodell (Fitness, Friseur, Restaurant, Hotel, Handwerk). Alle Daten sind fiktiv; es werden **keine** echten Nachrichten,
 Verträge oder Zahlungen ausgelöst – das zeigt der schmale gelbe Hinweis oben auf jeder Seite.
 
 ## Vorbereitung (~3 Minuten)
@@ -11,17 +11,17 @@ pnpm dev                                   # http://localhost:3000
 # optional, für den Inbox-Teil:  scripts/dev-up.sh   (Chatwoot CE auf http://localhost:3100)
 ```
 
-- Anmelden als `inhaber@studio-nord.test` / `tresen-demo-2026` (Inhaber·in einer fiktiven Kette mit zwei Studios)
+- Anmelden als `inhaber@studio-nord.test` / `tresen-demo-2026` (Inhaber·in zweier Fitnessstudios und je eines Demo-Betriebs für Friseur, Restaurant, Hotel und Handwerk)
 - Bildschirm teilen? **Start → „Präsentationsmodus“** blendet Namen aus
 - Zurücksetzen jederzeit: Seitenleiste → **Demo-Menü → „Demo zurücksetzen“**
 
 ---
 
 ## 1. Landingpage & Preise (45 s)
-- Abmelden oder privates Fenster: `http://localhost:3000` – Nutzen, Ablauf, Tarife **Start 249 €** und **Pro 449 €**
-  (aus der Datenbank), Kette −20 % je weiterem Studio, inklusives Nutzungsbudget.
+- Abmelden oder privates Fenster: `http://localhost:3000` – branchenneutrale Startseite mit 14 Branchen-Kacheln; eine Unterseite öffnen (z. B. `/hotel`: Schmerzpunkte, Beispiel-Chat, Rechenbeispiel). Tarife **Start 249 €** und **Pro 449 €**
+  (aus der Datenbank), Kette −20 % je weiterem Betrieb, inklusives Nutzungsbudget.
 
-## 2. Start (1 min)
+## 2. Start (1 min) – im Fitness-Demo „Demo-Studio Nord“
 - Vier Zahlen: **Neue Anfragen**, **Gebuchte Termine**, **Wartet auf dich**, **Ersparnis**.
 - **Braucht deine Aufmerksamkeit**: Jonas wartet auf eine Antwort, Felix' Anmeldung ist unklar – ein Klick führt hin.
 - **Noch offen**: Was zur Einrichtung fehlt (z. B. das Abo).
@@ -30,9 +30,9 @@ pnpm dev                                   # http://localhost:3000
   Gespräch). „Gespart“ und „Deine Werbekosten“ stehen getrennt.
 
 ## 3. Assistentin & Testchat (2 min)
-1. **Assistentin**: Fragebogen „Über dein Studio“ – eine Frage pro Feld mit Beispiel, speichert automatisch („Gespeichert“).
+1. **Assistentin**: Fragebogen „Über deinen Betrieb“ – eine Frage pro Feld mit Beispiel, speichert automatisch („Gespeichert“).
 2. Rechts im **Testchat**: „Wann habt ihr am Wochenende auf und was kostet ein Abo?“ → beide Fragen werden beantwortet.
-3. „Ich möchte ein Probetraining buchen.“ → „Morgen Nachmittag“ → „die 2 bitte“ → „Ja“ → gebucht.
+3. (Fitness-Demo) „Ich möchte ein Probetraining buchen.“ → „Morgen Nachmittag“ → „die 2 bitte“ → „Ja“ → gebucht.
 4. Das ist eine **Testbuchung**: Sie blockiert keinen echten Termin und erscheint nicht unter **Termine**
    (dort: Uhrzeit + Name im Wochenraster, Details per Klick; mobil beginnt die Liste mit „Heute“).
 
@@ -68,16 +68,32 @@ pnpm dev                                   # http://localhost:3000
 - Echter Durchlauf gegen Chatwoot CE: `APP_URL=http://localhost:3005 pnpm exec tsx scripts/chatwoot-smoke.ts`
   (siehe deploy/README.md).
 
-## 8. Studio-Wechsel & Self-Service (1 min)
-- Seitenleiste → **Studio: Demo-Studio Süd** – eigene Assistentin „Nova“ in Sie-Form, eigene Daten.
-- `/registrieren` → vier Schritte (Studio · Kanäle · Über dein Studio · Ausprobieren), jederzeit „Später weitermachen“.
+## 8. Andere Branchen – ein Demo-Betrieb je Buchungsmodell (3 min)
+
+Seitenleiste → **Betrieb** wechseln. Navigation und Begriffe ändern sich mit der Branche.
+
+| Demo-Betrieb | Zeigen | Im Testchat (Gespräche → Testkontakt → Testchat) |
+|---|---|---|
+| **Demo-Salon Schnittpunkt** (Slot) | „Stylist·innen“ Lena und Mira mit Zeiten | „Ich möchte nächste Woche nachmittags einen Haarschnitt.“ → „1“ → „Ja“ |
+| **Demo-Restaurant Lindenhof** (Slot, Tische) | „Tische“ mit Plätzen, „Reservierungen“ | „Habt ihr Freitag um 19 Uhr einen Tisch für 4?“ → nur Tische mit mindestens 4 Plätzen → „1“ → „Ja“ |
+| **Demo-Hotel am See** (Stay) | „Buchungen“ = Belegungsplan über 14 Tage, „Zimmer“, „Gäste“ | „Habt ihr vom 20. bis 22. ein Doppelzimmer für 2 Personen frei?“ → „1“ → „Ja“ → im Belegungsplan gestrichelt als **Test** |
+| **Demo-Handwerk Meister Klein** (Lead) | „Anfragen“ statt Kalender (Neu · In Arbeit · Erledigt), Hinweis auf Start | „Unsere Heizung macht komische Geräusche.“ → Name → Anfrage erscheint unter „Anfragen“ → „Übernehmen“ → „Erledigt“ |
+
+- **Eigene Buchungssoftware:** im Demo-Salon unter Assistentin → Verhalten einen Link eintragen (z. B. `https://buchung.example.test/salon`) –
+  Kalender und „Stylist·innen“ verschwinden, im Testchat verschickt die Assistentin den Link. Danach den Link wieder leeren.
+- Testbuchungen und Testanfragen blockieren nichts Echtes und verschwinden nach 24 Stunden.
+
+## 9. Betriebswechsel & Self-Service (1 min)
+- Seitenleiste → **Betrieb: Demo-Studio Süd** – eigene Assistentin „Nova“ in Sie-Form, eigene Daten.
+- `/registrieren` → Branche wählen (Kacheln mit Suche; von einer Unterseite kommt man mit vorgewählter Branche) → vier Schritte (Betrieb · Kanäle · Über deinen Betrieb · Ausprobieren), jederzeit „Später weitermachen“.
 
 ---
 
 ## Häufige Fragen
 - **Datenschutz?** Hosting in DE/EU, KI-Offenlegung, Abmeldung jederzeit, Export/Anonymisierung pro Kontakt (Kontaktkarte), AVV.
 - **Welche KI?** Claude Haiku (Anthropic), serverseitig, nur mit Freigabe; ohne Freigabe deterministische Antworten.
-- **Studiosoftware?** Eigener Kalender oder Magicline (Anbindung folgt mit API-Zugang).
+- **Eigene Buchungssoftware?** Link eintragen – die Assistentin verschickt ihn. Sonst der eingebaute Kalender bzw. Belegungsplan; Magicline (Fitness) folgt mit API-Zugang.
+- **Welche Branchen?** 30 Pakete in drei Buchungsmodellen (Termin/Tisch, Aufenthalt/Miete, Anfrage). Medizin und Physiotherapie bewusst nicht.
 - **Kosten außer dem Tarif?** Im Budget enthalten (60 € / 150 €); bei Überschreitung je nach Einstellung Werbung pausieren oder Mehrverbrauch zahlen.
 
 ## Falls etwas hakt

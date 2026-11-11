@@ -1,8 +1,8 @@
 # Architektur – Tresen AI
 
-Tresen AI ist eine mandantenfähige KI-Assistenz für Fitnessstudios (SaaS, Domain tresen.ai).
+Tresen AI ist eine mandantenfähige KI-Rezeption für Dienstleister (SaaS, Domain tresen.ai) – von Friseur und Restaurant über Hotel und Verleih bis Handwerk.
 Kund·innen schreiben über WhatsApp, Instagram, Facebook Messenger oder das Website-Widget;
-die Assistenz beantwortet Fragen aus dem hinterlegten Wissen, bucht Probetrainings,
+die Assistenz beantwortet Fragen aus dem hinterlegten Wissen, bucht Termine, Tische und Zimmer oder nimmt Anfragen auf,
 übergibt an das Team und führt – nur mit Einwilligung – Reaktivierungskampagnen durch.
 
 > Stand: umgesetzt (Produktplan 9–16, siehe [TASKS.md](../TASKS.md)). Was noch menschliches Handeln braucht
@@ -31,14 +31,14 @@ die Assistenz beantwortet Fragen aus dem hinterlegten Wissen, bucht Probetrainin
 └────────────────────────────────────────────────────────────────────────────────────────────────┘
                                    │ HTTPS (Service-Rolle, serverseitig)
                                    ▼
-                        Supabase Pro (EU) – unsere Daten, RLS je studio_id
+                        Supabase Pro (EU) – unsere Daten, RLS je business_id
 ```
 
 | Baustein | Verantwortung | Nicht zuständig für |
 |---|---|---|
-| **Chatwoot CE** (offizielles Image `chatwoot/chatwoot:*-ce`, unverändert) | Kanäle (WhatsApp Cloud API, Instagram, Messenger, Widget), Inbox, Login/Rollen der Mitarbeitenden, ein Account pro Studio | Wissen, Regeln, Buchungen, Einwilligungen, Kampagnen, Abrechnung |
+| **Chatwoot CE** (offizielles Image `chatwoot/chatwoot:*-ce`, unverändert) | Kanäle (WhatsApp Cloud API, Instagram, Messenger, Widget), Inbox, Login/Rollen der Mitarbeitenden, ein Account pro Betrieb | Wissen, Regeln, Buchungen, Einwilligungen, Kampagnen, Abrechnung |
 | **Tresen-App** (dieses Repo) | Gehirn (Engine + Tools), Verwaltung (Admin), MCP-Endpunkt, Scheduler, Onboarding, Abos | Darstellung von Gesprächen für das Team (macht Chatwoot) |
-| **Supabase** | Studios, Tarife, Kontakte-Spiegel, Gesprächszustand, Buchungen, Einwilligungen, Abmeldungen, Budgets, Wissen, Audit | Kanal-Zugangsdaten von Meta (liegen in Chatwoot) |
+| **Supabase** | Betriebe, Branchenpakete, Tarife, Kontakte-Spiegel, Gesprächszustand, Buchungen, Einwilligungen, Abmeldungen, Budgets, Wissen, Audit | Kanal-Zugangsdaten von Meta (liegen in Chatwoot) |
 
 ### Lizenz- und Markenregeln für Chatwoot
 - Nur das CE-Image (enthält keinen `enterprise/`-Ordner). Kein Captain, kein SSO, keine Enterprise-Features.
@@ -49,26 +49,26 @@ die Assistenz beantwortet Fragen aus dem hinterlegten Wissen, bucht Probetrainin
 
 ## 2. Mandantentrennung
 
-- Jede fachliche Tabelle trägt `studio_id`; Fremdschlüssel innerhalb eines Studios sind zusammengesetzt
-  `(studio_id, id)`. RLS auf allen Tabellen; Zugriff nur über `staff_memberships` (Rollen owner/admin/staff).
-- Alles Studio-Spezifische (Name, Name der Assistenz, Anrede, Wissen, Regeln, Leistungen, Trainer·innen,
-  Tarif, Budgetregel, Kanäle) liegt in der Datenbank – nichts ist im Code auf ein Studio zugeschnitten.
-- Zuordnung Studio ↔ Chatwoot: `chatwoot_links` (Account-ID, Inbox-IDs, Agent-Bot-ID, verschlüsselter
+- Jede fachliche Tabelle trägt `business_id`; Fremdschlüssel innerhalb eines Betriebs sind zusammengesetzt
+  `(business_id, id)`. RLS auf allen Tabellen; Zugriff nur über `staff_memberships` (Rollen owner/admin/staff).
+- Alles Betriebsspezifische (Name, Name der Assistenz, Anrede, Wissen, Regeln, Leistungen, Ressourcen,
+  Tarif, Budgetregel, Kanäle) liegt in der Datenbank – nichts ist im Code auf einen Betrieb zugeschnitten.
+- Zuordnung Betrieb ↔ Chatwoot: `chatwoot_links` (Account-ID, Inbox-IDs, Agent-Bot-ID, verschlüsselter
   Bot-Token, Hash des Webhook-Tokens, Team-ID für Übergaben). Kontakte und Gespräche speichern
   `chatwoot_contact_id` bzw. `chatwoot_conversation_id`.
-- Eingehende Webhooks werden **ausschließlich** über das Webhook-Token in der URL einem Studio zugeordnet;
+- Eingehende Webhooks werden **ausschließlich** über das Webhook-Token in der URL einem Betrieb zugeordnet;
   die im Payload genannte Account-ID muss dazu passen, sonst wird verworfen.
-- MCP-Zugriffe authentifizieren sich mit einem Token pro Studio (`mcp_tokens`, nur Hash gespeichert);
-  das Studio ergibt sich aus dem Token, nie aus Tool-Argumenten.
+- MCP-Zugriffe authentifizieren sich mit einem Token pro Betrieb (`mcp_tokens`, nur Hash gespeichert);
+  der Betrieb ergibt sich aus dem Token, nie aus Tool-Argumenten.
 
 ## 3. Datenfluss einer Nachricht
 
 ```
-1  Kundin schreibt per WhatsApp ─► Meta ─► Chatwoot (Inbox des Studios, Status „pending“, Agent Bot aktiv)
+1  Kundin schreibt per WhatsApp ─► Meta ─► Chatwoot (Inbox des Betriebs, Status „pending“, Agent Bot aktiv)
 2  Chatwoot ─► POST https://app.<domain>/api/channels/chatwoot/<webhook-token>   (event=message_created, incoming)
    (öffentliche URL über Caddy – Chatwoots SSRF-Schutz bleibt aktiv)
-3  App: Token → Studio; optional HMAC-Prüfung (X-Chatwoot-Signature über "<timestamp>.<body>")
-4  App: Kontakt + Gespräch per chatwoot_*_id finden oder anlegen (Upsert, studio-gebunden)
+3  App: Token → Betrieb; optional HMAC-Prüfung (X-Chatwoot-Signature über "<timestamp>.<body>")
+4  App: Kontakt + Gespräch per chatwoot_*_id finden oder anlegen (Upsert, betriebsgebunden)
 5  App: channel_record_customer_message – Deduplizierung über (provider, external_id = Chatwoot-Message-ID)
 6  Antwort 200 sofort; Verarbeitung mit after() im Hintergrund
 7  Engine: Abmeldung → Zuständigkeit → Einwilligungsfragen → Gesundheitsfilter → Modell + Tools
@@ -100,14 +100,14 @@ Marketing (Kampagnen/Reaktivierung). Das technische Tageslimit für Modellaufruf
 ## 4. Tool-Layer und MCP
 
 - `src/tools/` enthält **einen** Satz Werkzeuge mit strikten Zod-Schemas (keine zusätzlichen Felder).
-  Studio-, Kontakt- und Gesprächs-IDs des laufenden Gesprächs kommen aus dem Serverkontext.
+  Betriebs-, Kontakt- und Gesprächs-IDs des laufenden Gesprächs kommen aus dem Serverkontext.
 - Die Engine ruft die Werkzeuge direkt auf (Gesprächskontext). `/api/mcp` (Streamable HTTP, zustandslos)
-  stellt die studio-weiten Werkzeuge bereit (Studiokontext aus dem Token). Keine separaten MCP-Server.
+  stellt die betriebsweiten Werkzeuge bereit (Betriebskontext aus dem Token). Keine separaten MCP-Server.
 - Gruppen: Chatwoot (antworten, labeln, übergeben), CRM (Kunden, Besuche, Termine), Wissen & Regeln,
   Einwilligungen/Abmeldungen, Budget.
 - Schreibende MCP-Werkzeuge, die Nachrichten auslösen, respektieren dieselben Regeln wie die Engine
   (Abmeldung, Einwilligung, Demo-Modus = kein echter Versand).
-- Umsetzung: `src/tools/schemas.ts` + `src/tools/conversation/` (Engine), `src/tools/studio/` (MCP),
+- Umsetzung: `src/tools/schemas.ts` + `src/tools/conversation/` (Engine), `src/tools/business/` (MCP),
   `src/server/mcp/` (JSON-RPC, Token-Auth), Tabelle `mcp_tokens` (Hash, Scopes `read`/`write`, Widerruf).
   Eigene schlanke MCP-Implementierung (initialize, ping, tools/list, tools/call), da zustandslos.
 
@@ -116,7 +116,7 @@ Marketing (Kampagnen/Reaktivierung). Das technische Tageslimit für Modellaufruf
 `CrmProvider` (src/server/crm) kapselt Kunden, Besuche, Termine und Verfügbarkeiten.
 - `internal`: eigener Kalender aus dem Prototyp (Supabase, `SchedulingProvider`, Exclusion Constraint).
 - `magicline`: Stub mit deterministischen Mock-Daten, bis API-Zugang vorliegt (`MAGICLINE_*`).
-Pro Studio wählbar (`studios.crm_provider`).
+Pro Betrieb wählbar (`businesses.crm_provider`).
 
 ## 6. Sprachmodell
 
@@ -126,8 +126,8 @@ im Connected-Modus und nach ausdrücklicher Freigabe (`*_PROCESSING_TERMS_CONFIR
 
 ## 7. Tarife, Budgets, Kampagnen
 
-- Tarife (`plans`) und Abos (`studio_subscriptions`) liegen in der DB: Start 249 €/Monat (Budget 60 €),
-  Pro 449 €/Monat (Budget 150 €), Ketten −20 % je weiterem Studio. Funktionsumfang je Tarif als Feature-Liste.
+- Tarife (`plans`) und Abos (`business_subscriptions`) liegen in der DB: Start 249 €/Monat (Budget 60 €),
+  Pro 449 €/Monat (Budget 150 €), Ketten −20 % je weiterem Betrieb. Funktionsumfang je Tarif als Feature-Liste.
 - Nutzung (`usage_events` mit Kosten in Cent) wird gegen das inkludierte Budget gerechnet.
   Ab 80 % und 100 % Warnung an Inhaber·in; danach je nach Einstellung Marketing stoppen oder nach Verbrauch abrechnen.
 - Reaktivierung/Excel-Import: nur mit dokumentierter Einwilligung, höchstens eine Marketing-Nachricht
@@ -153,17 +153,17 @@ Lokal: `deploy/docker-compose.local.yml` + `scripts/dev-up.sh`.
 | Einwilligung/Abmeldung, genau eine Erinnerung, Datenschutz (Export, Anonymisierung, Aufbewahrung) | bleibt |
 | Eigene Inbox, Simulator, Team-Antworten in der App | ersetzt durch Chatwoot; bleibt nur als **Testchat** (Demo/Onboarding) und schreibgeschütztes Protokoll |
 | WhatsApp-Webhook `api/webhooks/whatsapp` | entfällt – WhatsApp läuft über Chatwoot |
-| Kraftwerk-/Mia-Branding, Studio-Texte im Code | ersetzt durch Studio-Einstellungen und generische Seed-Daten |
+| Kraftwerk-/Mia-Branding, Betriebstexte im Code | ersetzt durch Betriebseinstellungen und generische Seed-Daten |
 
-## 10. Oberfläche für Studio-Inhaber·innen
+## 10. Oberfläche für Inhaber·innen
 
 Leitprinzip: so einfach wie möglich, eine klare Aktion pro Bildschirm, Details erst auf Klick, überall „du“.
-Navigation: **Start · Gespräche · Termine · Kontakte · Kunden zurückholen · Assistentin · Einstellungen**
+Navigation: **Start · Gespräche · Termine · Ressourcen · Kontakte · Kunden zurückholen · Assistentin · Einstellungen** – die Begriffe kommen aus dem Wörterbuch der Branche (Hotel: Buchungen · Zimmer · Gäste; Handwerk: Anfragen, ohne Ressourcen)
 (alte Pfade leiten per 307 weiter, `next.config.ts`). Statusfarben: genau vier (grün Assistentin, orange wartet auf dich,
 blau beim Team, grau abgeschlossen). Technische Felder (Chatwoot-IDs, Tokens, MCP, Modell) nur unter
 Einstellungen → Erweitert.
 
-**Kanäle ohne Technik:** Beim Anlegen eines Studios erzeugt `provisionChatwoot` Account, Inhaber·in, Agent Bot,
+**Kanäle ohne Technik:** Beim Anlegen eines Betriebs erzeugt `provisionChatwoot` Account, Inhaber·in, Agent Bot,
 einen Einrichtungs-Nutzer (Account-Admin; der Platform-Token selbst darf keine Inboxen/Teams anlegen) und das Team
 „Empfang“. `getChannelState` gleicht höchstens einmal pro Minute die Inboxen ab (Status je Kanal) und weist neuen
 Inboxen die Assistenz zu; `connectWebChat` legt den Website-Chat an und liefert den Einbettungscode.
@@ -173,9 +173,12 @@ Inboxen die Assistenz zu; `connectWebChat` legt den Website-Chat an und liefert 
 | Bereich | Pfad |
 |---|---|
 | Assistenz-Engine, Modelladapter | `src/server/assistant/` (engine, anthropic-model, openai-model), `src/assistant/` (runner, prompt, mock) |
-| Werkzeuge (Engine + MCP) | `src/tools/` (schemas, conversation/, studio/) · MCP: `src/server/mcp/`, `src/app/api/mcp` |
+| Werkzeuge (Engine + MCP) | `src/tools/` (schemas, conversation/, business/) · MCP: `src/server/mcp/`, `src/app/api/mcp` |
 | Chatwoot | `src/server/chatwoot/` (payload, signature, client, links, outbox, webhook, platform, channels) · `src/app/api/channels/chatwoot/[token]` |
 | CRM | `src/server/crm/` (internal, magicline) · Kalender: `src/server/scheduling/` |
+| Branchen | `scripts/branch-packages/catalog.ts` (Quelle) → `pnpm branches:sql` → Migration; `src/domain/branches.ts`, `branch-schema.ts`, `src/server/branches.ts` |
+| Buchungsmodelle | Slot: `src/domain/slots.ts`, `book_slot` · Stay: `src/domain/stays.ts`, `book_stay`, `src/components/occupancy/` · Lead: `src/domain/leads.ts`, `create_inquiry`, `src/components/inquiries/` |
+| Öffentliche Seiten | `src/app/page.tsx`, `src/app/[branche]/`, `src/components/marketing/`, `src/domain/landing.ts`, `sitemap.ts`, `robots.ts` |
 | Kampagnen & Budget | `src/server/campaigns/`, `src/server/billing/` (budget, stripe), `src/domain/pricing.ts`, `src/domain/contact-import.ts` |
 | Scheduler | `src/server/scheduler/` · `src/app/api/cron/tick` (Jobs: followups, outbox, campaigns, budget) |
 | Onboarding | `src/server/onboarding/`, `src/app/registrieren`, `src/app/onboarding` (4 Schritte) |
@@ -188,6 +191,60 @@ Inboxen die Assistenz zu; `connectWebChat` legt den Website-Chat an und liefert 
 | Ebene | Umfang |
 |---|---|
 | Unit (`tests/unit`) | Stimme/Texte, Werkzeug-Schemas, Chatwoot-Einordnung/Signatur/Client, Verschlüsselung, Anthropic-Übersetzung, MCP-Protokoll, Preise/Quartal/Budget, Import, Kennzahlen |
-| DB (`tests/db`, echtes lokales Supabase) | RLS für jede Tabelle, Mandantentrennung, Engine, Buchung (parallel), Webhook-Fluss, Outbox, Kampagnenregeln, Stripe-Ereignisse, Onboarding, MCP-Werkzeuge |
-| E2E (`e2e`, Playwright) | Demo-Szenarien, Barrierefreiheit (axe), Mobil, Kanäle/MCP über HTTP, Kampagnen, Registrierung, Dashboard, Pilot-Fluss über den Webhook |
+| DB (`tests/db`, echtes lokales Supabase) | RLS für jede Tabelle, jedes Branchenpaket bis zur Buchung/Anfrage (Slot, Stay, Lead), Kontextfenster und Zusammenfassung, Mandantentrennung, Engine, Buchung (parallel), Webhook-Fluss, Outbox, Kampagnenregeln, Stripe-Ereignisse, Onboarding, MCP-Werkzeuge |
+| E2E (`e2e`, Playwright) | Demo-Szenarien je Buchungsmodell (Restaurant, Hotel, Handwerk, externer Link), 14 Landingpages, Lasttest (Large-Seed), Barrierefreiheit (axe), Mobil, Kanäle/MCP über HTTP, Kampagnen, Registrierung, Dashboard, Pilot-Fluss über den Webhook |
 | Manuell gegen Chatwoot 4.19.1 | `scripts/chatwoot-smoke.ts` (Antwort, Übergabe, HMAC) |
+
+## 13. Branchen und Buchungsmodelle
+
+**Grundsatz:** Was sich zwischen Branchen unterscheidet, sind Daten – der Code kennt keine Branchenbegriffe.
+Ein Branchenpaket (`branch_packages`, öffentlich lesbar, nur per Migration änderbar) enthält:
+
+| Feld | Wirkung |
+|---|---|
+| `booking_model` | `slot`, `stay` oder `lead` – bestimmt Werkzeuge, Seite „Termine“ und Kennzahlen |
+| `vocabulary` | Wörterbuch für Navigation, Seiten, Systemprompt (Termin/Tisch/Zimmer, Kund·in/Gast, buchen/reservieren …) |
+| `questionnaire` | Fragebogen „Über deinen Betrieb“ = Wissensthemen der Assistentin, mit Beispielantworten |
+| `services`, `resources` | Startwerte bei der Registrierung (Leistungen mit Dauer und max. Personen; Ressourcen mit Art und Plätzen) |
+| `lead_fields` | Angaben einer Anfrage im Lead-Modell (Pflicht/optional) |
+| `templates`, `suggestions`, `kpis`, `features` | Vorlagen (Begrüßung, Erinnerung, Zurückholen), Beispiele für den Testchat, Kennzahlen, Schalter (z. B. `membership_flow` nur Fitness) |
+| `landing_slug`, `landing` | öffentliche Unterseite (Schmerzpunkte, Lösung, Beispiel-Chat, Metadaten) |
+
+`businesses.branch_code` verweist auf das Paket (nur die Service-Rolle darf es ändern).
+
+### Die drei Buchungsmodelle
+
+| | Slot | Stay | Lead |
+|---|---|---|---|
+| Beispiele | Fitness, Friseur, Kosmetik, Tattoo, Werkstatt, Fahrschule, Kurse, Restaurant, Escape Room | Hotel, Pension, Ferienwohnung, Camping, Autovermietung, Verleih | Handwerk, Reinigung, Immobilien, Autohandel |
+| Gebucht wird | Zeitfenster + Ressource + Personen | Datumsbereich + Einheit + Personen | nichts – eine Anfrage entsteht |
+| Werkzeuge | `find_availability` → `select_slot` → `create_booking` | `find_stay` → `select_slot` → `create_booking` | `create_inquiry` |
+| Datenbank | `book_slot` → `bookings` (`kind = slot`) | `book_stay` → `bookings` (`kind = stay`) | `create_inquiry` → `inquiries` |
+| Seite „Termine“ | Wochenraster je Ressource | Belegungsplan über 14 Tage | Anfragen (Neu · In Arbeit · Erledigt) |
+| Ressourcen | exklusiv (Fachkraft, Tisch: Personen ≤ Plätze) oder geteilt (Kurs: Summe ≤ Plätze); Wochenzeiten | Einheit mit Personenzahl; ohne Wochenzeiten | keine |
+
+- **Ein Überschneidungsschutz für alles:** Termine und Aufenthalte liegen in `bookings`; ein Exclusion Constraint über
+  Ressource und Zeitraum verhindert Doppelbelegung. Übernachtungen laufen von 15 Uhr (Anreise) bis 11 Uhr (Abreise),
+  damit der Abreisetag neu belegt werden kann; Fahrzeuge und Boote werden tageweise gebucht (8–20 Uhr).
+- **Externer Buchungslink** (`businesses.external_booking_url`): Betriebe mit eigener Buchungssoftware. Die Assistentin
+  bekommt statt der Buchungswerkzeuge `get_booking_link` und verschickt den Link als eigene Nachricht.
+- **Sicherheitsgrenzen bleiben beim Server:** IDs kommen nie aus Modellargumenten; `create_booking` verlangt die
+  ausdrückliche Zustimmung in der aktuellen Kundennachricht; Anfragen sind idempotent und auf 3 je Gespräch und Tag begrenzt;
+  Name und Telefonnummer einer Anfrage ergänzt der Server – das Modell erfährt nur, dass sie bekannt sind.
+
+### Kontext für lange Gespräche
+
+Das Modell erhält die letzten N Nachrichten (`ASSISTANT_MAX_HISTORY_MESSAGES`, Standard 12) und `conversations.summary`,
+eine nach jeder Antwort fortgeschriebene Zusammenfassung des Früheren. Nachrichten mit möglicher Gesundheitsangabe
+werden nie mitgeschickt (Platzhalter). Details und Messwerte: `pnpm perf:explain`.
+
+### Eine neue Branche anlegen
+
+1. In `scripts/branch-packages/catalog.ts` ein Paket ergänzen (Buchungsmodell, Wörterbuch, Fragebogen mit Beispielen,
+   Leistungen, Ressourcen, Vorlagen; optional Landing-Inhalte).
+2. `pnpm branches:sql` erzeugt das SQL; als **neue** Migration einspielen (bestehende Migrationen nie ändern).
+3. `pnpm test:db` – die Tests `slot-packages`, `stay` und `inquiries` prüfen jedes Paket seines Modells automatisch
+   von der Selbstregistrierung bis zur Buchung bzw. Anfrage.
+4. Neue Unterseite? Slug in `src/domain/landing.ts` (`LANDING_SLUGS`) ergänzen – ein Test hält Liste und Pakete synchron.
+
+Bewusst nicht enthalten: Medizin und Physiotherapie (Gesundheitsdaten).
