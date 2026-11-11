@@ -40,8 +40,11 @@ Format je Eintrag: **Was** · **Wo** · **Env-Variablen danach** · **Abhängige
 - **Was:** Organisation anlegen, Zahlungsmittel, API-Key erzeugen, Datenverarbeitungsbedingungen (DPA) prüfen/akzeptieren.
 - **Wo:** console.anthropic.com
 - **Env:** `ASSISTANT_PROVIDER=anthropic`, `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL=claude-haiku-5-5` (Standard), `ANTHROPIC_PROCESSING_TERMS_CONFIRMED=true` – erst nach geprüfter DPA setzen; ohne diese Werte bleibt der deterministische Mock aktiv
-- **Danach testen:** Testchat im Demo-Studio mit `APP_MODE=connected` (Staging), Kosten in „Übersicht“ prüfen
-- **Abhängig:** 12 (echtes Modell statt Mock)
+- **Preise (Kosten je Aufruf, Budget):** aus der Preisliste von Anthropic für das gewählte Modell in EUR umrechnen und setzen: `ANTHROPIC_PRICE_INPUT_EUR_PER_MTOK`, `ANTHROPIC_PRICE_OUTPUT_EUR_PER_MTOK`, `ANTHROPIC_PRICE_CACHE_READ_EUR_PER_MTOK`, `ANTHROPIC_PRICE_CACHE_WRITE_EUR_PER_MTOK` (je 1 Mio. Tokens). Ohne sie gilt die Pauschale `COST_MODEL_EUR_PER_1K_TOKENS`.
+- **Prompt-Caching** ist eingebaut (Systemregeln + Werkzeuge). Ob es greift, zeigt die Spalte `usage_events.cached_units` nach einigen Gesprächen; bleibt sie 0, ist der feste Teil kürzer als das Minimum des Modells – dann kein Handlungsbedarf, nur kein Rabatt.
+- **Zweiter Anbieter (optional):** Sind zusätzlich `OPENAI_API_KEY`, `OPENAI_MODEL` (erlaubt: gpt-4o-mini, gpt-4.1-mini) und `OPENAI_PROCESSING_TERMS_CONFIRMED=true` gesetzt, kann jeder Betrieb unter Einstellungen → Erweitert → Sprachmodell wählen; Preise analog `OPENAI_PRICE_*`. Entscheidung: zweiten Anbieter anbieten oder nicht.
+- **Danach testen:** Testchat im Demo-Studio mit `APP_MODE=connected` (Staging), Kosten in „Start → Mehr Details“ prüfen
+- **Abhängig:** 12 (echtes Modell statt Mock), 42 (Kosten je Aufruf, Modellwahl)
 
 ### H6 Magicline-API
 - **Was:** Partner-/API-Zugang bei Magicline beantragen (je Studio Freigabe durch das Studio), Base-URL und API-Key erhalten, Testmandant.

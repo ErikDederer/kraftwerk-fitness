@@ -36,7 +36,10 @@ describe("Anthropic-Adapter", () => {
       { role: "tool", toolCallId: "t2", name: "y", content: '{"ok":2}' },
     ];
     const { system, turns } = toAnthropic(msgs);
-    expect(system).toBe("A\n\nB");
+    expect(system).toEqual([
+      { type: "text", text: "A", cache_control: { type: "ephemeral" } },
+      { type: "text", text: "B" },
+    ]);
     expect(turns[0]).toEqual({ role: "user", content: "Hallo" });
     expect(turns[1]).toEqual({ role: "assistant", content: raw });
     expect(turns[2]).toEqual({
@@ -56,10 +59,14 @@ describe("Anthropic-Adapter", () => {
     expect(r).toEqual({
       type: "tool_calls",
       calls: [{ id: "toolu_1", name: "get_info", arguments: '{"topic":"pricing"}' }],
-      usage: { inputTokens: 120, outputTokens: 30 },
+      usage: { inputTokens: 120, outputTokens: 30, cacheReadTokens: 0, cacheWriteTokens: 0 },
       raw: content,
     });
-    expect(seen[0]).toMatchObject({ model: "claude-haiku-5-5", system: "S", tool_choice: { type: "auto" } });
+    expect(seen[0]).toMatchObject({
+      model: "claude-haiku-5-5",
+      system: [{ type: "text", text: "S", cache_control: { type: "ephemeral" } }],
+      tool_choice: { type: "auto" },
+    });
     expect(seen[0]).not.toHaveProperty("temperature");
     expect((seen[0].tools as { input_schema: unknown }[])[0].input_schema).toEqual(tools[0].parameters);
   });

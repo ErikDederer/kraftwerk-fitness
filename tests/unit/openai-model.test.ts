@@ -48,7 +48,7 @@ describe("OpenAI-Adapter", () => {
     expect(r).toEqual({
       type: "tool_calls",
       calls: [{ id: "c1", name: "get_info", arguments: '{"topic":"pricing"}' }],
-      usage: { inputTokens: 100, outputTokens: 10 },
+      usage: { inputTokens: 100, outputTokens: 10, cacheReadTokens: 0 },
     });
     expect(capture.body?.model).toBe("gpt-4o-mini");
     expect(capture.body?.parallel_tool_calls).toBe(false);

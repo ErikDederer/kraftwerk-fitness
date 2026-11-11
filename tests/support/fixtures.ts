@@ -22,7 +22,9 @@ export function fakeFetch(routes: Record<string, Reply | Reply[]>) {
   const impl = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     const method = (init?.method ?? "GET").toUpperCase();
-    const headers = Object.fromEntries(Object.entries((init?.headers ?? {}) as Record<string, string>).map(([k, v]) => [k.toLowerCase(), v]));
+    // SDKs übergeben ein Headers-Objekt, unser Client ein einfaches Objekt – beides normalisieren
+    const headers: Record<string, string> = {};
+    new Headers(init?.headers as HeadersInit | undefined).forEach((v, k) => (headers[k.toLowerCase()] = v));
     calls.push({ url, method, headers, body: typeof init?.body === "string" ? init.body : null });
     const path = new URL(url).pathname + new URL(url).search;
     const key = Object.keys(routes)

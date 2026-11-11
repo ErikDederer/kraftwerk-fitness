@@ -1,0 +1,10 @@
+{
+  "id": "msg_01XFDUDYJgAACzvnptvVoYEL",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [{ "type": "text", "text": "Wir haben Mo–Fr von 9 bis 18 Uhr geöffnet." }],
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "usage": { "input_tokens": 118, "output_tokens": 24, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 1840 }
+}

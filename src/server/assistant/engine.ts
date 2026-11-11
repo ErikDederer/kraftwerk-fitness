@@ -5,7 +5,7 @@ import { buildContextMessage, buildSystemPrompt, type PromptBranch } from "@/ass
 import { questionnaireFor } from "@/domain/branches";
 import { getBranchPackage } from "@/server/branches";
 import { runAssistant } from "@/assistant/runner";
-import type { AssistantState, ModelAdapter, ModelContext, ModelMessage } from "@/assistant/types";
+import type { AssistantState, ModelAdapter, ModelContext, ModelMessage, ModelUsage } from "@/assistant/types";
 import { isAffirmative, isNegative, isOptOut, mentionsHealth } from "@/domain/intents";
 import { cleanLeadFields, usableContactName } from "@/domain/leads";
 import { cleanSummary, extractiveSummary, HEALTH_PLACEHOLDER, SUMMARY_INSTRUCTIONS, SUMMARY_MAX_BATCH, SUMMARY_MIN_BATCH, summaryPrompt } from "@/domain/summary";
@@ -17,7 +17,7 @@ import { parseAssistantState } from "./state";
 import { createAnthropicModel } from "./anthropic-model";
 import { createOpenAiModel } from "./openai-model";
 import { availableTools, createToolExecutor, type ToolContext } from "@/tools/conversation";
-import { modelCallCostEur } from "@/domain/pricing";
+import { modelCallCostEur, modelUsageCostEur, totalTokens } from "@/domain/pricing";
 import { customerTexts, disclosure, voiceFromBusiness } from "@/domain/voice";
 
 export type EngineDeps = {
@@ -50,8 +50,19 @@ export type EngineOutcome =
   | "failed";
 
 export const FOLLOWUP_DELAY_MS = 24 * 60 * 60 * 1000;
-export function getModelAdapter(config: AppConfig): ModelAdapter {
+/**
+ * Anbieter für einen Betrieb: der gewünschte, sofern er serverseitig freigegeben ist – sonst der Standard.
+ * Ein Wunsch nach einem nicht freigegebenen Anbieter schaltet nie ein Modell frei.
+ */
+export function resolveProvider(config: AppConfig, preferred?: string | null): AppConfig["assistant"]["provider"] {
   const a = config.assistant;
+  if (a.provider === "mock") return "mock";
+  if ((preferred === "anthropic" || preferred === "openai") && a.available?.includes(preferred)) return preferred;
+  return a.provider;
+}
+
+export function getModelAdapter(config: AppConfig, preferred?: string | null): ModelAdapter {
+  const a = { ...config.assistant, provider: resolveProvider(config, preferred) };
   if (a.provider === "anthropic") {
     if (!a.anthropicApiKey || !a.anthropicModel) throw new Error("Anthropic ist nicht vollständig konfiguriert");
     return createAnthropicModel({ apiKey: a.anthropicApiKey, model: a.anthropicModel, timeoutMs: a.timeoutMs });
@@ -64,10 +75,25 @@ export function getModelAdapter(config: AppConfig): ModelAdapter {
   return createMockModel();
 }
 
+/** Erfasst einen Modellaufruf als Nutzung: Kosten aus Ein-/Ausgabe- und Cache-Tokens des Anbieters, sonst die alte Pauschale. */
+async function recordModelUsage(db: Db, config: AppConfig, adapter: ModelAdapter, businessId: string, usage: ModelUsage | undefined) {
+  if (!usage) return;
+  const provider = adapter.name.split(":")[0] as "anthropic" | "openai";
+  const prices = config.costs.model?.[provider];
+  const tokens = totalTokens(usage);
+  await db.from("usage_events").insert({
+    business_id: businessId,
+    kind: "model_call",
+    units: tokens,
+    cached_units: usage.cacheReadTokens ?? 0,
+    cost_eur: prices ? modelUsageCostEur(usage, prices) : modelCallCostEur(tokens, config.costs.modelEurPer1kTokens),
+  });
+}
+
 async function loadContext(db: Db, businessId: string, conversationId: string) {
   const { data: conv, error } = await db
     .from("conversations")
-    .select("id, business_id, contact_id, status, ai_epoch, assistant_state, summary, summary_upto, businesses(name, assistant_name, address_form, assistant_enabled, branch_code, external_booking_url), contacts(phone, display_name)")
+    .select("id, business_id, contact_id, status, ai_epoch, assistant_state, summary, summary_upto, businesses(name, assistant_name, address_form, assistant_enabled, branch_code, external_booking_url, assistant_provider), contacts(phone, display_name)")
     .eq("id", conversationId)
     .eq("business_id", businessId)
     .single();
@@ -146,8 +172,7 @@ async function updateSummary(
       const timer = setTimeout(() => controller.abort(), config.assistant.timeoutMs);
       try {
         const r = await adapter.summarize({ instructions: SUMMARY_INSTRUCTIONS, input: summaryPrompt(conv.summary, usable), signal: controller.signal });
-        const tokens = (r.usage?.inputTokens ?? 0) + (r.usage?.outputTokens ?? 0);
-        await db.from("usage_events").insert({ business_id: conv.business_id, kind: "model_call", units: tokens, cost_eur: modelCallCostEur(tokens, config.costs.modelEurPer1kTokens) });
+        await recordModelUsage(db, config, adapter, conv.business_id, r.usage ?? { inputTokens: 0, outputTokens: 0 });
         const cleaned = cleanSummary(r.text);
         // Leere Antwort (z. B. Ablehnung): beim nächsten Mal erneut versuchen
         if (!cleaned) return;
@@ -299,7 +324,7 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
   }
 
   // 5. Modell mit Werkzeugen
-  const adapter = deps.adapter ?? getModelAdapter(config);
+  const adapter = deps.adapter ?? getModelAdapter(config, conv.businesses?.assistant_provider);
   if (adapter.isExternal) {
     const since = berlinToUtc(berlinYmd(now), "00:00").toISOString();
     const { count } = await db
@@ -385,15 +410,7 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
     isStillActive,
   });
 
-  if (adapter.isExternal) {
-    const tokens = result.usage.inputTokens + result.usage.outputTokens;
-    await db.from("usage_events").insert({
-      business_id: input.businessId,
-      kind: "model_call",
-      units: tokens,
-      cost_eur: modelCallCostEur(tokens, config.costs.modelEurPer1kTokens),
-    });
-  }
+  if (adapter.isExternal) await recordModelUsage(db, config, adapter, input.businessId, result.usage);
 
   const audit = (action: string, details: Record<string, unknown> = {}) =>
     db.from("audit_events").insert({

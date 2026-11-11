@@ -61,7 +61,11 @@ export type ModelMessage =
     }
   | { role: "tool"; toolCallId: string; name: string; content: string };
 
-export type ModelUsage = { inputTokens: number; outputTokens: number };
+/**
+ * Tokens eines Modellaufrufs. inputTokens = voll berechnete Eingabe (ohne Cache);
+ * cacheReadTokens = aus dem Prompt-Cache gelesen (günstiger), cacheWriteTokens = in den Cache geschrieben.
+ */
+export type ModelUsage = { inputTokens: number; outputTokens: number; cacheReadTokens?: number; cacheWriteTokens?: number };
 
 export type ModelResponse =
   | { type: "tool_calls"; calls: ToolCall[]; usage?: ModelUsage; raw?: unknown }

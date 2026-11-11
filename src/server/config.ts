@@ -48,6 +48,14 @@ const envSchema = z
     ASSISTANT_MAX_HISTORY_MESSAGES: z.coerce.number().int().min(2).max(40).default(12),
     ASSISTANT_DAILY_MODEL_CALL_LIMIT: z.coerce.number().int().min(0).default(500),
     COST_MODEL_EUR_PER_1K_TOKENS: optionalNumber,
+    // Modellpreise in EUR je 1 Mio. Tokens (aus der Preisliste des Anbieters; ohne Angabe gilt die Pauschale oben)
+    ANTHROPIC_PRICE_INPUT_EUR_PER_MTOK: optionalNumber,
+    ANTHROPIC_PRICE_OUTPUT_EUR_PER_MTOK: optionalNumber,
+    ANTHROPIC_PRICE_CACHE_READ_EUR_PER_MTOK: optionalNumber,
+    ANTHROPIC_PRICE_CACHE_WRITE_EUR_PER_MTOK: optionalNumber,
+    OPENAI_PRICE_INPUT_EUR_PER_MTOK: optionalNumber,
+    OPENAI_PRICE_OUTPUT_EUR_PER_MTOK: optionalNumber,
+    OPENAI_PRICE_CACHED_INPUT_EUR_PER_MTOK: optionalNumber,
     // Meta-Preise WhatsApp (Deutschland, je Gespräch/Vorlage) – bei Preisänderungen hier anpassen, nicht im Code
     META_PRICE_MARKETING_EUR: optionalNumber,
     META_PRICE_UTILITY_EUR: optionalNumber,
@@ -129,6 +137,8 @@ export type AppConfig = {
   supabase: { url: string; publishableKey: string; secretKey: string };
   assistant: {
     provider: "mock" | "anthropic" | "openai";
+    /** Vollständig freigegebene Anbieter (Schlüssel, erlaubtes Modell, bestätigte Bedingungen, Connected-Modus) – zwischen diesen kann ein Betrieb wählen */
+    available?: ("anthropic" | "openai")[];
     anthropicApiKey?: string;
     anthropicModel?: string;
     openaiApiKey?: string;
@@ -158,9 +168,31 @@ export type AppConfig = {
     /** Preis je Marketing-Vorlage (= whatsapp.marketingEur); wird beim Kampagnenversand gebucht */
     whatsappTemplateEur?: number;
     modelEurPer1kTokens?: number;
+    /** Preise je Anbieter in EUR je 1 Mio. Tokens (Ein-/Ausgabe, Cache) */
+    model?: Partial<Record<"anthropic" | "openai", import("@/domain/pricing").ModelPrices>>;
     whatsapp?: WhatsAppPrices;
   };
 };
+
+/**
+ * Anbieter, die vollständig freigegeben sind – unabhängig davon, welcher der Standard ist.
+ * Dieselben Bedingungen wie bei der Prüfung des Standards: Connected-Modus, Schlüssel, erlaubtes Modell, bestätigte Bedingungen.
+ */
+function availableProviders(env: {
+  APP_MODE: string;
+  ANTHROPIC_API_KEY?: string;
+  ANTHROPIC_MODEL: string;
+  ANTHROPIC_PROCESSING_TERMS_CONFIRMED?: boolean;
+  OPENAI_API_KEY?: string;
+  OPENAI_MODEL?: string;
+  OPENAI_PROCESSING_TERMS_CONFIRMED?: boolean;
+}): ("anthropic" | "openai")[] {
+  if (env.APP_MODE !== "connected") return [];
+  const out: ("anthropic" | "openai")[] = [];
+  if (env.ANTHROPIC_API_KEY && (ALLOWED_ANTHROPIC_MODELS as readonly string[]).includes(env.ANTHROPIC_MODEL) && env.ANTHROPIC_PROCESSING_TERMS_CONFIRMED) out.push("anthropic");
+  if (env.OPENAI_API_KEY && env.OPENAI_MODEL && (ALLOWED_OPENAI_MODELS as readonly string[]).includes(env.OPENAI_MODEL) && env.OPENAI_PROCESSING_TERMS_CONFIRMED) out.push("openai");
+  return out;
+}
 
 export type ConfigResult =
   | { ok: true; config: AppConfig }
@@ -202,6 +234,7 @@ export function parseConfig(
       },
       assistant: {
         provider: env.ASSISTANT_PROVIDER,
+        available: availableProviders(env),
         anthropicApiKey: env.ANTHROPIC_API_KEY,
         anthropicModel: env.ANTHROPIC_MODEL,
         openaiApiKey: env.OPENAI_API_KEY,
@@ -234,7 +267,23 @@ export function parseConfig(
           serviceEur: env.META_PRICE_SERVICE_EUR ?? DEFAULT_WHATSAPP_PRICES.serviceEur,
           freeServicePerMonth: env.META_FREE_SERVICE_CONVERSATIONS ?? DEFAULT_WHATSAPP_PRICES.freeServicePerMonth,
         };
-        return { whatsappTemplateEur: whatsapp.marketingEur, modelEurPer1kTokens: env.COST_MODEL_EUR_PER_1K_TOKENS, whatsapp };
+        const model: NonNullable<AppConfig["costs"]["model"]> = {};
+        if (env.ANTHROPIC_PRICE_INPUT_EUR_PER_MTOK !== undefined && env.ANTHROPIC_PRICE_OUTPUT_EUR_PER_MTOK !== undefined) {
+          model.anthropic = {
+            inputPerMTok: env.ANTHROPIC_PRICE_INPUT_EUR_PER_MTOK,
+            outputPerMTok: env.ANTHROPIC_PRICE_OUTPUT_EUR_PER_MTOK,
+            cacheReadPerMTok: env.ANTHROPIC_PRICE_CACHE_READ_EUR_PER_MTOK,
+            cacheWritePerMTok: env.ANTHROPIC_PRICE_CACHE_WRITE_EUR_PER_MTOK,
+          };
+        }
+        if (env.OPENAI_PRICE_INPUT_EUR_PER_MTOK !== undefined && env.OPENAI_PRICE_OUTPUT_EUR_PER_MTOK !== undefined) {
+          model.openai = {
+            inputPerMTok: env.OPENAI_PRICE_INPUT_EUR_PER_MTOK,
+            outputPerMTok: env.OPENAI_PRICE_OUTPUT_EUR_PER_MTOK,
+            cacheReadPerMTok: env.OPENAI_PRICE_CACHED_INPUT_EUR_PER_MTOK,
+          };
+        }
+        return { whatsappTemplateEur: whatsapp.marketingEur, modelEurPer1kTokens: env.COST_MODEL_EUR_PER_1K_TOKENS, model, whatsapp };
       })(),
     },
   };

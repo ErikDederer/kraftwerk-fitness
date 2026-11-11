@@ -156,3 +156,29 @@ export async function updateSavingsAssumptions(input: { minutes: number; rate: n
     return { ok: false, error: "Speichern nicht möglich." };
   }
 }
+
+/**
+ * Sprachmodell des Betriebs (nur Inhaber·in/Admin). Wählbar sind nur serverseitig freigegebene Anbieter;
+ * null = Standard von Tresen. Ein nicht freigegebener Wunsch wird abgelehnt statt still ignoriert.
+ */
+export async function updateModelProvider(provider: string | null): Promise<ActionResult> {
+  try {
+    const ctx = await requireStaff(["owner", "admin"]);
+    const available = ctx.config.assistant.available ?? [];
+    if (provider !== null && !(available as string[]).includes(provider)) {
+      return { ok: false, error: "Dieses Sprachmodell ist für deinen Betrieb nicht freigeschaltet." };
+    }
+    if (!rateLimit(`model-provider:${ctx.userId}`, 10, 60_000).ok) return { ok: false, error: "Zu viele Änderungen – bitte kurz warten." };
+    const { data, error } = await ctx.db
+      .from("businesses")
+      .update({ assistant_provider: provider as "anthropic" | "openai" | null })
+      .eq("id", ctx.businessId)
+      .select("id");
+    if (error || !data?.length) return { ok: false, error: "Speichern nicht möglich." };
+    revalidatePath("/einstellungen");
+    return { ok: true };
+  } catch (e) {
+    if (e instanceof AuthorizationError) return { ok: false, error: e.message };
+    return { ok: false, error: "Speichern nicht möglich." };
+  }
+}

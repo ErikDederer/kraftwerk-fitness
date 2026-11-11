@@ -42,9 +42,7 @@ export function createOpenAiModel(opts: {
         { signal },
       );
       const choice = response.choices[0];
-      const usage = response.usage
-        ? { inputTokens: response.usage.prompt_tokens, outputTokens: response.usage.completion_tokens }
-        : undefined;
+      const usage = usageOf(response.usage);
       const calls = (choice?.message.tool_calls ?? []).filter((c) => c.type === "function");
       if (calls.length > 0) {
         return {
@@ -71,10 +69,17 @@ export function createOpenAiModel(opts: {
       );
       return {
         text: response.choices[0]?.message.content?.trim() ?? "",
-        usage: response.usage ? { inputTokens: response.usage.prompt_tokens, outputTokens: response.usage.completion_tokens } : undefined,
+        usage: usageOf(response.usage),
       };
     },
   };
+}
+
+/** prompt_tokens enthält die aus dem Cache gelesenen Tokens – getrennt ausweisen (eigener Preis). */
+function usageOf(u: OpenAI.CompletionUsage | undefined) {
+  if (!u) return undefined;
+  const cached = u.prompt_tokens_details?.cached_tokens ?? 0;
+  return { inputTokens: Math.max(0, u.prompt_tokens - cached), outputTokens: u.completion_tokens, cacheReadTokens: cached };
 }
 
 function toOpenAi(m: ModelMessage): ChatCompletionMessageParam {

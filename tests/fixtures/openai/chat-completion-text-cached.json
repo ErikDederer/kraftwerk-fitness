@@ -1,0 +1,8 @@
+{
+  "id": "chatcmpl-def456",
+  "object": "chat.completion",
+  "created": 1794300060,
+  "model": "gpt-4.1-mini",
+  "choices": [{ "index": 0, "message": { "role": "assistant", "content": "Wir haben Mo–Fr von 9 bis 18 Uhr geöffnet." }, "finish_reason": "stop" }],
+  "usage": { "prompt_tokens": 1960, "completion_tokens": 21, "total_tokens": 1981, "prompt_tokens_details": { "cached_tokens": 1792 } }
+}

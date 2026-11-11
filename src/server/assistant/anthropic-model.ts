@@ -13,6 +13,10 @@ import type { ModelAdapter, ModelMessage } from "@/assistant/types";
  *   zurückgegeben, wie von der API verlangt. Mehrere Werkzeugergebnisse gehen in EINER Nachricht zurück.
  * - Datenminimierung wie beim OpenAI-Adapter: nur Systemregeln, letzte Nachrichten dieses Gesprächs,
  *   Werkzeugergebnisse.
+ * - Prompt-Caching: Der Cache ist ein Präfix in der Reihenfolge Werkzeuge → System → Nachrichten. Die erste
+ *   Systemnachricht (Regeln des Betriebs, stabil) trägt die Cache-Marke und schließt die Werkzeuge mit ein;
+ *   alles Veränderliche (Datum/Uhrzeit, Zustand, Zusammenfassung) steht danach und bricht den Cache nicht.
+ *   Zu kurze Präfixe speichert die API still nicht – dann sind die Cache-Zähler einfach 0.
  */
 export function createAnthropicModel(opts: {
   apiKey: string;
@@ -45,7 +49,7 @@ export function createAnthropicModel(opts: {
         },
         { signal },
       );
-      const usage = { inputTokens: response.usage.input_tokens, outputTokens: response.usage.output_tokens };
+      const usage = usageOf(response.usage);
 
       // Ablehnung oder abgeschnittene Antwort → leerer Text; die Engine übergibt dann an das Team
       if (response.stop_reason === "refusal" || response.stop_reason === "max_tokens") {
@@ -68,8 +72,9 @@ export function createAnthropicModel(opts: {
       return { type: "text", text, usage };
     },
     async summarize({ instructions, input, signal }) {
+      // Denken ist standardmäßig aktiv und zählt gegen max_tokens → genug Raum lassen
       const response = await client.messages.create(
-        { model: opts.model, max_tokens: 500, system: instructions, messages: [{ role: "user", content: input }], output_config: { effort: "low" } },
+        { model: opts.model, max_tokens: 2000, system: instructions, messages: [{ role: "user", content: input }], output_config: { effort: "low" } },
         { signal },
       );
       const text = response.content
@@ -77,17 +82,30 @@ export function createAnthropicModel(opts: {
         .map((b) => b.text)
         .join("\n")
         .trim();
-      return { text: response.stop_reason === "refusal" ? "" : text, usage: { inputTokens: response.usage.input_tokens, outputTokens: response.usage.output_tokens } };
+      // Ablehnung oder abgeschnitten → leer; die Engine versucht es beim nächsten Mal erneut
+      const unusable = response.stop_reason === "refusal" || response.stop_reason === "max_tokens";
+      return { text: unusable ? "" : text, usage: usageOf(response.usage) };
     },
   };
 }
 
-/** Übersetzt den neutralen Verlauf: Systemnachrichten → `system`, Werkzeugergebnisse gebündelt. */
-export function toAnthropic(messages: ModelMessage[]): { system: string; turns: Anthropic.MessageParam[] } {
+function usageOf(u: Anthropic.Usage) {
+  return {
+    inputTokens: u.input_tokens,
+    outputTokens: u.output_tokens,
+    cacheReadTokens: u.cache_read_input_tokens ?? 0,
+    cacheWriteTokens: u.cache_creation_input_tokens ?? 0,
+  };
+}
+
+/**
+ * Übersetzt den neutralen Verlauf: Systemnachrichten → `system`-Blöcke, Werkzeugergebnisse gebündelt.
+ * Die erste Systemnachricht ist der stabile Teil und trägt die Cache-Marke; weitere folgen ohne Marke.
+ */
+export function toAnthropic(messages: ModelMessage[]): { system: Anthropic.TextBlockParam[]; turns: Anthropic.MessageParam[] } {
   const system = messages
-    .filter((m): m is Extract<ModelMessage, { role: "system" }> => m.role === "system")
-    .map((m) => m.content)
-    .join("\n\n");
+    .filter((m): m is Extract<ModelMessage, { role: "system" }> => m.role === "system" && m.content.trim() !== "")
+    .map<Anthropic.TextBlockParam>((m, i) => ({ type: "text", text: m.content, ...(i === 0 ? { cache_control: { type: "ephemeral" as const } } : {}) }));
   const turns: Anthropic.MessageParam[] = [];
   let pendingResults: Anthropic.ToolResultBlockParam[] = [];
   const flush = () => {
