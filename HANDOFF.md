@@ -114,8 +114,11 @@ Format je Eintrag: **Was** · **Wo** · **Env-Variablen danach** · **Abhängige
 ### T2 Vorlagenstatus aus Meta/Chatwoot synchronisieren
 - Derzeit markiert Inhaber·in „Von Meta freigegeben“ manuell. Sobald WhatsApp angebunden ist: Status aus der Chatwoot-Inbox (`message_templates`) übernehmen.
 
-### T3 Budget-Warnung per E-Mail
-- Warnungen (80 %/100 %) erscheinen in der App und im Audit-Log. E-Mail-Versand braucht einen Mail-Dienst (SMTP, z. B. derselbe wie für Supabase Auth): `SMTP_*` in `app.env`, dann `src/server/billing/budget.ts → recordBudgetAlerts` um Versand ergänzen.
+### T3 E-Mail an Inhaber·innen (SMTP)
+- **Umgesetzt (Aufgabe 46):** Budgetwarnung (80 %/100 %) und „Neue Anfrage“ gehen per E-Mail an Inhaber·in und Admins, sobald SMTP gesetzt ist. Ohne SMTP wird nichts versendet; Einstellungen → Verbindungen zeigt „E-Mails richten wir gerade ein“.
+- **Was fehlt:** ein SMTP-Zugang (z. B. derselbe Dienst wie für Supabase Auth, H3) mit eingerichteter Absender-Domain (SPF, DKIM, DMARC – sonst landen Mails im Spam).
+- **Env (`app.env`):** `SMTP_HOST`, `SMTP_PORT` (587 mit STARTTLS oder 465 mit `SMTP_SECURE=true`), `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` (z. B. `Tresen AI <hallo@tresen.ai>`).
+- **Danach testen:** Im Staging eine Testanfrage in einem Handwerks-Betrieb auslösen → E-Mail „Neue Anfrage“ kommt an; Audit-Log zeigt `email.sent`. Einladungen ans Team laufen weiter über Supabase Auth (H3).
 
 ### T4 Kostenannahmen pflegen
 - WhatsApp-Preise von Meta regelmäßig mit der offiziellen Preisliste (developers.facebook.com → WhatsApp → Pricing, Land Deutschland) abgleichen und bei Änderungen setzen: `META_PRICE_MARKETING_EUR` (Standard 0,1131 €), `META_PRICE_UTILITY_EUR` (0,0456 €), `META_PRICE_SERVICE_EUR` (0,0456 €), `META_FREE_SERVICE_CONVERSATIONS` (1000 je Monat). Meta rechnet in USD/EUR je nach Konto und stellt Modelle gelegentlich um (z. B. Abrechnung je Nachricht statt je Gespräch) – dann Berechnung in `src/domain/kpis.ts → whatsappSavings` prüfen.

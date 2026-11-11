@@ -101,7 +101,7 @@ describe("Rechte", () => {
 describe("Übersicht „Verbindungen“", () => {
   it("Dienste von Tresen: Zustand aus der Konfiguration, verständlich formuliert, ohne Werte", () => {
     const demo = serverConnectorViews(testConfig());
-    expect(demo.map((v) => [v.key, v.state])).toEqual([["model", "not_connected"], ["stripe", "not_connected"]]);
+    expect(demo.map((v) => [v.key, v.state])).toEqual([["model", "not_connected"], ["stripe", "not_connected"], ["email", "not_connected"]]);
     expect(demo[0].detail).toMatch(/Demo/);
 
     const live = serverConnectorViews({
@@ -111,7 +111,7 @@ describe("Übersicht „Verbindungen“", () => {
       assistant: { ...testConfig().assistant, provider: "anthropic", anthropicApiKey: "sk-test-nicht-echt", anthropicModel: "claude-haiku-5-5" },
       stripe: { secretKey: "rk_test_nicht_echt", webhookSecret: "whsec_nicht_echt", automaticTax: false },
     });
-    expect(live.map((v) => v.state)).toEqual(["connected", "connected"]);
+    expect(live.map((v) => [v.key, v.state])).toEqual([["model", "connected"], ["stripe", "connected"], ["email", "not_connected"]]);
     expect(live[0].detail).toContain("claude-haiku-5-5");
     expect(JSON.stringify(live)).not.toMatch(/sk-test|rk_test|whsec/);
 

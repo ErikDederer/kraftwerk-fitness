@@ -88,7 +88,19 @@ export function serverConnectorViews(config: AppConfig): ConnectorView[] {
         : "Online-Zahlung wird gerade für dich eingerichtet – dein Test läuft unverändert weiter.",
     manageable: false,
   };
-  return [model, stripe];
+  const email: ConnectorView = {
+    key: "email",
+    name: "E-Mail an dich",
+    category: "email",
+    state: config.smtp && !config.isDemo ? "connected" : "not_connected",
+    detail: config.isDemo
+      ? "Demo: Es werden keine E-Mails verschickt."
+      : config.smtp
+        ? "Budgetwarnungen und neue Anfragen bekommst du per E-Mail."
+        : "E-Mails richten wir gerade ein – Budgetwarnungen und neue Anfragen siehst du bis dahin auf „Start“.",
+    manageable: false,
+  };
+  return [model, stripe, email];
 }
 
 function viewFor(def: BusinessConnector, row: ConnectionRow | undefined, config: AppConfig): ConnectorView {

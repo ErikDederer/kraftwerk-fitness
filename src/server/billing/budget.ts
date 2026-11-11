@@ -38,8 +38,11 @@ export async function getBusinessBilling(db: Db, businessId: string, now: Date):
   };
 }
 
-/** Legt fällige Budgetwarnungen (80 %/100 %) einmal je Monat an. Gibt neue Warnungen zurück. */
-export async function recordBudgetAlerts(db: Db, businessId: string, billing: BusinessBilling): Promise<number> {
+/**
+ * Legt fällige Budgetwarnungen (80 %/100 %) einmal je Monat an. Gibt die Zahl neuer Warnungen zurück.
+ * `onNew` wird für jede NEU angelegte Schwelle genau einmal aufgerufen (z. B. E-Mail an Inhaber·in).
+ */
+export async function recordBudgetAlerts(db: Db, businessId: string, billing: BusinessBilling, onNew?: (threshold: number) => Promise<unknown>): Promise<number> {
   let created = 0;
   for (const threshold of billing.budget.thresholds) {
     const { data } = await db
@@ -63,6 +66,8 @@ export async function recordBudgetAlerts(db: Db, businessId: string, billing: Bu
         action: "budget.threshold_reached",
         details: { threshold, policy: billing.policy },
       });
+      // Benachrichtigung darf die Warnung nie verhindern
+      await onNew?.(threshold).catch(() => undefined);
     }
   }
   return created;

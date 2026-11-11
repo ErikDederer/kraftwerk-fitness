@@ -3,6 +3,7 @@ import { firstName, hasFeature, quarterOf, renderTemplate } from "@/domain/prici
 import { berlinToUtc, berlinYmd } from "@/lib/time";
 import { getBusinessBilling, recordBudgetAlerts } from "@/server/billing/budget";
 import type { AppConfig } from "@/server/config";
+import { budgetAlertNotifier } from "@/server/email/notify";
 import type { Db } from "@/server/supabase/clients";
 import { getCampaignSender, type CampaignSender } from "./sender";
 
@@ -36,7 +37,7 @@ export async function runCampaignBatch(
   };
 
   const billing = await getBusinessBilling(db, businessId, now);
-  await recordBudgetAlerts(db, businessId, billing);
+  await recordBudgetAlerts(db, businessId, billing, budgetAlertNotifier(db, config, businessId, billing));
   if (!hasFeature(billing.plan, "campaigns")) {
     await setStatus("paused");
     return result;

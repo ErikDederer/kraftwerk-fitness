@@ -2,6 +2,8 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { cleanLeadFields, leadSummary, missingLeadFields, usableContactName } from "@/domain/leads";
 import { getBusinessPackage } from "@/server/branches";
+import { notifyAdmins } from "@/server/email/notify";
+import { newInquiryEmail } from "@/server/email/templates";
 import type { HandlerMap } from ".";
 
 export const leadHandlers: HandlerMap = {
@@ -17,7 +19,7 @@ export const leadHandlers: HandlerMap = {
     const fields = cleanLeadFields({ ...(ctx.state.lead?.fields ?? {}), ...args.fields }, pkg.lead_fields);
     const { data: contact } = await ctx.db
       .from("contacts")
-      .select("display_name, phone")
+      .select("display_name, phone, is_test")
       .eq("id", ctx.contactId)
       .eq("business_id", ctx.businessId)
       .maybeSingle();
@@ -43,6 +45,21 @@ export const leadHandlers: HandlerMap = {
     const status = data?.[0]?.status;
     if (error || !status || status === "invalid") return { result: { error: "Anfrage konnte nicht aufgenommen werden" } };
     if (status === "too_many") return { result: { error: "Zu viele Anfragen in diesem Gespräch – bitte an das Team übergeben" } };
+
+    // Team per E-Mail informieren (nur echte, neu angelegte Anfragen) – ohne Inhalte der Anfrage
+    if (status === "created" && !contact?.is_test) {
+      try {
+        const [{ count }, { data: business }] = await Promise.all([
+          ctx.db.from("inquiries").select("id", { count: "exact", head: true }).eq("business_id", ctx.businessId).eq("status", "new").eq("is_test", false),
+          ctx.db.from("businesses").select("name, assistant_name").eq("id", ctx.businessId).single(),
+        ]);
+        await notifyAdmins(ctx.db, ctx.config, ctx.businessId, "new_inquiry", (to) =>
+          newInquiryEmail({ to, businessName: business?.name ?? "deinen Betrieb", assistantName: business?.assistant_name ?? "Deine Assistentin", openCount: count ?? 1, baseUrl: ctx.config.baseUrl }),
+        );
+      } catch {
+        /* Die Anfrage ist gespeichert und steht in der App – eine fehlende E-Mail ändert daran nichts */
+      }
+    }
 
     const { lead: _done, ...rest } = ctx.state;
     void _done;

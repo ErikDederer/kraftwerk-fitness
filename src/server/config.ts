@@ -63,6 +63,14 @@ const envSchema = z
     META_FREE_SERVICE_CONVERSATIONS: z.coerce.number().int().nonnegative().optional(),
     // veraltet: früherer Name für den Marketing-Preis
     COST_WHATSAPP_TEMPLATE_EUR: optionalNumber,
+    // E-Mail an Inhaber·innen (Budgetwarnung, neue Anfrage, Wochenbericht). Ohne SMTP_HOST wird nichts versendet –
+    // die App zeigt das unter Einstellungen → Verbindungen an.
+    SMTP_HOST: z.string().min(1).optional(),
+    SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
+    SMTP_USER: z.string().optional(),
+    SMTP_PASSWORD: z.string().optional(),
+    SMTP_FROM: z.string().optional(),
+    SMTP_SECURE: booleanFlag,
     CRON_SECRET: z.string().min(32, { error: "mindestens 32 Zeichen" }).optional(),
     APP_ENCRYPTION_KEY: z
       .string()
@@ -97,6 +105,16 @@ const envSchema = z
           path: ["ANTHROPIC_PROCESSING_TERMS_CONFIRMED"],
           message: "Verarbeitungsbedingungen (DPA, Aufbewahrung) müssen bestätigt sein",
         });
+      }
+    }
+    if (env.SMTP_HOST) {
+      // „Name <adresse@domain>“ oder nur die Adresse
+      const address = /<([^<>]+)>\s*$/.exec(env.SMTP_FROM ?? "")?.[1] ?? (env.SMTP_FROM ?? "").trim();
+      if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(address)) {
+        ctx.addIssue({ code: "custom", path: ["SMTP_FROM"], message: "Absenderadresse fehlt oder ist ungültig (z. B. Tresen AI <hallo@tresen.ai>)" });
+      }
+      if (Boolean(env.SMTP_USER) !== Boolean(env.SMTP_PASSWORD)) {
+        ctx.addIssue({ code: "custom", path: ["SMTP_PASSWORD"], message: "SMTP_USER und SMTP_PASSWORD gehören zusammen" });
       }
     }
     if (env.ASSISTANT_PROVIDER === "openai") {
@@ -153,6 +171,8 @@ export type AppConfig = {
   /** Schlüssel für gespeicherte Zugangsdaten (AES-256-GCM); ohne Wert keine Kanalanbindung */
   encryptionKey?: string;
   magicline?: { baseUrl?: string; apiKey?: string };
+  /** SMTP-Zugang für E-Mails an Inhaber·innen; fehlt er, wird nichts versendet */
+  smtp?: { host: string; port: number; secure: boolean; user?: string; password?: string; from: string };
   signupEnabled?: boolean;
   stripe?: { secretKey?: string; webhookSecret?: string; chainCouponId?: string; automaticTax: boolean };
   meta?: { appId?: string; embeddedSignupConfigId?: string };
@@ -244,6 +264,9 @@ export function parseConfig(
         maxHistoryMessages: env.ASSISTANT_MAX_HISTORY_MESSAGES,
         dailyModelCallLimit: env.ASSISTANT_DAILY_MODEL_CALL_LIMIT,
       },
+      smtp: env.SMTP_HOST && env.SMTP_FROM
+        ? { host: env.SMTP_HOST, port: env.SMTP_PORT, secure: env.SMTP_SECURE || env.SMTP_PORT === 465, user: env.SMTP_USER, password: env.SMTP_PASSWORD, from: env.SMTP_FROM.trim() }
+        : undefined,
       cronSecret: env.CRON_SECRET,
       encryptionKey: env.APP_ENCRYPTION_KEY,
       magicline: { baseUrl: env.MAGICLINE_API_BASE_URL, apiKey: env.MAGICLINE_API_KEY },

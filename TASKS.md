@@ -43,7 +43,7 @@ Werte als verständliche Meldung in der UI – nie stiller Fallback · (4) Einri
 | 63 | `feat/booking-deposits` | Anzahlungs-/Zahlungslinks für Buchungen über Stripe Connect (Betrieb als Händler, Direktzahlungen, Accounts v2) – aus 43 herausgelöst, braucht die Entscheidung „Connect-Plattform ja/nein“ (HANDOFF H7) | ⏳ | |
 | 44 | `feat/calendar-sync` | Google Calendar und Microsoft 365 per OAuth (Zwei-Wege-Sync der Belegung), iCal-Export je Betrieb/Ressource | ⏳ | |
 | 45 | `feat/branch-software` | Clients nach öffentlicher Doku bzw. dokumentierte Stubs: Magicline (Fitness), Shore (Beauty), Beds24/Apaleo (Hotel), resmio/Quandoo (Restaurant) hinter `CrmProvider`/`SchedulingProvider` | ⏳ | |
-| 46 | `feat/email-smtp` | SMTP-Adapter; Einladungen, Budgetwarnungen (T3), neue Anfrage ans Team, Grundlage für den Wochenbericht | ⏳ | |
+| 46 | `feat/email-smtp` | SMTP-Adapter; Budgetwarnungen (T3), neue Anfrage ans Team, Grundlage für den Wochenbericht (Einladungen laufen weiter über Supabase Auth) | 🚧 | |
 | 47 | `docs/telephony-interface` | Nur Interface + Architektur-Notiz (Twilio ConversationRelay mit denselben Tools über MCP) – keine Implementierung | ⏳ | |
 
 ## Phase C – Konkurrenzfähigkeit & Erlebnis
