@@ -35,7 +35,8 @@ export interface SchedulingProvider {
   getService(businessId: string, code: string): Promise<ServiceInfo | null>;
   getResources(businessId: string): Promise<ResourceInfo[]>;
   getBookingLeadMinutes(businessId: string): Promise<number>;
-  getAvailability(businessId: string, resourceIds: string[], from: Date, to: Date): Promise<{ rules: AvailabilityRule[]; busy: BusyInterval[] }>;
+  /** `now` bestimmt, welche Reservierungen der Warteliste noch gelten (Standard: jetzt). */
+  getAvailability(businessId: string, resourceIds: string[], from: Date, to: Date, now?: Date): Promise<{ rules: AvailabilityRule[]; busy: BusyInterval[] }>;
   book(request: BookingRequest): Promise<{ status: BookingStatus; bookingId?: string }>;
   /** Nur Terminquellen mit Stay-Modell; fehlt die Methode, bucht die Assistentin keine Aufenthalte. */
   bookStay?(request: StayRequest): Promise<{ status: BookingStatus; bookingId?: string }>;
@@ -69,8 +70,8 @@ export function createSupabaseSchedulingProvider(db: Db, config?: AppConfig): Sc
       const { data } = await db.from("businesses").select("booking_lead_minutes").eq("id", businessId).single();
       return data?.booking_lead_minutes ?? 120;
     },
-    async getAvailability(businessId, resourceIds, from, to) {
-      const [{ data: rules }, { data: busy }] = await Promise.all([
+    async getAvailability(businessId, resourceIds, from, to, now = new Date()) {
+      const [{ data: rules }, { data: busy }, { data: holds }] = await Promise.all([
         db.from("availability").select("resource_id, weekday, start_time, end_time").eq("business_id", businessId).in("resource_id", resourceIds),
         db
           .from("bookings")
@@ -81,7 +82,22 @@ export function createSupabaseSchedulingProvider(db: Db, config?: AppConfig): Sc
           .in("resource_id", resourceIds)
           .lt("starts_at", to.toISOString())
           .gt("ends_at", from.toISOString()),
+        // Plätze, die gerade jemandem von der Warteliste angeboten sind, bleiben kurz reserviert
+        db
+          .from("waitlist_entries")
+          .select("held_resource_id, held_starts_at, held_ends_at")
+          .eq("business_id", businessId)
+          .eq("status", "offered")
+          .gt("hold_until", now.toISOString())
+          .in("held_resource_id", resourceIds)
+          .lt("held_starts_at", to.toISOString())
+          .gt("held_ends_at", from.toISOString()),
       ]);
+      const held = (holds ?? []).flatMap((h) =>
+        h.held_resource_id && h.held_starts_at && h.held_ends_at
+          ? [{ resourceId: h.held_resource_id, startsAt: new Date(h.held_starts_at), endsAt: new Date(h.held_ends_at), partySize: Number.MAX_SAFE_INTEGER }]
+          : [],
+      );
       const internal = (busy ?? []).map((b) => ({ resourceId: b.resource_id, startsAt: new Date(b.starts_at), endsAt: new Date(b.ends_at), partySize: b.party_size }));
       // Verbundener Kalender (Google/Microsoft): dort belegte Zeiten blockieren die Ressource(n) vollständig.
       // Gilt die Verbindung für eine bestimmte Ressource, nur diese – sonst alle (Ein-Personen-Betrieb).
@@ -93,7 +109,7 @@ export function createSupabaseSchedulingProvider(db: Db, config?: AppConfig): Sc
       );
       return {
         rules: (rules ?? []).map((r) => ({ resourceId: r.resource_id, weekday: r.weekday, start: r.start_time, end: r.end_time })),
-        busy: [...internal, ...blocked],
+        busy: [...internal, ...blocked, ...held],
       };
     },
     async book(r) {

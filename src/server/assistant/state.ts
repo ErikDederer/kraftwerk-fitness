@@ -27,6 +27,33 @@ const stateSchema = z.object({
       asking: z.string().regex(/^[a-z][a-z0-9_]{1,39}$/).optional(),
     })
     .optional(),
+  myBookings: z
+    .array(
+      z.object({
+        ref: z.string().regex(/^B[1-3]$/),
+        bookingId: z.uuid(),
+        label: z.string().max(120),
+        resourceName: z.string().max(80),
+        serviceName: z.string().max(80),
+        serviceCode: z.string().regex(SERVICE_CODE_RE).optional(),
+        partySize: z.number().int().min(1).max(500).optional(),
+        stay: z.boolean().optional(),
+      }),
+    )
+    .max(3)
+    .optional(),
+  bookingIntent: z.enum(["cancel", "reschedule", "info"]).optional(),
+  pendingBookingRef: z.string().regex(/^B[1-3]$/).optional(),
+  rescheduleRef: z.string().regex(/^B[1-3]$/).optional(),
+  waitlistWish: z
+    .object({
+      service: z.string().regex(SERVICE_CODE_RE),
+      from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      timeOfDay: z.enum(["morning", "midday", "afternoon", "evening", "any"]),
+      party: z.number().int().min(1).max(500),
+    })
+    .optional(),
 });
 
 /** Liest den gespeicherten Zustand defensiv; Ungültiges wird verworfen. */

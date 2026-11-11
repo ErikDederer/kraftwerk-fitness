@@ -22,3 +22,19 @@ export async function cancelBooking(bookingId: string): Promise<ActionResult> {
     return { ok: false, error: "Die Aktion konnte nicht ausgeführt werden." };
   }
 }
+
+export async function removeWaitlistEntry(entryId: string): Promise<ActionResult> {
+  try {
+    const ctx = await requireStaff();
+    const id = z.uuid().safeParse(entryId);
+    if (!id.success) return { ok: false, error: "Ungültiger Eintrag." };
+    if (!rateLimit(`waitlist:${ctx.userId}`, 30, 60_000).ok) return { ok: false, error: "Zu viele Aktionen." };
+    const { error } = await ctx.db.rpc("staff_remove_waitlist_entry", { p_entry_id: id.data });
+    if (error) return { ok: false, error: "Eintrag nicht gefunden oder keine Berechtigung." };
+    revalidatePath("/termine");
+    return { ok: true };
+  } catch (e) {
+    if (e instanceof AuthorizationError) return { ok: false, error: e.message };
+    return { ok: false, error: "Die Aktion konnte nicht ausgeführt werden." };
+  }
+}

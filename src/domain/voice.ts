@@ -30,6 +30,10 @@ export type CustomerTexts = {
   bookingLink: (url: string) => string;
   membershipStatus: Record<"completed" | "sent" | "unknown" | "not_sent", string>;
   reminder: string;
+  /** Erinnerung vor einer Buchung; `what` = Leistung und Zeitpunkt, z. B. „Probetraining, Freitag, 13. November, 17:00 Uhr (Jonas)“ */
+  bookingReminder: (what: string) => string;
+  /** Angebot von der Warteliste; `what` = Leistung, Zeitpunkt und Ressource */
+  waitlistOffer: (what: string, holdHours: number) => string;
 };
 
 const DU = (v: BusinessVoice): CustomerTexts => ({
@@ -57,6 +61,10 @@ const DU = (v: BusinessVoice): CustomerTexts => ({
     not_sent: "Du hast von uns noch keinen Anmeldelink erhalten. Soll ich ihn dir schicken?",
   },
   reminder: `Hallo, hier ist noch einmal ${v.assistantName}, die digitale Assistenz (KI) von ${v.businessName}. Du hattest dir gestern den Link zur Online-Anmeldung schicken lassen. Falls du dazu Fragen hast, antworte einfach hier. Dies ist die einzige Erinnerung – mit „Stopp“ erhältst du keine weiteren Nachrichten.`,
+  bookingReminder: (what) =>
+    `Hallo, hier ist ${v.assistantName}, die digitale Assistenz (KI) von ${v.businessName}. Kurze Erinnerung: ${what}. Wir freuen uns auf dich! Passt es doch nicht? Antworte einfach hier – ich verschiebe oder sage für dich ab.`,
+  waitlistOffer: (what, holdHours) =>
+    `Hallo, hier ist ${v.assistantName}, die digitale Assistenz (KI) von ${v.businessName}. Gute Nachricht von der Warteliste – es ist etwas frei geworden: ${what}. Soll ich das für dich buchen? Antworte einfach mit „Ja“. Der Platz ist ${holdHours} Stunden für dich reserviert.`,
 });
 
 const SIE = (v: BusinessVoice): CustomerTexts => ({
@@ -84,6 +92,10 @@ const SIE = (v: BusinessVoice): CustomerTexts => ({
     not_sent: "Sie haben von uns noch keinen Anmeldelink erhalten. Soll ich ihn Ihnen schicken?",
   },
   reminder: `Guten Tag, hier ist noch einmal ${v.assistantName}, die digitale Assistenz (KI) von ${v.businessName}. Sie hatten sich gestern den Link zur Online-Anmeldung schicken lassen. Falls Sie dazu Fragen haben, antworten Sie einfach hier. Dies ist die einzige Erinnerung – mit „Stopp“ erhalten Sie keine weiteren Nachrichten.`,
+  bookingReminder: (what) =>
+    `Guten Tag, hier ist ${v.assistantName}, die digitale Assistenz (KI) von ${v.businessName}. Kurze Erinnerung: ${what}. Wir freuen uns auf Sie! Passt es doch nicht? Antworten Sie einfach hier – ich verschiebe oder sage für Sie ab.`,
+  waitlistOffer: (what, holdHours) =>
+    `Guten Tag, hier ist ${v.assistantName}, die digitale Assistenz (KI) von ${v.businessName}. Gute Nachricht von der Warteliste – es ist etwas frei geworden: ${what}. Soll ich das für Sie buchen? Antworten Sie einfach mit „Ja“. Der Platz ist ${holdHours} Stunden für Sie reserviert.`,
 });
 
 export function customerTexts(v: BusinessVoice): CustomerTexts {

@@ -6,6 +6,7 @@ import { ExternalBookingNotice, InquiriesView } from "@/components/inquiries/inq
 import { OccupancyView } from "@/components/occupancy/occupancy-view";
 import { resourceColor } from "@/components/calendar/resource-colors";
 import { PageHeader } from "@/components/page-header";
+import { WaitlistCard } from "@/components/waitlist/waitlist-card";
 import { Button } from "@/components/ui/button";
 import { layoutLanes } from "@/domain/calendar";
 import { computeSlots } from "@/domain/slots";
@@ -122,6 +123,8 @@ export default async function TerminePage({ searchParams }: PageProps<"/termine"
           </div>
         }
       />
+
+      <WaitlistCard ctx={ctx} />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm font-medium" aria-live="polite">

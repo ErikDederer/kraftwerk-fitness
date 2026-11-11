@@ -49,6 +49,14 @@ export const toolSchemas = {
     .strict(),
   select_slot: z.object({ slot_id: z.string().regex(/^S[1-3]$/) }).strict(),
   create_booking: z.object({ slot_id: z.string().regex(/^S[1-3]$/) }).strict(),
+  join_waitlist: z.object({}).strict(),
+  get_my_bookings: z
+    .object({ intent: z.enum(["cancel", "reschedule", "info"]).describe("Was die Kundin möchte: absagen, verschieben oder nur nachsehen") })
+    .strict(),
+  select_booking: z
+    .object({ booking_ref: z.string().regex(/^B[1-3]$/), intent: z.enum(["cancel", "reschedule"]) })
+    .strict(),
+  cancel_booking: z.object({ booking_ref: z.string().regex(/^B[1-3]$/) }).strict(),
   get_membership_status: z.object({}).strict(),
   get_membership_link: z.object({}).strict(),
   create_inquiry: z
@@ -76,6 +84,14 @@ export const toolDescriptions: Record<ToolName, string> = {
     "Merkt den vom Kunden gewählten Vorschlag vor und liefert die Details für die Bestätigungsrückfrage. Bucht noch nicht.",
   create_booking:
     "Bucht den zuvor mit select_slot vorgemerkten Termin verbindlich. Nur nach ausdrücklicher Bestätigung des Kunden aufrufen. Erst nach Erfolg darf die Buchung bestätigt werden.",
+  join_waitlist:
+    "Setzt den Kontakt für den zuletzt erfolglos gesuchten Zeitraum auf die Warteliste. Nur aufrufen, wenn find_availability keine Termine fand (waitlist_possible) UND der Kunde ausdrücklich zugestimmt hat. Der Betrieb meldet sich dann einmal, sobald etwas frei wird.",
+  get_my_bookings:
+    "Listet die kommenden Buchungen dieses Kontakts (höchstens drei) mit booking_ref (B1–B3). Immer zuerst aufrufen, wenn jemand absagen, verschieben oder den eigenen Termin wissen möchte.",
+  select_booking:
+    "Merkt eine Buchung aus get_my_bookings zur Absage (intent=cancel) oder zum Verschieben (intent=reschedule) vor. Sagt noch nichts ab. Beim Verschieben danach wie gewohnt einen neuen Termin suchen und buchen – die alte Buchung sagt der Server erst nach der neuen ab.",
+  cancel_booking:
+    "Sagt die zuvor mit select_booking (intent=cancel) vorgemerkte Buchung verbindlich ab. Nur nach ausdrücklicher Bestätigung des Kunden aufrufen. Erst nach status=cancelled darf die Absage bestätigt werden.",
   get_membership_status: "Liefert den bekannten Status der Online-Anmeldung dieses Kontakts.",
   get_membership_link:
     "Sendet dem Kontakt den Link zur Online-Anmeldung als separate Nachricht. Der Link wird vom Server erzeugt.",

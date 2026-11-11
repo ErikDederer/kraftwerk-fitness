@@ -24,6 +24,7 @@ export type RunResult =
       bookingService?: ServiceCode;
       bookingParty?: number;
       lead?: LeadDraft | null;
+      dropBookingIntent?: boolean;
       toolCalls: string[];
       usage: ModelUsage;
     }
@@ -90,6 +91,7 @@ export async function runAssistant(opts: {
           bookingService: response.bookingService,
           bookingParty: response.bookingParty,
           lead: response.lead,
+          dropBookingIntent: response.dropBookingIntent,
           toolCalls,
           usage,
         };

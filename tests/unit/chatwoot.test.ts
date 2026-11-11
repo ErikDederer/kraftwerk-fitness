@@ -163,6 +163,14 @@ describe("Chatwoot-HTTP-Client", () => {
     await client.assignTeam(900, 3);
     expect((log[0].init.headers as Record<string, string>).api_access_token).toBe("tok");
     expect(JSON.parse(String(log[0].init.body))).toEqual({ content: "Hallo", message_type: "outgoing", private: false });
+    // Vorlage (z. B. Terminerinnerung außerhalb des 24-Stunden-Fensters): Parameter im Format von Chatwoot
+    await client.sendMessage(900, "Hallo Kim, kurze Erinnerung: Probetraining.", { template: { name: "termin_erinnerung", language: "de", category: "utility", params: ["Kim", "Probetraining"] } });
+    expect(JSON.parse(String(log.at(-1)!.init.body))).toEqual({
+      content: "Hallo Kim, kurze Erinnerung: Probetraining.",
+      message_type: "outgoing",
+      private: false,
+      template_params: { name: "termin_erinnerung", category: "UTILITY", language: "de", processed_params: { "1": "Kim", "2": "Probetraining" } },
+    });
     expect(JSON.parse(String(log[2].init.body))).toEqual({ labels: ["vip", "team-erforderlich"] });
     expect(JSON.parse(String(log[3].init.body))).toEqual({ status: "open" });
     expect(JSON.parse(String(log[4].init.body))).toEqual({ team_id: 3 });

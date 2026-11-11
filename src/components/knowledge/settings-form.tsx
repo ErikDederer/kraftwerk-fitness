@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { updateBusinessSettings, updateExternalBookingLink } from "@/server/actions/knowledge";
 
-type Settings = { assistant_enabled: boolean; followup_enabled: boolean; booking_lead_minutes: number };
+type Settings = { assistant_enabled: boolean; followup_enabled: boolean; booking_lead_minutes: number; booking_reminder_hours: 2 | 24 | 48 | null };
 
 function Row({ id, label, hint, info, children }: { id: string; label: string; hint: string; info?: string; children: React.ReactNode }) {
   return (
@@ -135,6 +135,31 @@ export function SettingsForm({
             )}
           </form>
         </div>
+      )}
+      {ownCalendar && (
+        <Row
+          id="booking-reminder"
+          label="Erinnerung vor dem Termin"
+          hint="Kurze Nachricht im Chat. Verschieben oder absagen geht direkt per Antwort."
+          info="Höchstens eine Erinnerung je Buchung, nie nach einer Abmeldung. Bei WhatsApp außerhalb von 24 Stunden nach der letzten Nachricht nur mit freigegebener Vorlage „termin_erinnerung“ – sonst entfällt sie."
+        >
+          <select
+            id="booking-reminder"
+            aria-describedby="booking-reminder-hint"
+            className="h-8 rounded-md border bg-card px-2 text-sm"
+            value={s.booking_reminder_hours === null ? "off" : String(s.booking_reminder_hours)}
+            disabled={!canEdit || pending}
+            onChange={(e) => {
+              const v = e.currentTarget.value;
+              save({ ...s, booking_reminder_hours: v === "off" ? null : (Number(v) as 2 | 24 | 48) });
+            }}
+          >
+            <option value="off">Aus</option>
+            <option value="2">2 Stunden vorher</option>
+            <option value="24">1 Tag vorher</option>
+            <option value="48">2 Tage vorher</option>
+          </select>
+        </Row>
       )}
       {ownCalendar && <Row id="lead" label="Mindestvorlauf für Buchungen (Minuten)" hint="So viele Minuten vorher muss spätestens gebucht werden.">
         <form

@@ -9,6 +9,9 @@ export const AWAITING = [
   "handoff_offer",
   "followup_consent",
   "lead_field",
+  "booking_choice",
+  "cancel_confirmation",
+  "waitlist_offer",
 ] as const;
 export type Awaiting = (typeof AWAITING)[number];
 
@@ -43,6 +46,28 @@ export type AssistantState = {
   pendingSlotId?: string;
   /** Anfrage in Arbeit (Lead-Modus): bisherige Angaben und das Feld, nach dem zuletzt gefragt wurde */
   lead?: LeadDraft;
+  /** Kommende Buchungen dieses Kontakts (B1–B3), zuletzt vom Server aufgelistet – für Absage und Umbuchung */
+  myBookings?: BookingRef[];
+  bookingIntent?: BookingIntent;
+  /** Zur Absage vorgemerkt, wartet auf ausdrückliche Bestätigung */
+  pendingBookingRef?: string;
+  /** Wird verschoben: Nach der neuen Buchung sagt der Server diese Buchung ab */
+  rescheduleRef?: string;
+  /** Zuletzt erfolglose Suche – nur dafür darf ein Eintrag in die Warteliste entstehen */
+  waitlistWish?: import("@/domain/waitlist").WaitlistWish;
+};
+
+export type BookingIntent = "cancel" | "reschedule" | "info";
+/** Vom Server gespeicherter Verweis auf eine Buchung; nur der Server erzeugt die Kennungen. */
+export type BookingRef = {
+  ref: string;
+  bookingId: string;
+  label: string;
+  resourceName: string;
+  serviceName: string;
+  serviceCode?: ServiceCode;
+  partySize?: number;
+  stay?: boolean;
 };
 
 export type LeadDraft = { fields: Record<string, string>; asking?: string };
@@ -78,6 +103,8 @@ export type ModelResponse =
       bookingParty?: number;
       /** Nur vom Mock: Zwischenstand einer Anfrage (null = verwerfen); der Server prüft die Felder gegen das Paket. */
       lead?: LeadDraft | null;
+      /** Nur vom Mock: Absage/Umbuchung abgebrochen – Vormerkungen verwerfen */
+      dropBookingIntent?: boolean;
       usage?: ModelUsage;
     };
 

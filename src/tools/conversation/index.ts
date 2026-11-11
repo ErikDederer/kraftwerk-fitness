@@ -7,6 +7,7 @@ import type { CustomerTexts, BusinessVoice } from "@/domain/voice";
 import type { AppConfig } from "@/server/config";
 import type { Db } from "@/server/supabase/clients";
 import { bookingHandlers } from "./booking";
+import { changeHandlers } from "./changes";
 import { leadHandlers } from "./leads";
 import { membershipHandlers } from "./membership";
 
@@ -36,6 +37,8 @@ export type ToolContext = {
   texts: CustomerTexts;
   /** Vom Server festgelegte Folgefrage nach der Antwort (z. B. Einwilligung in eine Erinnerung) */
   postReply?: { text: string; awaiting: Awaiting };
+  /** In diesem Lauf frisch vorgemerkt (Termin bzw. Absage) – bleibt bis zur nächsten Kundennachricht gültig */
+  fresh?: { slot?: boolean; booking?: boolean; waitlist?: boolean };
 };
 
 export type Handler<N extends ToolName> = (ctx: ToolContext, args: ToolArgs<N>) => Promise<ToolOutcome>;
@@ -68,10 +71,10 @@ const baseHandlers: HandlerMap = {
   },
 };
 
-const handlers: HandlerMap = { ...baseHandlers, ...bookingHandlers, ...membershipHandlers, ...leadHandlers };
+const handlers: HandlerMap = { ...baseHandlers, ...bookingHandlers, ...changeHandlers, ...membershipHandlers, ...leadHandlers };
 
 const MEMBERSHIP_TOOLS: ToolName[] = ["get_membership_status", "get_membership_link"];
-const BOOKING_TOOLS: ToolName[] = ["find_availability", "find_stay", "select_slot", "create_booking"];
+const BOOKING_TOOLS: ToolName[] = ["find_availability", "find_stay", "select_slot", "create_booking", "get_my_bookings", "select_booking", "cancel_booking", "join_waitlist"];
 
 /**
  * Werkzeuge je Betrieb: Online-Anmeldung nur mit membership_flow; Kalender weder bei Leads noch mit
@@ -90,6 +93,8 @@ export function availableTools(branch?: Pick<PromptBranch, "bookingModel" | "mem
       // Termine suchen im Slot-Modell, Zeiträume im Stay-Modell – Auswahl und Buchung sind gleich
       if (t === "find_availability") return branch.bookingModel !== "stay";
       if (t === "find_stay") return branch.bookingModel === "stay";
+      // Warteliste nur für Termine mit Uhrzeit
+      if (t === "join_waitlist") return branch.bookingModel !== "stay";
       return true;
     }
     if (t === "create_inquiry") return lead;

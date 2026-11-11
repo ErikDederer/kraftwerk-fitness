@@ -35,6 +35,7 @@ const settingsSchema = z.object({
   assistant_enabled: z.boolean(),
   followup_enabled: z.boolean(),
   booking_lead_minutes: z.number().int().min(0).max(10080),
+  booking_reminder_hours: z.union([z.literal(2), z.literal(24), z.literal(48)]).nullable(),
 });
 
 export async function updateBusinessSettings(input: z.infer<typeof settingsSchema>): Promise<ActionResult> {
