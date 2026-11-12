@@ -208,6 +208,11 @@ Umgesetzt und mit Vertragstests abgesichert; es fehlen nur die OAuth-Clients der
 - **Handy verloren:** Faktor im Supabase-Dashboard entfernen (Authentication → Users → Person → Factors). Wiederherstellungscodes gibt es nicht.
 - Stand und offene Punkte: `docs/SECURITY.md` Abschnitt 9.
 
+### T16 Sicherung, Wiederherstellung, Testumgebung (Aufgaben 60, 61)
+- **Geprüft:** Wiederherstellung der App-Datenbank in eine leere Datenbank (`pnpm backup:check`, auch in der CI): Zeilen, Prüfsumme der Nachrichten, RLS, Richtlinien, Rechte und Funktionen stimmen überein; ohne Anmeldung ist nichts sichtbar.
+- **Noch zu tun (H9, rund 1 Stunde):** nächtlichen Lauf von `scripts/backup-app-db.sh` auf dem Server einrichten (Cron), Ablage verschlüsselt außerhalb des Servers; einmal im Quartal die Wiederherstellung in ein leeres Supabase-Projekt üben (`RESTORE_SCHEMAS="public private"`, Konten stellt Supabase wieder her bzw. werden neu eingeladen).
+- **Testumgebung:** `docs/STAGING.md` – Einrichtung (rund 1 Stunde), `scripts/staging-check.sh <Adresse>` und die Checkliste von Hand vor jeder Veröffentlichung.
+
 ## Go-Live-Reihenfolge
 
 Abhaken von oben nach unten. Was die App betrifft, ist umgesetzt und getestet; offen sind nur die Punkte, die Zugänge,

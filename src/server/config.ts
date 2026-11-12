@@ -32,6 +32,8 @@ const envSchema = z
       error: "APP_MODE muss 'demo' oder 'connected' sein",
     }),
     APP_BASE_URL: z.url({ error: "APP_BASE_URL muss eine gültige URL sein" }),
+    // Staging = Testumgebung mit echten Anbindungen im Testmodus: nie in Suchmaschinen, nie mit Live-Zahlungsschlüsseln
+    APP_STAGE: z.enum(["production", "staging"], { error: "APP_STAGE muss 'production' oder 'staging' sein" }).default("production"),
     NEXT_PUBLIC_SUPABASE_URL: z.url(),
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().min(20),
     SUPABASE_SECRET_KEY: z.string().min(20),
@@ -127,6 +129,14 @@ const envSchema = z
         ctx.addIssue({ code: "custom", path: ["APP_ENCRYPTION_KEY"], message: "wird für Kalender-Verbindungen benötigt (Zugangsdaten werden verschlüsselt gespeichert)" });
       }
     }
+    if (env.APP_STAGE === "staging") {
+      if (env.STRIPE_SECRET_KEY && /^(sk|rk)_live_/.test(env.STRIPE_SECRET_KEY)) {
+        ctx.addIssue({ code: "custom", path: ["STRIPE_SECRET_KEY"], message: "In der Testumgebung (APP_STAGE=staging) nur Test-Schlüssel (sk_test_/rk_test_)" });
+      }
+      if (!/(^|[.-])(staging|stage|test|preview|dev|localhost)([.-]|:|$)/.test(new URL(env.APP_BASE_URL).host)) {
+        ctx.addIssue({ code: "custom", path: ["APP_BASE_URL"], message: "In der Testumgebung muss die Adresse als Test erkennbar sein (z. B. staging.deine-domain.de)" });
+      }
+    }
     if (env.SMTP_HOST) {
       // „Name <adresse@domain>“ oder nur die Adresse
       const address = /<([^<>]+)>\s*$/.exec(env.SMTP_FROM ?? "")?.[1] ?? (env.SMTP_FROM ?? "").trim();
@@ -171,6 +181,8 @@ const envSchema = z
 export type AppConfig = {
   mode: "demo" | "connected";
   isDemo: boolean;
+  /** Testumgebung (Staging): nicht indexieren, Hinweis in der App, keine Live-Zahlungsschlüssel */
+  isStaging: boolean;
   baseUrl: string;
   supabase: { url: string; publishableKey: string; secretKey: string };
   assistant: {
@@ -270,6 +282,7 @@ export function parseConfig(
     config: {
       mode: env.APP_MODE,
       isDemo: env.APP_MODE === "demo",
+      isStaging: env.APP_STAGE === "staging",
       baseUrl: env.APP_BASE_URL.replace(/\/$/, ""),
       supabase: {
         url: env.NEXT_PUBLIC_SUPABASE_URL,

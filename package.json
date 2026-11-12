@@ -17,6 +17,7 @@
     "db:reset": "supabase db reset && pnpm db:seed",
     "db:seed": "tsx scripts/seed.ts",
     "perf:explain": "tsx scripts/perf-explain.ts",
+    "backup:check": "sh scripts/restore-check.sh",
     "branches:sql": "tsx scripts/branch-packages/generate.ts",
     "db:types": "supabase gen types typescript --local > src/lib/database.types.ts",
     "check": "pnpm lint && pnpm typecheck && pnpm test"

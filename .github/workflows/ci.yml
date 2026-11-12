@@ -54,6 +54,8 @@ jobs:
           git diff --exit-code src/lib/database.types.ts
       - run: pnpm db:seed
       - run: pnpm test:db
+      - name: Sicherung und Wiederherstellung in eine leere Datenbank
+        run: pnpm backup:check
       # Systempakete kommen von den Ubuntu-Spiegeln; fallen sie aus, genügt der Browser allein (die Runner bringen die Bibliotheken mit)
       - run: pnpm exec playwright install --with-deps chromium || pnpm exec playwright install chromium
       - run: pnpm test:e2e

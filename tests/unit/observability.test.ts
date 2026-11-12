@@ -136,3 +136,25 @@ describe("Konfiguration", () => {
     expect(parseConfig({ ...base, SENTRY_DSN: "https://sentry.example/1" }, "development").ok).toBe(false);
   });
 });
+
+describe("Testumgebung (Staging)", () => {
+  const base = {
+    APP_MODE: "demo",
+    NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321",
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_xxxxxxxxxxxxxxxxxxxx",
+    SUPABASE_SECRET_KEY: "sb_secret_xxxxxxxxxxxxxxxxxxxxxxxxxx",
+  };
+  it("Standard ist der echte Betrieb; Staging braucht eine erkennbare Test-Adresse", () => {
+    const prod = parseConfig({ ...base, APP_BASE_URL: "https://app.tresen.example" }, "development");
+    expect(prod.ok && prod.config.isStaging).toBe(false);
+    const staging = parseConfig({ ...base, APP_BASE_URL: "https://staging.tresen.example", APP_STAGE: "staging" }, "development");
+    expect(staging.ok && staging.config.isStaging).toBe(true);
+    expect(parseConfig({ ...base, APP_BASE_URL: "https://app.tresen.example", APP_STAGE: "staging" }, "development").ok).toBe(false);
+    expect(parseConfig({ ...base, APP_BASE_URL: "http://localhost:3000", APP_STAGE: "staging" }, "development").ok).toBe(true);
+  });
+  it("Live-Zahlungsschlüssel werden in der Testumgebung abgelehnt", () => {
+    const env = { ...base, APP_BASE_URL: "https://staging.tresen.example", APP_STAGE: "staging" };
+    expect(parseConfig({ ...env, STRIPE_SECRET_KEY: "rk_live_" + "x".repeat(24) }, "development").ok).toBe(false);
+    expect(parseConfig({ ...env, STRIPE_SECRET_KEY: "rk_test_" + "x".repeat(24) }, "development").ok).toBe(true);
+  });
+});
