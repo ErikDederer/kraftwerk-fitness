@@ -1,0 +1,42 @@
+# Öffentliche Demo von Tresen AI auf Render (Frankfurt, kostenloser Tarif).
+# Geheimnisse (sync: false) werden im Render-Dashboard gesetzt und stehen nie im Repository.
+services:
+  - type: web
+    name: tresen-ai
+    runtime: node
+    region: frankfurt
+    plan: free
+    branch: dev
+    autoDeploy: false
+    # next.config.ts baut „standalone“: Der Server liegt unter .next/standalone und braucht die statischen Dateien daneben
+    buildCommand: pnpm install --frozen-lockfile && pnpm run build && cp -r .next/static .next/standalone/.next/static && if [ -d public ]; then cp -r public .next/standalone/public; fi
+    startCommand: node .next/standalone/server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: HOSTNAME
+        value: 0.0.0.0
+      - key: APP_MODE
+        value: demo
+      - key: DEMO_ALLOW_PRODUCTION
+        value: "true"
+      - key: PUBLIC_DEMO
+        value: "true"
+      - key: ASSISTANT_PROVIDER
+        value: mock
+      - key: APP_BASE_URL
+        value: https://tresen-ai.onrender.com
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: APP_ENCRYPTION_KEY
+        sync: false
+      - key: CRON_SECRET
+        sync: false
+      # Passwort der Demo-Konten: der stündliche Reset stellt es wieder her
+      - key: SEED_STAFF_PASSWORD
+        sync: false

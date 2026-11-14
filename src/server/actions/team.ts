@@ -1,5 +1,6 @@
 "use server";
 
+import { publicDemoBlock } from "@/server/demo/public-demo";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -39,6 +40,9 @@ async function sendInviteMail(config: AppConfig, email: string, link: string): P
 
 /** Teammitglied einladen (Inhaber·in/Admin). Der Link wird zusätzlich angezeigt, falls die E-Mail nicht ankommt. */
 export async function inviteMember(input: z.input<typeof inviteSchema>): Promise<ActionResult<InviteResult>> {
+  // In der öffentlichen Demo gesperrt (wirkt nach außen, verändert Konten oder nimmt echte Daten auf)
+  const demoBlock = publicDemoBlock();
+  if (demoBlock) return demoBlock;
   try {
     const ctx = await requireStaff(["owner", "admin"]);
     const parsed = inviteSchema.safeParse(input);
@@ -59,6 +63,9 @@ export async function inviteMember(input: z.input<typeof inviteSchema>): Promise
 }
 
 export async function revokeInvitation(id: string): Promise<ActionResult> {
+  // In der öffentlichen Demo gesperrt (wirkt nach außen, verändert Konten oder nimmt echte Daten auf)
+  const demoBlock = publicDemoBlock();
+  if (demoBlock) return demoBlock;
   try {
     const ctx = await requireStaff(["owner", "admin"]);
     if (!z.uuid().safeParse(id).success) return { ok: false, error: "Ungültige Einladung." };
@@ -72,6 +79,9 @@ export async function revokeInvitation(id: string): Promise<ActionResult> {
 }
 
 export async function removeMember(userId: string): Promise<ActionResult> {
+  // In der öffentlichen Demo gesperrt (wirkt nach außen, verändert Konten oder nimmt echte Daten auf)
+  const demoBlock = publicDemoBlock();
+  if (demoBlock) return demoBlock;
   try {
     const ctx = await requireStaff(["owner", "admin"]);
     if (!z.uuid().safeParse(userId).success) return { ok: false, error: "Ungültig." };
@@ -108,6 +118,9 @@ async function joinAndGo(token: string, displayName: string): Promise<AcceptStat
  * dass die Person die Einladungs-E-Mail erhalten hat. Bestehende Konten melden sich erst an.
  */
 export async function acceptInvitation(_prev: AcceptState, formData: FormData): Promise<AcceptState> {
+  // In der öffentlichen Demo gesperrt (wirkt nach außen, verändert Konten oder nimmt echte Daten auf)
+  const demoBlock = publicDemoBlock();
+  if (demoBlock) return demoBlock;
   getConfig();
   const parsed = acceptSchema.safeParse({
     token: formData.get("token"),

@@ -7,7 +7,8 @@ import { safeNextPath } from "@/domain/team";
 import { ACTIVE_BUSINESS_COOKIE } from "@/server/auth/context";
 import { getConfig } from "@/server/config";
 import { rateLimit } from "@/server/rate-limit";
-import { createUserClient } from "@/server/supabase/clients";
+import { demoOwnerEmail, removeSecondFactors, resetPublicDemoIfDue } from "@/server/demo/public-demo";
+import { createServiceClient, createUserClient } from "@/server/supabase/clients";
 
 export type LoginState = { error?: string };
 
@@ -73,5 +74,29 @@ export async function switchBusiness(formData: FormData) {
     path: "/",
     maxAge: 60 * 60 * 24 * 180,
   });
+  redirect("/start");
+}
+
+/**
+ * Öffentliche Demo: Zugang mit einem Klick. Der Server meldet den fiktiven Demo-Zugang an – ohne Passwort,
+ * über einen einmaligen Anmeldelink, den nur der Server sieht. Vorher wird die Demo bei Bedarf zurückgesetzt.
+ */
+export async function enterDemo(): Promise<void> {
+  const config = getConfig();
+  if (!config.publicDemo) redirect("/login");
+  const h = await headers();
+  const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
+  if (!(await rateLimit(`demo-enter:${ip}`, 20, 10 * 60_000)).ok) redirect("/login?grund=demo-limit");
+
+  const svc = createServiceClient();
+  await resetPublicDemoIfDue(svc, config);
+  await removeSecondFactors(svc);
+  const { data: link, error } = await svc.auth.admin.generateLink({ type: "magiclink", email: await demoOwnerEmail(svc) });
+  const tokenHash = link?.properties?.hashed_token;
+  if (error || !tokenHash) redirect("/login?grund=demo-fehler");
+  const db = await createUserClient();
+  const { error: verifyError } = await db.auth.verifyOtp({ type: "magiclink", token_hash: tokenHash });
+  if (verifyError) redirect("/login?grund=demo-fehler");
+  (await cookies()).delete(ACTIVE_BUSINESS_COOKIE);
   redirect("/start");
 }

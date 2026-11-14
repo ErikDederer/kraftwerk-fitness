@@ -221,6 +221,14 @@ Umgesetzt und mit Vertragstests abgesichert; es fehlen nur die OAuth-Clients der
 - **Nicht durch Doku belegt:** Wo Chatwoot das `referral` einer Click-to-WhatsApp-Anzeige im Webhook durchreicht. Tresen prüft die naheliegenden Stellen; mit einer echten Anzeige einmal testen (Kontakt sollte Herkunft „WhatsApp-Anzeige“ zeigen).
 - `META_GRAPH_VERSION` (Standard `v24.0`) bei Abkündigung anheben.
 
+### T18 Öffentliche Demo (Render + eigenes Supabase-Projekt)
+- **Schalter:** `PUBLIC_DEMO=true` (nur mit `APP_MODE=demo`). Wirkung: Knopf „Demo ansehen“ auf Startseite und Anmeldung (ein Klick, kein Passwort – der Server meldet den fiktiven Demo-Zugang über einen einmaligen Link an), Reset der Demo-Daten beim nächsten Zugang, wenn der letzte länger als eine Stunde her ist, keine Indexierung (`robots.txt` und Kopfzeile `X-Robots-Tag`).
+- **Gesperrt in der öffentlichen Demo** (auf dem Server, mit einem verständlichen Satz): Team einladen/entfernen, Registrierung und neuer Betrieb, Kanäle und Team-Inbox verbinden, MCP-Zugänge, Kalender- und Meta-Verbindungen, Kalender-Abos, Kontakte importieren und anonymisieren, Aufbewahrungsfrist, Zahlungen, Modellwahl, Zwei-Faktor-Anmeldung.
+- **Selbstheilung:** Jeder Reset stellt das Passwort der Demo-Konten wieder her (`SEED_STAFF_PASSWORD`) und entfernt zweite Faktoren – falls jemand sie direkt über die Schnittstelle von Supabase verändert hat. Der Ein-Klick-Zugang braucht das Passwort nicht.
+- **Render:** `render.yaml` im Repository beschreibt den Dienst. Wichtig ist der Start `node .next/standalone/server.js` (statt `next start`) samt Kopieren von `.next/static` im Build. Im Dashboard ergänzen: `PUBLIC_DEMO=true`, `SEED_STAFF_PASSWORD`, `HOSTNAME=0.0.0.0`; Build- und Start-Befehl wie in `render.yaml`.
+- **Migrationen:** Das Demo-Projekt bekommt jede neue Migration von Hand. Alle Migrationen ab `20261111160000` sind idempotent geschrieben (mehrfach einspielbar).
+- **Prüfen:** `E2E_PUBLIC_DEMO=1 E2E_PORT=3197 E2E_COMMAND="PUBLIC_DEMO=true pnpm exec next dev --port 3197" pnpm exec playwright test e2e/public-demo.spec.ts --project=desktop --no-deps`
+
 ## Go-Live-Reihenfolge
 
 Abhaken von oben nach unten. Was die App betrifft, ist umgesetzt und getestet; offen sind nur die Punkte, die Zugänge,

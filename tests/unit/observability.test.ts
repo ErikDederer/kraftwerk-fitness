@@ -158,3 +158,22 @@ describe("Testumgebung (Staging)", () => {
     expect(parseConfig({ ...env, STRIPE_SECRET_KEY: "rk_test_" + "x".repeat(24) }, "development").ok).toBe(true);
   });
 });
+
+describe("Öffentliche Demo", () => {
+  const base = {
+    APP_BASE_URL: "http://localhost:3000",
+    NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321",
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_xxxxxxxxxxxxxxxxxxxx",
+    SUPABASE_SECRET_KEY: "sb_secret_xxxxxxxxxxxxxxxxxxxxxxxxxx",
+  };
+  it("nur zusammen mit dem Demo-Modus; Standard ist aus", async () => {
+    const { publicDemoBlock, PUBLIC_DEMO_BLOCKED } = await import("@/server/demo/public-demo");
+    const off = parseConfig({ ...base, APP_MODE: "demo" }, "development");
+    expect(off.ok && off.config.publicDemo).toBeUndefined();
+    expect(off.ok && publicDemoBlock(off.config)).toBeNull();
+    const on = parseConfig({ ...base, APP_MODE: "demo", PUBLIC_DEMO: "true", SEED_STAFF_PASSWORD: "ein-langes-demo-passwort" }, "development");
+    expect(on.ok && on.config.publicDemo).toEqual({ staffPassword: "ein-langes-demo-passwort" });
+    expect(on.ok && publicDemoBlock(on.config)).toEqual({ ok: false, error: PUBLIC_DEMO_BLOCKED });
+    expect(parseConfig({ ...base, APP_MODE: "connected", PUBLIC_DEMO: "true" }, "development").ok).toBe(false);
+  });
+});

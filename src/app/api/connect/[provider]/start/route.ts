@@ -15,6 +15,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ pro
   if (!ctx) return NextResponse.redirect(new URL("/login", process.env.APP_BASE_URL ?? "http://localhost:3000"));
   const back = (result: string) => NextResponse.redirect(`${ctx.config.baseUrl}/einstellungen?verbindung=${result}#verbindungen`);
   if (ctx.role !== "owner" && ctx.role !== "admin") return back("keine-berechtigung");
+  if (ctx.config.publicDemo) return back("nicht-verfuegbar");
   const client = isCalendarProvider(provider) && !ctx.config.isDemo ? calendarProvider(ctx.config, provider) : null;
   if (!client || !ctx.config.encryptionKey) return back("nicht-verfuegbar");
 

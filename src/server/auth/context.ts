@@ -87,8 +87,11 @@ export const getStaffContext = cache(async (): Promise<StaffContext | null> => {
 /** Hat die Person einen bestätigten zweiten Faktor, den diese Sitzung noch nicht benutzt hat? */
 export const needsSecondFactor = cache(async (): Promise<boolean> => {
   const db = await createUserClient();
-  const { data } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
-  return data?.nextLevel === "aal2" && data.currentLevel !== "aal2";
+  // Stufe der Sitzung aus dem geprüften Token, Faktoren vom Auth-Server – nie aus ungeprüften Cookie-Daten
+  const [{ data: claims }, { data: user }] = await Promise.all([db.auth.getClaims(), db.auth.getUser()]);
+  if (!user.user) return false;
+  const verified = (user.user.factors ?? []).some((f) => f.status === "verified");
+  return verified && (claims?.claims as { aal?: string } | undefined)?.aal !== "aal2";
 });
 
 /** Verifizierte Sitzung (ohne Betriebsbezug) – für Registrierung/Onboarding. */

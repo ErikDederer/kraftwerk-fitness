@@ -1,5 +1,6 @@
 "use server";
 
+import { publicDemoBlock } from "@/server/demo/public-demo";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { calendarProvider, isCalendarProvider } from "@/server/calendar";
@@ -18,6 +19,9 @@ const fail = (e: unknown, fallback: string): { ok: false; error: string } => ({ 
 
 /** Kalender trennen: Zugriff beim Anbieter widerrufen (soweit möglich) und Zugangsdaten bei uns sofort löschen. */
 export async function disconnectCalendar(provider: string): Promise<ActionResult> {
+  // In der öffentlichen Demo gesperrt (wirkt nach außen, verändert Konten oder nimmt echte Daten auf)
+  const demoBlock = publicDemoBlock();
+  if (demoBlock) return demoBlock;
   try {
     const ctx = await requireStaff(["owner", "admin"]);
     if (!isCalendarProvider(provider)) return { ok: false, error: "Unbekannte Verbindung." };
@@ -43,6 +47,9 @@ const MAX_FEEDS = 10;
  * Optional für eine einzelne Ressource (z. B. nur die Termine einer Stylistin).
  */
 export async function createCalendarFeed(resourceId: string | null): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
+  // In der öffentlichen Demo gesperrt (wirkt nach außen, verändert Konten oder nimmt echte Daten auf)
+  const demoBlock = publicDemoBlock();
+  if (demoBlock) return demoBlock;
   try {
     const ctx = await requireStaff(["owner", "admin"]);
     if (ctx.branch.booking_model === "lead") return { ok: false, error: "Dein Betrieb hat keinen Kalender." };
@@ -67,6 +74,9 @@ export async function createCalendarFeed(resourceId: string | null): Promise<{ o
 }
 
 export async function revokeCalendarFeed(feedId: string): Promise<ActionResult> {
+  // In der öffentlichen Demo gesperrt (wirkt nach außen, verändert Konten oder nimmt echte Daten auf)
+  const demoBlock = publicDemoBlock();
+  if (demoBlock) return demoBlock;
   try {
     const ctx = await requireStaff(["owner", "admin"]);
     if (!z.uuid().safeParse(feedId).success) return { ok: false, error: "Ungültiges Abo." };
@@ -106,6 +116,9 @@ const metaSchema = z.object({
  * Danach läuft der Abgleich der Vorlagen automatisch; Leads kommen über den Webhook.
  */
 export async function connectMeta(input: { wabaId: string; pageId: string; accessToken: string }): Promise<ActionResult> {
+  // In der öffentlichen Demo gesperrt (wirkt nach außen, verändert Konten oder nimmt echte Daten auf)
+  const demoBlock = publicDemoBlock();
+  if (demoBlock) return demoBlock;
   try {
     const ctx = await requireStaff(["owner", "admin"]);
     if (!(await rateLimit(`meta-connect:${ctx.userId}`, 10, 60 * 60_000)).ok) return { ok: false, error: "Zu viele Versuche – bitte später noch einmal." };
@@ -136,6 +149,9 @@ export async function connectMeta(input: { wabaId: string; pageId: string; acces
 }
 
 export async function disconnectMeta(): Promise<ActionResult> {
+  // In der öffentlichen Demo gesperrt (wirkt nach außen, verändert Konten oder nimmt echte Daten auf)
+  const demoBlock = publicDemoBlock();
+  if (demoBlock) return demoBlock;
   try {
     const ctx = await requireStaff(["owner", "admin"]);
     const done = await disconnectConnection(createServiceClient(), ctx.businessId, "meta");

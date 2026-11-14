@@ -48,6 +48,8 @@ export async function proxy(request: NextRequest) {
     loginUrl.search = "";
     return NextResponse.redirect(loginUrl);
   }
+  // Öffentliche Demo und Testumgebung gehören nicht in Suchmaschinen
+  if (process.env.PUBLIC_DEMO === "true" || process.env.APP_STAGE === "staging") response.headers.set("X-Robots-Tag", "noindex, nofollow");
   return response;
 }
 

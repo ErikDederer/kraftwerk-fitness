@@ -1,5 +1,6 @@
 "use server";
 
+import { publicDemoBlock } from "@/server/demo/public-demo";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { knowledgeTopic } from "@/tools/schemas";
@@ -164,6 +165,9 @@ export async function updateSavingsAssumptions(input: { minutes: number; rate: n
  * null = Standard von Tresen. Ein nicht freigegebener Wunsch wird abgelehnt statt still ignoriert.
  */
 export async function updateModelProvider(provider: string | null): Promise<ActionResult> {
+  // In der öffentlichen Demo gesperrt (wirkt nach außen, verändert Konten oder nimmt echte Daten auf)
+  const demoBlock = publicDemoBlock();
+  if (demoBlock) return demoBlock;
   try {
     const ctx = await requireStaff(["owner", "admin"]);
     const available = ctx.config.assistant.available ?? [];

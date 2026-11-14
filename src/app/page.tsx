@@ -1,3 +1,4 @@
+import { DemoEnterButton, publicDemoEnabled } from "@/components/marketing/demo-enter";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -61,9 +62,13 @@ export default async function LandingPage() {
               deiner Website. Dein Team übernimmt, wann immer es zählt.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Button size="lg" asChild>
-                <Link href="/registrieren">14 Tage kostenlos testen</Link>
-              </Button>
+              {publicDemoEnabled() ? (
+                <DemoEnterButton />
+              ) : (
+                <Button size="lg" asChild>
+                  <Link href="/registrieren">14 Tage kostenlos testen</Link>
+                </Button>
+              )}
               <Button size="lg" variant="outline" asChild>
                 <Link href="#branchen">Deine Branche ansehen</Link>
               </Button>
