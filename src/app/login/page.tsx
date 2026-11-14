@@ -6,6 +6,7 @@ import { ConfigError } from "@/components/config-error";
 import { safeNextPath } from "@/domain/team";
 import { getConfigResult } from "@/server/config";
 import { DEMO_OWNER_EMAIL } from "@/server/demo/seed-data";
+import { DemoEnterButton } from "@/components/marketing/demo-enter";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "Anmelden" };
@@ -16,6 +17,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const result = getConfigResult();
   if (!result.ok) return <ConfigError problems={result.problems} />;
   const { isDemo } = result.config;
+  const publicDemo = Boolean(result.config.publicDemo);
   const { grund, next } = await searchParams;
   const safeNext = safeNextPath(next) ?? undefined;
 
@@ -34,6 +36,14 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
               Für dieses Konto ist kein Zugang zu einem Betrieb hinterlegt oder die Sitzung ist abgelaufen.
             </p>
           )}
+          {publicDemo && (
+            <div className="mt-6 space-y-3 border-b pb-6">
+              <DemoEnterButton size="default" />
+              <p className="text-xs text-muted-foreground">Ohne Passwort: Du siehst einen fiktiven Betrieb mit Beispieldaten. Die Demo wird stündlich zurückgesetzt.</p>
+            </div>
+          )}
+          {grund === "demo-limit" && <p className="mt-3 rounded-lg bg-muted p-3 text-sm">Zu viele Aufrufe in kurzer Zeit. Bitte versuch es in ein paar Minuten noch einmal.</p>}
+          {grund === "demo-fehler" && <p className="mt-3 rounded-lg bg-muted p-3 text-sm">Die Demo ließ sich gerade nicht öffnen. Bitte versuch es noch einmal.</p>}
           <div className="mt-6">
             <LoginForm defaultEmail={isDemo && !safeNext ? DEMO_OWNER_EMAIL : undefined} next={safeNext} />
           </div>
@@ -43,7 +53,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
               Jetzt registrieren
             </Link>
           </p>
-          {isDemo && (
+          {isDemo && !publicDemo && (
             <p className="mt-4 text-xs text-muted-foreground">
               Demo: Die E-Mail des fiktiven Demo-Zugangs ist schon eingetragen. Das Passwort bekommst du zusammen mit dem
               Demo-Link.

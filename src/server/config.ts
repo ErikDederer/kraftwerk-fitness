@@ -38,6 +38,10 @@ const envSchema = z
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().min(20),
     SUPABASE_SECRET_KEY: z.string().min(20),
     DEMO_ALLOW_PRODUCTION: booleanFlag,
+    // Öffentliche Demo (Portfolio): Zugang mit einem Klick, stündlicher Reset, riskante Aktionen gesperrt, nie indexiert
+    PUBLIC_DEMO: booleanFlag,
+    // Passwort der Demo-Konten – nur damit der Reset es wiederherstellen kann (der Ein-Klick-Zugang braucht es nicht)
+    SEED_STAFF_PASSWORD: z.string().min(12).max(200).optional(),
     ASSISTANT_PROVIDER: z.enum(["mock", "anthropic", "openai"]).default("mock"),
     ANTHROPIC_API_KEY: z.string().optional(),
     ANTHROPIC_MODEL: z.string().default(DEFAULT_ANTHROPIC_MODEL),
@@ -185,6 +189,8 @@ const envSchema = z
 export type AppConfig = {
   mode: "demo" | "connected";
   isDemo: boolean;
+  /** Öffentlich erreichbare Demo: Ein-Klick-Zugang, automatischer Reset, gesperrte Aktionen */
+  publicDemo?: { staffPassword?: string };
   /** Testumgebung (Staging): nicht indexieren, Hinweis in der App, keine Live-Zahlungsschlüssel */
   isStaging: boolean;
   baseUrl: string;
@@ -273,6 +279,9 @@ export function parseConfig(
     };
   }
   const env = parsed.data;
+  if (env.PUBLIC_DEMO && env.APP_MODE !== "demo") {
+    return { ok: false, problems: ["PUBLIC_DEMO=true ist nur zusammen mit APP_MODE=demo erlaubt"] };
+  }
   if (env.APP_MODE === "demo" && nodeEnv === "production" && !env.DEMO_ALLOW_PRODUCTION) {
     return {
       ok: false,
@@ -286,6 +295,7 @@ export function parseConfig(
     config: {
       mode: env.APP_MODE,
       isDemo: env.APP_MODE === "demo",
+      publicDemo: env.PUBLIC_DEMO && env.APP_MODE === "demo" ? { staffPassword: env.SEED_STAFF_PASSWORD } : undefined,
       isStaging: env.APP_STAGE === "staging",
       baseUrl: env.APP_BASE_URL.replace(/\/$/, ""),
       supabase: {

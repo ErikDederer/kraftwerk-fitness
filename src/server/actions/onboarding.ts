@@ -1,5 +1,6 @@
 "use server";
 
+import { publicDemoBlock } from "@/server/demo/public-demo";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -29,6 +30,9 @@ const registerSchema = z.object({
 
 /** Registrierung (E-Mail + Passwort). Mit E-Mail-Bestätigung geht es nach dem Klick auf den Link weiter. */
 export async function registerAccount(_prev: RegisterState, formData: FormData): Promise<RegisterState> {
+  // In der öffentlichen Demo gesperrt (wirkt nach außen, verändert Konten oder nimmt echte Daten auf)
+  const demoBlock = publicDemoBlock();
+  if (demoBlock) return demoBlock;
   const config = getConfig();
   if (!config.signupEnabled) return { error: "Die Registrierung ist derzeit geschlossen." };
   const parsed = registerSchema.safeParse({
@@ -68,6 +72,9 @@ export type BusinessState = { error?: string };
 
 /** Schritt 1: Betrieb anlegen (Inhaber·in = angemeldete Person). */
 export async function createBusiness(_prev: BusinessState, formData: FormData): Promise<BusinessState> {
+  // In der öffentlichen Demo gesperrt (wirkt nach außen, verändert Konten oder nimmt echte Daten auf)
+  const demoBlock = publicDemoBlock();
+  if (demoBlock) return demoBlock;
   const user = await getSessionUser();
   if (!user) redirect("/login");
   const parsed = businessSchema.safeParse({
@@ -97,6 +104,9 @@ export async function createBusiness(_prev: BusinessState, formData: FormData): 
 
 /** Schritt 2: Team-Inbox automatisch einrichten (Platform API; Demo: simuliert). */
 export async function setupInbox(): Promise<ActionResult<ProvisionResult>> {
+  // In der öffentlichen Demo gesperrt (wirkt nach außen, verändert Konten oder nimmt echte Daten auf)
+  const demoBlock = publicDemoBlock();
+  if (demoBlock) return demoBlock;
   try {
     const ctx = await requireStaff(["owner"]);
     if (!(await rateLimit(`provision:${ctx.userId}`, 3, 60 * 60_000)).ok) return { ok: false, error: "Bitte später erneut versuchen." };
@@ -113,6 +123,9 @@ export async function setupInbox(): Promise<ActionResult<ProvisionResult>> {
 
 /** Website-Chat mit einem Klick verbinden (Inbox, Assistenz, Code). */
 export async function connectWebsiteChat(): Promise<ActionResult<{ token: string }>> {
+  // In der öffentlichen Demo gesperrt (wirkt nach außen, verändert Konten oder nimmt echte Daten auf)
+  const demoBlock = publicDemoBlock();
+  if (demoBlock) return demoBlock;
   try {
     const ctx = await requireStaff(["owner", "admin"]);
     if (!(await rateLimit(`webchat:${ctx.userId}`, 5, 60 * 60_000)).ok) return { ok: false, error: "Bitte später erneut versuchen." };
@@ -143,6 +156,9 @@ export async function simulateChannelConnection(channel: string): Promise<Action
 
 /** Kanal trennen (mit Bestätigung in der Oberfläche) – nur Inhaber·in/Admin. */
 export async function disconnectChannelAction(channel: string): Promise<ActionResult> {
+  // In der öffentlichen Demo gesperrt (wirkt nach außen, verändert Konten oder nimmt echte Daten auf)
+  const demoBlock = publicDemoBlock();
+  if (demoBlock) return demoBlock;
   try {
     const ctx = await requireStaff(["owner", "admin"]);
     if (!isChannelKey(channel)) return { ok: false, error: "Unbekannter Kanal." };
@@ -169,6 +185,9 @@ export async function disconnectChannelAction(channel: string): Promise<ActionRe
 
 /** Schritt 5: Abo über Stripe Checkout abschließen. */
 export async function startCheckout(): Promise<ActionResult<{ url: string }>> {
+  // In der öffentlichen Demo gesperrt (wirkt nach außen, verändert Konten oder nimmt echte Daten auf)
+  const demoBlock = publicDemoBlock();
+  if (demoBlock) return demoBlock;
   try {
     const ctx = await requireStaff(["owner"]);
     const user = await getSessionUser();
@@ -181,6 +200,9 @@ export async function startCheckout(): Promise<ActionResult<{ url: string }>> {
 }
 
 export async function openBillingPortal(): Promise<ActionResult<{ url: string }>> {
+  // In der öffentlichen Demo gesperrt (wirkt nach außen, verändert Konten oder nimmt echte Daten auf)
+  const demoBlock = publicDemoBlock();
+  if (demoBlock) return demoBlock;
   try {
     const ctx = await requireStaff(["owner"]);
     return { ok: true, data: { url: await createPortalSession(createServiceClient(), ctx.config, ctx.businessId) } };

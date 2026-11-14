@@ -1,5 +1,6 @@
 "use server";
 
+import { publicDemoBlock } from "@/server/demo/public-demo";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { safeNextPath } from "@/domain/team";
@@ -32,6 +33,9 @@ async function audit(userId: string, action: string) {
 
 /** Schritt 1: neuen Faktor anlegen – liefert QR-Code und Schlüssel für die Authenticator-App. */
 export async function startMfaEnrollment(): Promise<MfaResult<{ factorId: string; qr: string; secret: string }>> {
+  // In der öffentlichen Demo gesperrt (wirkt nach außen, verändert Konten oder nimmt echte Daten auf)
+  const demoBlock = publicDemoBlock();
+  if (demoBlock) return demoBlock;
   const s = await session();
   if (!s) return { ok: false, error: "Bitte melde dich an." };
   if (!(await rateLimit(`mfa-enroll:${s.userId}`, 10, 60 * 60_000)).ok) return { ok: false, error: "Zu viele Versuche. Bitte später erneut." };
@@ -47,6 +51,9 @@ export async function startMfaEnrollment(): Promise<MfaResult<{ factorId: string
 
 /** Schritt 2: mit dem ersten Code bestätigen – ab dann gilt die Zwei-Faktor-Anmeldung. */
 export async function confirmMfaEnrollment(factorId: string, input: string): Promise<MfaResult> {
+  // In der öffentlichen Demo gesperrt (wirkt nach außen, verändert Konten oder nimmt echte Daten auf)
+  const demoBlock = publicDemoBlock();
+  if (demoBlock) return demoBlock;
   const s = await session();
   if (!s) return { ok: false, error: "Bitte melde dich an." };
   const parsed = code.safeParse(input);

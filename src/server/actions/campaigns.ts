@@ -1,5 +1,6 @@
 "use server";
 
+import { publicDemoBlock } from "@/server/demo/public-demo";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { hasFeature, nextQuarterStartLabel, quarterOf } from "@/domain/pricing";
@@ -101,6 +102,9 @@ export async function setTemplateStatus(templateId: string, status: string): Pro
 
 // ── Import ───────────────────────────────────────────────────────────────
 export async function importContacts(formData: FormData): Promise<ActionResult<ImportSummary>> {
+  // In der öffentlichen Demo gesperrt (wirkt nach außen, verändert Konten oder nimmt echte Daten auf)
+  const demoBlock = publicDemoBlock();
+  if (demoBlock) return demoBlock;
   return admin(
     "import",
     async (ctx) => {

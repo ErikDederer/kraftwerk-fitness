@@ -1,5 +1,6 @@
 "use server";
 
+import { publicDemoBlock } from "@/server/demo/public-demo";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { defaultClientFactory, findLinkByBusiness } from "@/server/chatwoot/links";
@@ -45,6 +46,9 @@ export type LinkInput = z.input<typeof linkSchema>;
 
 /** Speichert/ändert die Verknüpfung. Gibt beim ersten Anlegen das Webhook-Token einmalig zurück. */
 export async function saveChatwootLink(input: LinkInput): Promise<ActionResult<{ webhookToken?: string }>> {
+  // In der öffentlichen Demo gesperrt (wirkt nach außen, verändert Konten oder nimmt echte Daten auf)
+  const demoBlock = publicDemoBlock();
+  if (demoBlock) return demoBlock;
   return admin(async (ctx) => {
     const parsed = linkSchema.safeParse(input);
     if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Ungültige Angaben." };
@@ -92,6 +96,9 @@ export async function saveChatwootLink(input: LinkInput): Promise<ActionResult<{
 
 /** Erzeugt ein neues Webhook-Token (das alte wird sofort ungültig). */
 export async function rotateWebhookToken(): Promise<ActionResult<{ webhookToken: string }>> {
+  // In der öffentlichen Demo gesperrt (wirkt nach außen, verändert Konten oder nimmt echte Daten auf)
+  const demoBlock = publicDemoBlock();
+  if (demoBlock) return demoBlock;
   return admin(async (ctx) => {
     const db = createServiceClient();
     const t = newToken();
@@ -108,6 +115,9 @@ export async function rotateWebhookToken(): Promise<ActionResult<{ webhookToken:
 }
 
 export async function setChatwootLinkStatus(status: "active" | "disabled"): Promise<ActionResult> {
+  // In der öffentlichen Demo gesperrt (wirkt nach außen, verändert Konten oder nimmt echte Daten auf)
+  const demoBlock = publicDemoBlock();
+  if (demoBlock) return demoBlock;
   return admin(async (ctx) => {
     if (status !== "active" && status !== "disabled") return { ok: false, error: "Ungültiger Status." };
     const db = createServiceClient();
@@ -138,6 +148,9 @@ const mcpTokenSchema = z.object({ name: z.string().trim().min(1).max(60), write:
 
 /** Erzeugt ein MCP-Token für den aktiven Betrieb; das Token wird nur jetzt einmal angezeigt. */
 export async function createMcpToken(input: { name: string; write: boolean }): Promise<ActionResult<{ token: string }>> {
+  // In der öffentlichen Demo gesperrt (wirkt nach außen, verändert Konten oder nimmt echte Daten auf)
+  const demoBlock = publicDemoBlock();
+  if (demoBlock) return demoBlock;
   return admin(async (ctx) => {
     const parsed = mcpTokenSchema.safeParse(input);
     if (!parsed.success) return { ok: false, error: "Bitte einen Namen (max. 60 Zeichen) angeben." };
@@ -161,6 +174,9 @@ export async function createMcpToken(input: { name: string; write: boolean }): P
 }
 
 export async function revokeMcpToken(tokenId: string): Promise<ActionResult> {
+  // In der öffentlichen Demo gesperrt (wirkt nach außen, verändert Konten oder nimmt echte Daten auf)
+  const demoBlock = publicDemoBlock();
+  if (demoBlock) return demoBlock;
   return admin(async (ctx) => {
     if (!z.uuid().safeParse(tokenId).success) return { ok: false, error: "Ungültiger Zugang." };
     const db = createServiceClient();
