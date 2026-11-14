@@ -134,7 +134,7 @@ Umgesetzt und mit Vertragstests abgesichert; es fehlen nur die OAuth-Clients der
 - **Abhängig von:** H4 (Meta/WhatsApp), H8 (Chatwoot)
 
 ### T2 Vorlagenstatus aus Meta/Chatwoot synchronisieren
-- Derzeit markiert Inhaber·in „Von Meta freigegeben“ manuell. Sobald WhatsApp angebunden ist: Status aus der Chatwoot-Inbox (`message_templates`) übernehmen.
+- **Umgesetzt (Aufgabe 41):** Ist „Meta: Vorlagen & Lead-Anzeigen“ verbunden (Einstellungen → Verbindungen), übernimmt Tresen den Status stündlich aus Meta. Vorlagen, die es bei Meta nicht gibt, gelten nicht als freigegeben. Ohne Verbindung bleibt es bei der Pflege von Hand.
 
 ### T3 E-Mail an Inhaber·innen (SMTP)
 - **Umgesetzt (Aufgabe 46):** Budgetwarnung (80 %/100 %) und „Neue Anfrage“ gehen per E-Mail an Inhaber·in und Admins, sobald SMTP gesetzt ist. Ohne SMTP wird nichts versendet; Einstellungen → Verbindungen zeigt „E-Mails richten wir gerade ein“.
@@ -212,6 +212,14 @@ Umgesetzt und mit Vertragstests abgesichert; es fehlen nur die OAuth-Clients der
 - **Geprüft:** Wiederherstellung der App-Datenbank in eine leere Datenbank (`pnpm backup:check`, auch in der CI): Zeilen, Prüfsumme der Nachrichten, RLS, Richtlinien, Rechte und Funktionen stimmen überein; ohne Anmeldung ist nichts sichtbar.
 - **Noch zu tun (H9, rund 1 Stunde):** nächtlichen Lauf von `scripts/backup-app-db.sh` auf dem Server einrichten (Cron), Ablage verschlüsselt außerhalb des Servers; einmal im Quartal die Wiederherstellung in ein leeres Supabase-Projekt üben (`RESTORE_SCHEMAS="public private"`, Konten stellt Supabase wieder her bzw. werden neu eingeladen).
 - **Testumgebung:** `docs/STAGING.md` – Einrichtung (rund 1 Stunde), `scripts/staging-check.sh <Adresse>` und die Checkliste von Hand vor jeder Veröffentlichung.
+
+### T17 Meta: Vorlagen und Lead-Anzeigen (Aufgabe 41)
+- **Auf dem Server (einmalig, 15 Minuten):** in der Meta-App unter App-Einstellungen das App-Geheimnis kopieren → `META_APP_SECRET`; ein eigenes Verify-Token (mind. 16 Zeichen) wählen → `META_WEBHOOK_VERIFY_TOKEN`. In der Meta-App unter Webhooks das Objekt „Page“ mit dem Feld `leadgen` abonnieren; Adresse `<APP_BASE_URL>/api/channels/meta`, Verify-Token wie oben.
+- **Je Betrieb (10 Minuten):** im Meta Business Manager einen Systemnutzer mit Zugriff auf das WhatsApp-Konto (und die Seite für Lead-Anzeigen) anlegen, Token mit `whatsapp_business_management` (und `leads_retrieval`, `pages_manage_ads`, `pages_show_list`) erzeugen. In Tresen: Einstellungen → Verbindungen → Meta → „Verbinden“: WABA-ID, Seiten-ID, Token. Tresen prüft sofort bei Meta und speichert das Token verschlüsselt.
+- **Einwilligung:** Ein Lead wird immer als Kontakt angelegt (Herkunft „Lead-Anzeige“). Werbung per WhatsApp ist nur erlaubt, wenn das Formular ein eigenes Einwilligungsfeld hat (Name enthält z. B. `einwilligung`, `consent`, `whatsapp`) und es bejaht wurde. **Formular entsprechend bauen.**
+- **Bewusst offen:** Die erste Nachricht an neue Leads geht nicht automatisch raus – Inhaber·in startet sie unter „Kunden zurückholen“ (neue Kontakte), damit keine Werbung ohne bewussten Start versendet wird. Verbinden per Token statt Facebook-Login, weil ein Systemnutzer-Token nicht abläuft; ein Login-Dialog kann nach der App-Prüfung durch Meta folgen.
+- **Nicht durch Doku belegt:** Wo Chatwoot das `referral` einer Click-to-WhatsApp-Anzeige im Webhook durchreicht. Tresen prüft die naheliegenden Stellen; mit einer echten Anzeige einmal testen (Kontakt sollte Herkunft „WhatsApp-Anzeige“ zeigen).
+- `META_GRAPH_VERSION` (Standard `v24.0`) bei Abkündigung anheben.
 
 ## Go-Live-Reihenfolge
 

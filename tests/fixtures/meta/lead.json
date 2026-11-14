@@ -1,0 +1,9 @@
+{
+  "id": "444444444444",
+  "created_time": "2026-11-10T09:15:00+0000",
+  "field_data": [
+    { "name": "full_name", "values": ["Lena Beispiel"] },
+    { "name": "phone_number", "values": ["0170 5550123"] },
+    { "name": "einwilligung_whatsapp", "values": ["Ja"] }
+  ]
+}

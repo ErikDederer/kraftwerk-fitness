@@ -10,6 +10,7 @@ import { BillingStep } from "@/components/onboarding/steps";
 import { CalendarFeeds } from "@/components/connections/calendar-feeds";
 import { ConnectionActions } from "@/components/connections/connection-actions";
 import { ConnectionsList } from "@/components/connections/connections-list";
+import { MetaConnect } from "@/components/connections/meta-connect";
 import { WeeklyReportToggle } from "@/components/connections/weekly-report-toggle";
 import { PageHeader } from "@/components/page-header";
 import { MfaCard } from "@/components/settings/mfa-card";
@@ -198,7 +199,9 @@ export default async function EinstellungenPage({ searchParams }: PageProps<"/ei
           )}
           <ConnectionsList
             items={connectors}
-            actions={(c) => (c.manageable && c.state !== "unavailable" ? <ConnectionActions provider={c.key} name={c.name} state={c.state} /> : null)}
+            actions={(c) =>
+              c.manageable && c.state !== "unavailable" ? c.key === "meta" ? <MetaConnect state={c.state} /> : <ConnectionActions provider={c.key} name={c.name} state={c.state} /> : null
+            }
           />
           {ctx.branch.booking_model !== "lead" && (
             <CalendarFeeds

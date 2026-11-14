@@ -100,6 +100,10 @@ const envSchema = z
     STRIPE_CHAIN_COUPON_ID: z.string().max(100).optional(),
     STRIPE_AUTOMATIC_TAX: booleanFlag,
     META_APP_ID: z.string().regex(/^\d{5,30}$/).optional(),
+    // Meta-Webhooks (Lead-Anzeigen): App-Geheimnis prüft die Signatur, Verify-Token bestätigt die Einrichtung
+    META_APP_SECRET: z.string().regex(/^[a-f0-9]{32}$/, { error: "32 Zeichen (hexadezimal) aus der Meta-App" }).optional(),
+    META_WEBHOOK_VERIFY_TOKEN: z.string().min(16, { error: "mindestens 16 Zeichen" }).max(200).optional(),
+    META_GRAPH_VERSION: z.string().regex(/^v\d{2}\.\d$/).default("v24.0"),
     META_EMBEDDED_SIGNUP_CONFIG_ID: z.string().regex(/^\d{5,30}$/).optional(),
   })
   .superRefine((env, ctx) => {
@@ -211,7 +215,7 @@ export type AppConfig = {
   smtp?: { host: string; port: number; secure: boolean; user?: string; password?: string; from: string };
   signupEnabled?: boolean;
   stripe?: { secretKey?: string; webhookSecret?: string; chainCouponId?: string; automaticTax: boolean };
-  meta?: { appId?: string; embeddedSignupConfigId?: string };
+  meta?: { appId?: string; embeddedSignupConfigId?: string; appSecret?: string; webhookVerifyToken?: string; graphVersion?: string };
   chatwoot: {
     /** Interne Basis-URL für API-Aufrufe (z. B. http://chatwoot-rails:3000) */
     baseUrl?: string;
@@ -323,7 +327,13 @@ export function parseConfig(
         chainCouponId: env.STRIPE_CHAIN_COUPON_ID,
         automaticTax: env.STRIPE_AUTOMATIC_TAX,
       },
-      meta: { appId: env.META_APP_ID, embeddedSignupConfigId: env.META_EMBEDDED_SIGNUP_CONFIG_ID },
+      meta: {
+        appId: env.META_APP_ID,
+        embeddedSignupConfigId: env.META_EMBEDDED_SIGNUP_CONFIG_ID,
+        appSecret: env.META_APP_SECRET,
+        webhookVerifyToken: env.META_WEBHOOK_VERIFY_TOKEN,
+        graphVersion: env.META_GRAPH_VERSION,
+      },
       chatwoot: {
         baseUrl: env.CHATWOOT_BASE_URL?.replace(/\/$/, ""),
         publicUrl: (env.CHATWOOT_PUBLIC_URL ?? env.CHATWOOT_BASE_URL)?.replace(/\/$/, ""),

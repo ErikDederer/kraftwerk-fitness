@@ -1,0 +1,7 @@
+{
+  "data": [
+    { "name": "termin_erinnerung", "language": "de", "status": "APPROVED", "category": "UTILITY", "id": "1001" },
+    { "name": "rueckhol_aktion", "language": "de", "status": "REJECTED", "category": "MARKETING", "id": "1002" }
+  ],
+  "paging": { "cursors": { "before": "MAZDZD", "after": "MjQZD" }, "next": "https://graph.facebook.com/v24.0/102290129340398/message_templates?fields=name,language,status,category&limit=100&after=MjQZD" }
+}

@@ -29,7 +29,10 @@ describe("Chatwoot-Ereignisse einordnen", () => {
       channel: "whatsapp",
       text: "Hallo, habt ihr Sonntag offen?",
       hasAttachments: false,
+      fromAd: false,
     });
+    // Click-to-WhatsApp: Meta hängt ein referral an
+    expect(classifyChatwootEvent({ ...incoming, content_attributes: { referral: { source_type: "ad", ctwa_clid: "x" } } })).toMatchObject({ kind: "customer_message", fromAd: true });
   });
 
   it("numerischer message_type wird ebenfalls erkannt", () => {

@@ -83,6 +83,10 @@ export async function processChatwootWebhook(
       const row = data?.[0];
       if (error || !row) return { status: 500, body: { error: "Zuordnung fehlgeschlagen" } };
       await markChannelConnected(db, link.businessId, event.channel);
+      // Herkunft „Anzeige“ nur für Kontakte, die bisher schlicht als WhatsApp-Kontakt geführt sind
+      if (event.fromAd && event.channel === "whatsapp") {
+        await db.from("contacts").update({ source: "whatsapp_ad" }).eq("business_id", link.businessId).eq("chatwoot_contact_id", event.contactId).eq("source", "whatsapp");
+      }
       deps.schedule(async () => {
         await handleCustomerMessage(
           { db, config, adapter: deps.adapter, now: deps.now },

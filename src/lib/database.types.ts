@@ -587,14 +587,14 @@ isOneToOne: false
                   ]
                 },"message_templates": {
                   Row: {
-                    "body": string,"business_id": string,"category": string,"created_at": string,"id": string,"language": string,"name": string,"status": string,"updated_at": string
+                    "body": string,"business_id": string,"category": string,"created_at": string,"id": string,"language": string,"name": string,"status": string,"synced_at": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "body": string,"business_id": string,"category"?: string,"created_at"?: string,"id"?: string,"language"?: string,"name": string,"status"?: string,"updated_at"?: string
+                    "body": string,"business_id": string,"category"?: string,"created_at"?: string,"id"?: string,"language"?: string,"name": string,"status"?: string,"synced_at"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "body"?: string,"business_id"?: string,"category"?: string,"created_at"?: string,"id"?: string,"language"?: string,"name"?: string,"status"?: string,"updated_at"?: string
+                    "body"?: string,"business_id"?: string,"category"?: string,"created_at"?: string,"id"?: string,"language"?: string,"name"?: string,"status"?: string,"synced_at"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -628,6 +628,32 @@ isOneToOne: false
       columns: ["business_id"]
 isOneToOne: false
       referencedRelation: "businesses"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"meta_lead_events": {
+                  Row: {
+                    "business_id": string,"consent": boolean,"contact_id": string | null,"created_at": string,"id": string,"leadgen_id": string,"outcome": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "business_id": string,"consent"?: boolean,"contact_id"?: string | null,"created_at"?: string,"id"?: string,"leadgen_id": string,"outcome": string
+                  }
+                  Update: {
+                    "business_id"?: string,"consent"?: boolean,"contact_id"?: string | null,"created_at"?: string,"id"?: string,"leadgen_id"?: string,"outcome"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "meta_lead_events_business_id_fkey"
+      columns: ["business_id"]
+isOneToOne: false
+      referencedRelation: "businesses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "meta_lead_events_contact_id_fkey"
+      columns: ["contact_id"]
+isOneToOne: false
+      referencedRelation: "contacts"
       referencedColumns: ["id"]
     }
                   ]
@@ -1081,6 +1107,11 @@ isOneToOne: false
                            },
 "purge_test_inquiries":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"record_lead_ad":
+{ Args: { "p_business_id": string,"p_consent": boolean,"p_consent_note": string,"p_leadgen_id": string,"p_name": string,"p_phone": string }; Returns: {
+              "contact_id": string,"outcome": string
+            }[]
                            },
 "review_record_consent":
 { Args: { "p_business_id": string,"p_contact_id": string,"p_conversation_id": string,"p_granted": boolean,"p_message_id": string }; Returns: undefined

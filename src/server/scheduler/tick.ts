@@ -15,6 +15,7 @@ import { sendWeeklyReports } from "@/server/reports/weekly";
 import { sendReviewRequests } from "@/server/reviews";
 import { processWaitlist } from "@/server/waitlist";
 import { log } from "@/server/log";
+import { syncAllTemplates } from "@/server/meta/templates";
 import type { Db } from "@/server/supabase/clients";
 
 export type JobResult = { job: string; ok: boolean; detail?: Record<string, number> };
@@ -149,13 +150,24 @@ const reviewsJob: SchedulerJob = {
   run: (db, now, config) => sendReviewRequests(db, config, now),
 };
 
+/** Freigabe-Status der WhatsApp-Vorlagen aus Meta – stündlich genügt (Takt läuft häufiger). */
+let lastTemplateSync = 0;
+const metaTemplatesJob: SchedulerJob = {
+  name: "meta-templates",
+  async run(db, now, config): Promise<Record<string, number>> {
+    if (now.getTime() - lastTemplateSync < 60 * 60_000) return { not_due: 1 };
+    lastTemplateSync = now.getTime();
+    return syncAllTemplates(db, config);
+  },
+};
+
 /** Wochenbericht per E-Mail (montags, je Betrieb und Woche einmal). */
 const weeklyReportJob: SchedulerJob = {
   name: "weekly-report",
   run: (db, now, config) => sendWeeklyReports(db, config, now),
 };
 
-export const SCHEDULER_JOBS: SchedulerJob[] = [followupsJob, remindersJob, waitlistJob, reviewsJob, outboxJob, campaignsJob, budgetJob, testBookingsJob, overageJob, calendarJob, weeklyReportJob];
+export const SCHEDULER_JOBS: SchedulerJob[] = [followupsJob, remindersJob, waitlistJob, reviewsJob, outboxJob, campaignsJob, budgetJob, testBookingsJob, overageJob, calendarJob, weeklyReportJob, metaTemplatesJob];
 
 /** Führt alle Jobs nacheinander aus; ein Fehler in einem Job stoppt die anderen nicht. */
 export async function runSchedulerTick(

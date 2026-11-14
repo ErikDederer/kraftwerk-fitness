@@ -1,0 +1,7 @@
+{
+  "data": [
+    { "name": "warteliste_frei", "language": "de_DE", "status": "PENDING", "category": "UTILITY", "id": "1003" },
+    { "name": "bewertung_bitte", "language": "de", "status": "PAUSED", "category": "MARKETING", "id": "1004" }
+  ],
+  "paging": { "cursors": { "before": "MjQZD", "after": "NDgZD" } }
+}

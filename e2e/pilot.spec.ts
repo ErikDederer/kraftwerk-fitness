@@ -93,7 +93,7 @@ test("Pilot: Scheduler-Takt nur mit Secret", async ({ request }) => {
   const res = await request.post("/api/cron/tick", { headers: { Authorization: `Bearer ${secret}` } });
   expect(res.status()).toBe(200);
   const body = await res.json();
-  expect(body.jobs.map((j: { job: string }) => j.job)).toEqual(["followups", "booking-reminders", "waitlist", "review-requests", "outbox", "campaigns", "budget", "test-bookings", "overage", "calendar", "weekly-report"]);
+  expect(body.jobs.map((j: { job: string }) => j.job)).toEqual(["followups", "booking-reminders", "waitlist", "review-requests", "outbox", "campaigns", "budget", "test-bookings", "overage", "calendar", "weekly-report", "meta-templates"]);
   expect(body.ok).toBe(true);
 });
 
@@ -106,4 +106,12 @@ test("Pilot: Healthcheck", async ({ request }) => {
   expect(body.checks).toMatchObject({ config: "ok", database: "ok" });
   expect(Object.keys(body.checks).sort()).toEqual(["chatwoot", "config", "database", "redis"]);
   for (const v of Object.values(body.checks)) expect(v).toMatch(/^(ok|down|not_configured)$/);
+});
+
+test("Meta-Webhook: ohne Einrichtung nicht erreichbar, nie mit Details", async ({ request }) => {
+  const verify = await request.get("/api/channels/meta?hub.mode=subscribe&hub.verify_token=falsch&hub.challenge=123");
+  expect([403, 404]).toContain(verify.status());
+  expect(await verify.text()).not.toContain("123");
+  const post = await request.post("/api/channels/meta", { data: { object: "page", entry: [] } });
+  expect([401, 404]).toContain(post.status());
 });
