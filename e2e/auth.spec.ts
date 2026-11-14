@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { login, OWNER } from "./helpers";
+import { totp } from "../tests/support/totp";
+import { login, OWNER, PASSWORD, STAFF } from "./helpers";
 
 test("ohne Anmeldung wird zum Login umgeleitet", async ({ page }) => {
   await page.goto("/gespraeche");
@@ -204,3 +205,56 @@ for (const path of ["/hotel", "/handwerk", "/restaurant"]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   });
 }
+
+test("Zwei-Faktor-Anmeldung: einrichten, beim nächsten Login nach dem Code gefragt, wieder ausschalten", async ({ page }) => {
+  test.setTimeout(150_000);
+  // eigenes Konto (Team), damit die gemeinsame Sitzung der anderen Tests unberührt bleibt
+  await login(page, STAFF.email);
+  await page.goto("/einstellungen#sicherheit");
+  const card = page.locator("#sicherheit");
+  await card.getByRole("button", { name: "Zwei-Faktor-Anmeldung einrichten" }).click();
+  await expect(card.getByAltText("QR-Code für die Authenticator-App")).toBeVisible();
+  const secret = (await card.getByTestId("mfa-secret").innerText()).trim();
+
+  // falscher Code: verständliche Meldung, nichts eingeschaltet
+  await card.getByLabel(/6-stelligen Code/).fill("000000");
+  await card.getByRole("button", { name: "Einschalten" }).click();
+  await expect(page.getByText(/Der Code stimmt nicht\. Prüf die Uhrzeit deines Handys/)).toBeVisible();
+
+  await card.getByLabel(/6-stelligen Code/).fill(totp(secret));
+  await card.getByRole("button", { name: "Einschalten" }).click();
+  await expect(card.getByText(/Eingeschaltet – bei der Anmeldung fragen wir nach dem Code/)).toBeVisible();
+  try {
+    await page.getByRole("button", { name: "Abmelden" }).first().click();
+    await expect(page).toHaveURL(/\/login/);
+
+    // Passwort allein genügt nicht mehr
+    await page.getByLabel("E-Mail").fill(STAFF.email);
+    await page.getByLabel("Passwort").fill(PASSWORD);
+    await page.getByRole("button", { name: "Anmelden" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Code aus deiner App" })).toBeVisible();
+    await page.goto("/gespraeche");
+    await expect(page).toHaveURL(/\/login\/code/);
+    await page.getByLabel("Code").fill("123456");
+    await page.getByRole("button", { name: "Bestätigen" }).click();
+    await expect(page.getByText(/Der Code stimmt nicht oder ist abgelaufen/)).toBeVisible();
+
+    // Supabase nimmt denselben Code nicht zweimal – auf das nächste Zeitfenster warten
+    const used = totp(secret);
+    await expect.poll(() => totp(secret), { timeout: 40_000, intervals: [1000] }).not.toBe(used);
+    await page.getByLabel("Code").fill(totp(secret));
+    await page.getByRole("button", { name: "Bestätigen" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Start" })).toBeVisible();
+  } finally {
+    await page.goto("/einstellungen#sicherheit");
+    if (page.url().includes("/login/code")) {
+      const used = totp(secret);
+      await expect.poll(() => totp(secret), { timeout: 40_000, intervals: [1000] }).not.toBe(used);
+      await page.getByLabel("Code").fill(totp(secret));
+      await page.getByRole("button", { name: "Bestätigen" }).click();
+      await page.goto("/einstellungen#sicherheit");
+    }
+    await page.locator("#sicherheit").getByRole("button", { name: "Ausschalten" }).click();
+    await expect(page.getByText("Zwei-Faktor-Anmeldung ausgeschaltet.")).toBeVisible();
+  }
+});

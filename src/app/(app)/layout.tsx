@@ -1,5 +1,5 @@
 import { Brand } from "@/components/app-shell/brand";
-import { DemoBanner } from "@/components/app-shell/demo-banner";
+import { DemoBanner, StagingBanner } from "@/components/app-shell/demo-banner";
 import { MobileNav } from "@/components/app-shell/mobile-nav";
 import { SidebarNav } from "@/components/app-shell/sidebar-nav";
 import { DemoMenu } from "@/components/app-shell/demo-menu";
@@ -29,9 +29,9 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     <BranchProvider value={branchView(staff.branch, staff.externalBookingUrl)}>
     <div
       className="flex min-h-screen flex-col"
-      style={{ ["--banner-h" as string]: config.isDemo ? "1.5rem" : "0px" }}
+      style={{ ["--banner-h" as string]: config.isDemo || config.isStaging ? "1.5rem" : "0px" }}
     >
-      {config.isDemo && <DemoBanner />}
+      {config.isDemo ? <DemoBanner /> : config.isStaging ? <StagingBanner /> : null}
       <a
         href="#inhalt"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-10 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2 focus:shadow"

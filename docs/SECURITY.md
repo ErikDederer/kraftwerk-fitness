@@ -45,7 +45,8 @@ Mitgliedschaften werden ausschließlich über die Service-Rolle verwaltet (z. B.
 
 ## 5. Logging
 
-- Keine Protokollierung von Nachrichteninhalten, Telefonnummern oder Schlüsseln; Fehler werden nur mit Fehlertyp geloggt.
+- Strukturierte Logs (eine JSON-Zeile je Ereignis, `src/server/log.ts`): keine Nachrichteninhalte, Namen, Telefonnummern, Adressen oder Schlüssel. Felder mit solchen Namen verwirft der Logger; Nummern, Adressen und lange Schlüssel in Fehlertexten macht er unkenntlich (`tests/unit/observability.test.ts`).
+- Sentry (optional, `SENTRY_DSN`) erhält nur Ereignisname, Fehlerart und die bereinigte Meldung – keine Anfrage, keine Nutzer.
 - Audit-Ereignisse enthalten Aktion, Objekt-ID, Akteur-Typ – keine Inhalte (getestet).
 
 ## 6. Webhooks & Kanäle (Chatwoot)
@@ -75,17 +76,33 @@ Mitgliedschaften werden ausschließlich über die Service-Rolle verwaltet (z. B.
 | Export/Anonymisierung nur Admin, Audit ohne Inhalte | `tests/db/privacy.test.ts` |
 | Webhook-Signatur | `tests/unit/webhook-signature.test.ts` |
 
-## 9. Offene Punkte vor Production
+## 9. Stand der Härtung
 
-- [ ] Rate-Limits auf geteilten Speicher (Postgres/Redis) umstellen – aktuell In-Memory je Instanz.
-- [ ] CSP mit Nonces statt `'unsafe-inline'` für Skripte.
-- [ ] Geplante Jobs (Erinnerungen, Aufbewahrung) über Supabase Cron/pg_cron oder Scheduler – aktuell manuell bzw. Demo-Knopf.
-- [ ] MFA für Inhaber·in/Admin (Supabase Auth MFA).
-- [ ] Team-Verwaltung (Einladen, Rollen ändern) mit Audit.
-- [ ] WhatsApp-Kanal anbinden (Zuordnung, Versand-Outbox mit Wiederholung, Zustellstatus).
-- [ ] Monitoring/Alerting ohne personenbezogene Inhalte.
+Erledigt:
+- [x] **Rate-Limits** über Redis (`REDIS_URL`): gelten über mehrere Instanzen und überleben Neustarts. Fällt Redis aus, zählt die Instanz selbst weiter – nie offen, nie blockierend (`tests/unit/rate-limit.test.ts`).
+- [x] **Zwei-Faktor-Anmeldung** (TOTP über Supabase Auth) für alle Rollen, empfohlen für Inhaber·innen. Wer einen bestätigten Faktor hat, erreicht Betriebsdaten nur mit einer Sitzung, die ihn benutzt hat – durchgesetzt in der Datenbank (`private.session_ok()` in allen Zugehörigkeitsprüfungen), nicht nur in der Oberfläche (`tests/db/mfa.test.ts`). In Supabase Cloud muss TOTP im Projekt eingeschaltet sein (Standard: an).
+- [x] **Geplante Jobs** über `/api/cron/tick` mit `CRON_SECRET` (Scheduler im Compose-Setup).
+- [x] **Team-Verwaltung** mit Audit (`team.invited`, `team.joined`, `team.removed`); Datenschutzaktionen (`contact.exported`, `contact.anonymized`, `retention.applied`); Sicherheit (`security.mfa_enabled`, `security.mfa_disabled`); Kanäle, Tokens und Verbindungen.
+- [x] **Webhooks** nur mit Signatur (Chatwoot: Token im Pfad + HMAC; Stripe: Signatur des Anbieters); Größenlimit und Deduplizierung.
+- [x] **Monitoring** ohne personenbezogene Inhalte: strukturierte Logs, `/api/health` je Abhängigkeit, Sentry optional (Abschnitt 5).
+- [x] **Abhängigkeiten:** `pnpm audit --prod` ohne Befund (das CLI `shadcn` liegt in den Entwicklungsabhängigkeiten).
+- [x] **CSP** für alle Seiten (`next.config.ts`): nur eigene Herkunft, keine fremden Skripte, `frame-ancestors 'none'`.
+
+Offen:
+- [ ] CSP mit Nonces statt `'unsafe-inline'` für Skripte – würde statische Seiten (Landingpages) dynamisch machen; neu bewerten nach dem Pilot.
+- [ ] Zwei-Faktor-Anmeldung für Inhaber·innen **erzwingen** (bisher freiwillig mit Empfehlung) – Entscheidung des Betreibers.
+- [ ] Wiederherstellungscodes: Supabase Auth bietet keine; verliert jemand das Handy, entfernt der Betreiber den Faktor im Supabase-Dashboard (Authentication → Users).
 - [ ] Penetrationstest / Security-Review vor Go-live.
-- [ ] Schlüsselrotation dokumentieren (Supabase Secret Key, OpenAI, Meta App Secret).
+
+### Schlüssel wechseln (Rotation)
+
+| Schlüssel | Wo | Vorgehen |
+|---|---|---|
+| `SUPABASE_SECRET_KEY` | Supabase → API Keys | neuen Schlüssel anlegen, in `deploy/app.env` eintragen, App neu starten, alten löschen |
+| `APP_ENCRYPTION_KEY` | `deploy/app.env` | **nicht einfach ersetzen**: Damit sind Zugangsdaten der Verbindungen verschlüsselt. Erst Verbindungen trennen, Schlüssel wechseln, neu verbinden |
+| `CRON_SECRET` | `deploy/.env` und `deploy/app.env` | in beiden Dateien ersetzen, App und Scheduler neu starten |
+| Chatwoot-Webhook je Betrieb | Einstellungen → Erweitert | „Webhook erneuern“ – die alte Adresse gilt sofort nicht mehr |
+| Modell-, Stripe-, Meta-, SMTP-Schlüssel | beim Anbieter | neuen Schlüssel erzeugen, eintragen, neu starten, alten widerrufen |
 
 ## 10. Meldung von Sicherheitslücken
 

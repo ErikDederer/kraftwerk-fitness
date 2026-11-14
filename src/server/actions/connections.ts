@@ -18,7 +18,7 @@ export async function disconnectCalendar(provider: string): Promise<ActionResult
   try {
     const ctx = await requireStaff(["owner", "admin"]);
     if (!isCalendarProvider(provider)) return { ok: false, error: "Unbekannte Verbindung." };
-    if (!rateLimit(`disconnect:${ctx.userId}`, 10, 60_000).ok) return { ok: false, error: "Zu viele Aktionen – bitte kurz warten." };
+    if (!(await rateLimit(`disconnect:${ctx.userId}`, 10, 60_000)).ok) return { ok: false, error: "Zu viele Aktionen – bitte kurz warten." };
     const db = createServiceClient();
     const tokens = await readConnectionSecret<CalendarTokens>(db, ctx.config, ctx.businessId, provider);
     if (tokens) {
@@ -44,7 +44,7 @@ export async function createCalendarFeed(resourceId: string | null): Promise<{ o
     const ctx = await requireStaff(["owner", "admin"]);
     if (ctx.branch.booking_model === "lead") return { ok: false, error: "Dein Betrieb hat keinen Kalender." };
     if (resourceId !== null && !z.uuid().safeParse(resourceId).success) return { ok: false, error: "Ungültige Auswahl." };
-    if (!rateLimit(`ical-create:${ctx.userId}`, 10, 60 * 60_000).ok) return { ok: false, error: "Zu viele Abos in kurzer Zeit – bitte später erneut." };
+    if (!(await rateLimit(`ical-create:${ctx.userId}`, 10, 60 * 60_000)).ok) return { ok: false, error: "Zu viele Abos in kurzer Zeit – bitte später erneut." };
     const db = createServiceClient();
     if (resourceId) {
       const { data: res } = await db.from("resources").select("id").eq("id", resourceId).eq("business_id", ctx.businessId).maybeSingle();

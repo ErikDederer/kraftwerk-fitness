@@ -61,7 +61,13 @@ docker compose pull chatwoot-rails && docker compose up -d
   docker compose exec -T chatwoot-db pg_restore --clean --if-exists -U chatwoot -d chatwoot < backups/chatwoot-YYYYMMDD-HHMMSS.dump
   docker compose start chatwoot-rails chatwoot-sidekiq
   ```
-- Supabase-Daten sichert Supabase Pro (tägliche Backups, PITR optional).
+- **App-Datenbank (Supabase):** Supabase Pro sichert täglich (PITR optional). Die eigene, unabhängige Kopie:
+  ```bash
+  SUPABASE_DB_URL=postgresql://… scripts/backup-app-db.sh /pfad/zu/backups      # sichern (public, private, auth)
+  RESTORE_SCHEMAS="public private" scripts/restore-app-db.sh backups/app-….dump postgresql://…/leeres-projekt
+  ```
+  Das Wiederherstellen bricht ab, wenn im Ziel schon Daten liegen. Die Dateien enthalten personenbezogene Daten – nur verschlüsselt ablegen (H9).
+- **Geprüft:** `pnpm backup:check` sichert die lokale Datenbank, stellt sie in eine leere Datenbank wieder her und vergleicht Zeilen, Prüfsumme der Nachrichten, RLS, Richtlinien, Rechte und Funktionen. Läuft in der CI bei jedem PR.
 
 ## Lokal
 

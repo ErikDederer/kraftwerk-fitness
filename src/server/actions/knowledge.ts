@@ -16,7 +16,7 @@ export async function updateKnowledge(input: { key: string; content: string }): 
     const ctx = await requireStaff(["owner", "admin"]);
     const parsed = knowledgeSchema.safeParse(input);
     if (!parsed.success) return { ok: false, error: "Text darf höchstens 4000 Zeichen haben." };
-    if (!rateLimit(`knowledge:${ctx.userId}`, 30, 60_000).ok) return { ok: false, error: "Zu viele Änderungen." };
+    if (!(await rateLimit(`knowledge:${ctx.userId}`, 30, 60_000)).ok) return { ok: false, error: "Zu viele Änderungen." };
     const { data, error } = await ctx.db
       .from("knowledge_items")
       .update({ content: parsed.data.content.trim(), updated_by: ctx.userId })
@@ -79,7 +79,7 @@ export async function updateExternalBookingLink(url: string): Promise<ActionResu
     const parsed = bookingLinkSchema.safeParse(url);
     if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Ungültiger Link." };
     if (ctx.branch.booking_model === "lead") return { ok: false, error: "Dein Betrieb nimmt Anfragen auf – ein Buchungslink ist hier nicht nötig." };
-    if (!rateLimit(`booking-link:${ctx.userId}`, 20, 60_000).ok) return { ok: false, error: "Zu viele Änderungen – bitte kurz warten." };
+    if (!(await rateLimit(`booking-link:${ctx.userId}`, 20, 60_000)).ok) return { ok: false, error: "Zu viele Änderungen – bitte kurz warten." };
     const { data, error } = await ctx.db
       .from("businesses")
       .update({ external_booking_url: parsed.data || null })
@@ -110,7 +110,7 @@ export async function updateBusinessProfile(input: z.infer<typeof profileSchema>
     const ctx = await requireStaff(["owner", "admin"]);
     const parsed = profileSchema.safeParse(input);
     if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Ungültige Angaben." };
-    if (!rateLimit(`profile:${ctx.userId}`, 20, 60_000).ok) return { ok: false, error: "Zu viele Änderungen." };
+    if (!(await rateLimit(`profile:${ctx.userId}`, 20, 60_000)).ok) return { ok: false, error: "Zu viele Änderungen." };
     const { data, error } = await ctx.db.from("businesses").update(parsed.data).eq("id", ctx.businessId).select("id");
     if (error || !data?.length) return { ok: false, error: "Speichern nicht möglich." };
     revalidatePath("/", "layout");
@@ -170,7 +170,7 @@ export async function updateModelProvider(provider: string | null): Promise<Acti
     if (provider !== null && !(available as string[]).includes(provider)) {
       return { ok: false, error: "Dieses Sprachmodell ist für deinen Betrieb nicht freigeschaltet." };
     }
-    if (!rateLimit(`model-provider:${ctx.userId}`, 10, 60_000).ok) return { ok: false, error: "Zu viele Änderungen – bitte kurz warten." };
+    if (!(await rateLimit(`model-provider:${ctx.userId}`, 10, 60_000)).ok) return { ok: false, error: "Zu viele Änderungen – bitte kurz warten." };
     const { data, error } = await ctx.db
       .from("businesses")
       .update({ assistant_provider: provider as "anthropic" | "openai" | null })

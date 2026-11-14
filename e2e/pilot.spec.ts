@@ -100,5 +100,10 @@ test("Pilot: Scheduler-Takt nur mit Secret", async ({ request }) => {
 test("Pilot: Healthcheck", async ({ request }) => {
   const res = await request.get("/api/health");
   expect(res.status()).toBe(200);
-  expect(await res.json()).toEqual({ status: "ok" });
+  // je Abhängigkeit nur ok/down/not_configured – keine Werte, keine Fehlertexte
+  const body = await res.json();
+  expect(body.status).toMatch(/^(ok|degraded)$/);
+  expect(body.checks).toMatchObject({ config: "ok", database: "ok" });
+  expect(Object.keys(body.checks).sort()).toEqual(["chatwoot", "config", "database", "redis"]);
+  for (const v of Object.values(body.checks)) expect(v).toMatch(/^(ok|down|not_configured)$/);
 });

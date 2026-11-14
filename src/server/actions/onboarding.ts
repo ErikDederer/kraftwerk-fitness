@@ -40,7 +40,7 @@ export async function registerAccount(_prev: RegisterState, formData: FormData):
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Bitte Eingaben prüfen." };
   const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
-  if (!rateLimit(`signup:ip:${ip}`, 5, 60 * 60_000).ok) return { error: "Zu viele Registrierungen. Bitte später erneut versuchen." };
+  if (!(await rateLimit(`signup:ip:${ip}`, 5, 60 * 60_000)).ok) return { error: "Zu viele Registrierungen. Bitte später erneut versuchen." };
 
   const db = await createUserClient();
   const { data, error } = await db.auth.signUp({
@@ -77,7 +77,7 @@ export async function createBusiness(_prev: BusinessState, formData: FormData): 
     branchCode: formData.get("branchCode"),
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Bitte Eingaben prüfen." };
-  if (!rateLimit(`create-business:${user.id}`, 5, 60 * 60_000).ok) return { error: "Zu viele Versuche. Bitte später erneut." };
+  if (!(await rateLimit(`create-business:${user.id}`, 5, 60 * 60_000)).ok) return { error: "Zu viele Versuche. Bitte später erneut." };
   const r = await createBusinessForUser(createServiceClient(), { userId: user.id, ...parsed.data });
   if (!r.ok) return { error: r.error };
   (await cookies()).set(ACTIVE_BUSINESS_COOKIE, r.businessId, {
@@ -99,7 +99,7 @@ export async function createBusiness(_prev: BusinessState, formData: FormData): 
 export async function setupInbox(): Promise<ActionResult<ProvisionResult>> {
   try {
     const ctx = await requireStaff(["owner"]);
-    if (!rateLimit(`provision:${ctx.userId}`, 3, 60 * 60_000).ok) return { ok: false, error: "Bitte später erneut versuchen." };
+    if (!(await rateLimit(`provision:${ctx.userId}`, 3, 60 * 60_000)).ok) return { ok: false, error: "Bitte später erneut versuchen." };
     const user = await getSessionUser();
     const r = await provisionChatwoot(createServiceClient(), ctx.config, { id: ctx.businessId, name: ctx.businessName }, { email: user?.email ?? "", name: ctx.displayName });
     if (!r.ok) return { ok: false, error: r.error };
@@ -115,7 +115,7 @@ export async function setupInbox(): Promise<ActionResult<ProvisionResult>> {
 export async function connectWebsiteChat(): Promise<ActionResult<{ token: string }>> {
   try {
     const ctx = await requireStaff(["owner", "admin"]);
-    if (!rateLimit(`webchat:${ctx.userId}`, 5, 60 * 60_000).ok) return { ok: false, error: "Bitte später erneut versuchen." };
+    if (!(await rateLimit(`webchat:${ctx.userId}`, 5, 60 * 60_000)).ok) return { ok: false, error: "Bitte später erneut versuchen." };
     const r = await connectWebChat(createServiceClient(), ctx.config, { id: ctx.businessId, name: ctx.businessName });
     if (!r.ok) return { ok: false, error: r.error };
     revalidatePath("/einstellungen");
@@ -146,7 +146,7 @@ export async function disconnectChannelAction(channel: string): Promise<ActionRe
   try {
     const ctx = await requireStaff(["owner", "admin"]);
     if (!isChannelKey(channel)) return { ok: false, error: "Unbekannter Kanal." };
-    if (!rateLimit(`channel-disconnect:${ctx.userId}`, 10, 60 * 60_000).ok) return { ok: false, error: "Bitte später erneut versuchen." };
+    if (!(await rateLimit(`channel-disconnect:${ctx.userId}`, 10, 60 * 60_000)).ok) return { ok: false, error: "Bitte später erneut versuchen." };
     const db = createServiceClient();
     const r = await disconnectChannel(db, ctx.config, ctx.businessId, channel);
     if (!r.ok) return r;

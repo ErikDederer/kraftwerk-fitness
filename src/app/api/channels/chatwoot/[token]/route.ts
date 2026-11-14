@@ -1,3 +1,4 @@
+import { log } from "@/server/log";
 import { after, type NextRequest } from "next/server";
 import { defaultClientFactory } from "@/server/chatwoot/links";
 import { MAX_WEBHOOK_BYTES, processChatwootWebhook } from "@/server/chatwoot/webhook";
@@ -30,7 +31,7 @@ export async function POST(request: NextRequest, ctx: RouteContext<"/api/channel
           try {
             await task();
           } catch (e) {
-            console.error("Chatwoot-Verarbeitung fehlgeschlagen", e instanceof Error ? e.name : "unbekannt");
+            log.error("chatwoot.processing_failed", { error: e instanceof Error ? e : new Error("unbekannt") });
           }
         }),
     },

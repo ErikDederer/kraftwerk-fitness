@@ -49,6 +49,8 @@ export const getStaffContext = cache(async (): Promise<StaffContext | null> => {
   const db = await createUserClient();
   const { data: userData, error } = await db.auth.getUser();
   if (error || !userData.user) return null;
+  // Zwei-Faktor-Anmeldung eingerichtet, aber in dieser Sitzung noch nicht bestätigt: kein Zugang
+  if (await needsSecondFactor()) return null;
 
   const { data: memberships } = await db
     .from("staff_memberships")
@@ -82,6 +84,13 @@ export const getStaffContext = cache(async (): Promise<StaffContext | null> => {
   };
 });
 
+/** Hat die Person einen bestätigten zweiten Faktor, den diese Sitzung noch nicht benutzt hat? */
+export const needsSecondFactor = cache(async (): Promise<boolean> => {
+  const db = await createUserClient();
+  const { data } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
+  return data?.nextLevel === "aal2" && data.currentLevel !== "aal2";
+});
+
 /** Verifizierte Sitzung (ohne Betriebsbezug) – für Registrierung/Onboarding. */
 export const getSessionUser = cache(async (): Promise<{ id: string; email: string | null; branchHint: string | null; db: Db; config: AppConfig } | null> => {
   const config = getConfig();
@@ -98,6 +107,7 @@ export const getSessionUser = cache(async (): Promise<{ id: string; email: strin
 export async function requireStaffPage(): Promise<StaffContext> {
   const ctx = await getStaffContext();
   if (!ctx) {
+    if (await needsSecondFactor()) redirect("/login/code");
     if (await getSessionUser()) redirect("/onboarding");
     redirect("/login?grund=zugang");
   }
@@ -107,7 +117,7 @@ export async function requireStaffPage(): Promise<StaffContext> {
 /** Für Server Actions: wirft ohne Sitzung oder bei fehlender Rolle. */
 export async function requireStaff(roles: StaffRole[] = ["owner", "admin", "staff"]): Promise<StaffContext> {
   const ctx = await getStaffContext();
-  if (!ctx) throw new AuthorizationError("Bitte melde dich an.");
+  if (!ctx) throw new AuthorizationError((await needsSecondFactor()) ? "Bitte bestätige die Anmeldung mit dem Code aus deiner App." : "Bitte melde dich an.");
   if (!roles.includes(ctx.role)) throw new AuthorizationError();
   return ctx;
 }

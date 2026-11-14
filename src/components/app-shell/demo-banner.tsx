@@ -9,3 +9,12 @@ export function DemoBanner() {
     </div>
   );
 }
+
+/** Hinweis in der Testumgebung (Staging) – damit niemand sie mit dem echten Betrieb verwechselt. */
+export function StagingBanner() {
+  return (
+    <div role="status" className="sticky top-0 z-40 flex h-6 items-center justify-center border-b border-sky-200 bg-sky-50 px-3 text-[11px] font-medium text-sky-950">
+      <span className="truncate">Testumgebung – Zahlungen und Vorlagen laufen im Testmodus</span>
+    </div>
+  );
+}

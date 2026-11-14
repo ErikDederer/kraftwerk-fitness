@@ -197,6 +197,22 @@ Umgesetzt und mit Vertragstests abgesichert; es fehlen nur die OAuth-Clients der
 - Läuft automatisch, sobald SMTP eingerichtet ist (T3): montags ab 7 Uhr an Inhaber·in und Admins, je Betrieb und Woche einmal. Wochen ohne Aktivität werden nicht gemeldet. Abbestellen: Einstellungen → Verbindungen.
 - Inhalt: Gespräche, Antworten der Assistentin, Buchungen bzw. Anfragen, geschätzte Zeitersparnis (Antworten × Minuten je Antwort aus den Einstellungen des Betriebs) und wartende Übergaben – ohne Namen oder Inhalte von Kund·innen.
 
+### T14 Beobachtbarkeit (Aufgabe 58)
+- **Logs:** eine JSON-Zeile je Ereignis auf der Standardausgabe (`docker compose logs app`). Keine Namen, Nummern, Adressen oder Nachrichtentexte – der Logger verwirft solche Felder und macht Nummern/Adressen in Fehlertexten unkenntlich (Test `tests/unit/observability.test.ts`).
+- **Healthcheck:** `/api/health` meldet `config`, `database`, `chatwoot`, `redis` einzeln als `ok`/`down`/`not_configured`. 503 nur ohne Konfiguration oder Datenbank; fällt die Team-Inbox oder Redis aus, bleibt es bei 200 mit `degraded` (damit kein Neustart ausgelöst wird). Für die Überwachung von außen auf `status` prüfen, nicht nur auf den HTTP-Code.
+- **Sentry (optional, 5 Minuten):** Projekt anlegen, DSN als `SENTRY_DSN` in `deploy/app.env`. Gesendet werden nur Ereignisname, Fehlerart und bereinigte Meldung. Ohne DSN passiert nichts.
+
+### T15 Sicherheit (Aufgabe 59)
+- **Redis für Rate-Limits (5 Minuten):** `REDIS_URL` in `deploy/app.env` setzen – derselbe Redis wie die Team-Inbox, eigene Datenbank-Nummer: `redis://:<REDIS_PASSWORD>@redis:6379/3`. Ohne Eintrag zählt jede Instanz für sich (für eine Instanz ausreichend).
+- **Zwei-Faktor-Anmeldung:** Jede Person schaltet sie unter Einstellungen → „Sicherheit deines Kontos“ selbst ein. **Entscheidung:** für Inhaber·innen verpflichtend machen? (bisher Empfehlung). In Supabase Cloud unter Authentication → MFA prüfen, dass TOTP aktiv ist.
+- **Handy verloren:** Faktor im Supabase-Dashboard entfernen (Authentication → Users → Person → Factors). Wiederherstellungscodes gibt es nicht.
+- Stand und offene Punkte: `docs/SECURITY.md` Abschnitt 9.
+
+### T16 Sicherung, Wiederherstellung, Testumgebung (Aufgaben 60, 61)
+- **Geprüft:** Wiederherstellung der App-Datenbank in eine leere Datenbank (`pnpm backup:check`, auch in der CI): Zeilen, Prüfsumme der Nachrichten, RLS, Richtlinien, Rechte und Funktionen stimmen überein; ohne Anmeldung ist nichts sichtbar.
+- **Noch zu tun (H9, rund 1 Stunde):** nächtlichen Lauf von `scripts/backup-app-db.sh` auf dem Server einrichten (Cron), Ablage verschlüsselt außerhalb des Servers; einmal im Quartal die Wiederherstellung in ein leeres Supabase-Projekt üben (`RESTORE_SCHEMAS="public private"`, Konten stellt Supabase wieder her bzw. werden neu eingeladen).
+- **Testumgebung:** `docs/STAGING.md` – Einrichtung (rund 1 Stunde), `scripts/staging-check.sh <Adresse>` und die Checkliste von Hand vor jeder Veröffentlichung.
+
 ## Go-Live-Reihenfolge
 
 Abhaken von oben nach unten. Was die App betrifft, ist umgesetzt und getestet; offen sind nur die Punkte, die Zugänge,

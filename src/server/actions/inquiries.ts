@@ -13,7 +13,7 @@ export async function setInquiryStatus(inquiryId: string, status: string): Promi
     const ctx = await requireStaff();
     const id = z.uuid().safeParse(inquiryId);
     if (!id.success || !isInquiryStatus(status)) return { ok: false, error: "Ungültige Anfrage." };
-    if (!rateLimit(`inquiry:${ctx.userId}`, 60, 60_000).ok) return { ok: false, error: "Zu viele Aktionen – bitte kurz warten." };
+    if (!(await rateLimit(`inquiry:${ctx.userId}`, 60, 60_000)).ok) return { ok: false, error: "Zu viele Aktionen – bitte kurz warten." };
     const { error } = await ctx.db.rpc("staff_set_inquiry_status", { p_inquiry_id: id.data, p_status: status });
     if (error) return { ok: false, error: "Anfrage nicht gefunden oder keine Berechtigung." };
     revalidatePath("/termine");
