@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
-import { updateBusinessSettings, updateExternalBookingLink } from "@/server/actions/knowledge";
+import { updateBusinessSettings, updateExternalBookingLink, updateReviewSettings } from "@/server/actions/knowledge";
 
 type Settings = { assistant_enabled: boolean; followup_enabled: boolean; booking_lead_minutes: number; booking_reminder_hours: 2 | 24 | 48 | null };
 
@@ -37,7 +37,10 @@ export function SettingsForm({
   bookingModel = "slot",
   bookingPlural = "Termine",
   externalBookingUrl = null,
+  review = { enabled: false, url: "" },
 }: {
+  /** Bewertungsbitte nach dem Termin (Standard aus) */
+  review?: { enabled: boolean; url: string };
   initial: Settings;
   canEdit: boolean;
   /** Nur Branchen mit Online-Anmeldung kennen die Erinnerung nach dem Anmeldelink */
@@ -58,6 +61,17 @@ export function SettingsForm({
       } else toast.error(r.error);
     });
   const ownCalendar = bookingModel !== "lead" && !externalBookingUrl;
+  const [reviewOn, setReviewOn] = useState(review.enabled);
+  const [reviewUrl, setReviewUrl] = useState(review.url);
+  const saveReview = (enabled: boolean, url: string) =>
+    start(async () => {
+      const r = await updateReviewSettings({ enabled, url });
+      if (r.ok) {
+        setReviewOn(enabled);
+        toast.success(enabled ? "Gespeichert. Die Assistentin fragt nach der Buchung, ob sie um eine Bewertung bitten darf." : "Gespeichert.");
+        router.refresh();
+      } else toast.error(r.error);
+    });
   const save = (next: Settings) => {
     setS(next);
     start(async () => {
@@ -160,6 +174,54 @@ export function SettingsForm({
             <option value="48">2 Tage vorher</option>
           </select>
         </Row>
+      )}
+      {ownCalendar && (
+        <div className="py-3">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <Label htmlFor="review-enabled" className="font-medium">
+                Nach dem Termin um eine Bewertung bitten
+              </Label>
+              <p id="review-enabled-hint" className="mt-0.5 text-xs text-muted-foreground">
+                Nur wenn die Person im Chat zugestimmt hat.
+                <InfoTip>Die Assistentin fragt nach der Buchung einmal um Erlaubnis. Höchstens eine Bitte je Termin und je Person in 90 Tagen, nie nach einer Abmeldung.</InfoTip>
+              </p>
+            </div>
+            <Switch
+              id="review-enabled"
+              aria-describedby="review-enabled-hint"
+              checked={reviewOn}
+              disabled={!canEdit || pending}
+              onCheckedChange={(v) => saveReview(v, reviewUrl)}
+            />
+          </div>
+          <form
+            className="mt-2 flex flex-wrap items-center gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              saveReview(reviewOn, reviewUrl);
+            }}
+          >
+            <Label htmlFor="review-url" className="sr-only">
+              Link zu deiner Bewertungsseite
+            </Label>
+            <Input
+              id="review-url"
+              type="url"
+              inputMode="url"
+              placeholder="Link zu deiner Bewertungsseite (https://…)"
+              value={reviewUrl}
+              onChange={(e) => setReviewUrl(e.currentTarget.value)}
+              disabled={!canEdit}
+              className="min-w-0 flex-1 basis-56"
+            />
+            {canEdit && (
+              <Button size="sm" variant="outline" type="submit" disabled={pending}>
+                Speichern
+              </Button>
+            )}
+          </form>
+        </div>
       )}
       {ownCalendar && <Row id="lead" label="Mindestvorlauf für Buchungen (Minuten)" hint="So viele Minuten vorher muss spätestens gebucht werden.">
         <form

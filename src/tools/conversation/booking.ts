@@ -234,6 +234,18 @@ export const bookingHandlers: HandlerMap = {
         });
         moved = { from: old.label, ok: data === "cancelled" || data === "already_cancelled" };
       }
+      // Bewertungsbitte nur mit Einwilligung: einmal fragen, wenn noch nichts entschieden und nicht abgemeldet
+      if (ctx.reviewRequests && status === "booked") {
+        const { data: perms } = await ctx.db
+          .from("communication_permissions")
+          .select("kind, status")
+          .eq("business_id", ctx.businessId)
+          .eq("contact_id", ctx.contactId)
+          .in("kind", ["review", "followup"]);
+        const decided = perms?.some((p) => p.kind === "review");
+        const optedOut = perms?.some((p) => p.kind === "followup" && p.status === "revoked");
+        if (!decided && !optedOut) ctx.postReply = { text: ctx.texts.reviewConsentQuestion, awaiting: "review_consent" };
+      }
       ctx.state = { bookingService: ctx.state.bookingService };
     } else if (status === "conflict" || status === "too_soon" || status === "outside_hours") {
       ctx.state = { bookingService: ctx.state.bookingService };

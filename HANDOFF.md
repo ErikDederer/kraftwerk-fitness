@@ -187,6 +187,16 @@ Umgesetzt und mit Vertragstests abgesichert; es fehlen nur die OAuth-Clients der
 - Enthalten sind die gesetzlichen Feiertage aller 16 Bundesländer. Nicht enthalten sind Feiertage einzelner Gemeinden (Mariä Himmelfahrt in Teilen Bayerns, Fronleichnam in Teilen Sachsens und Thüringens, Augsburger Friedensfest) – dafür „Geschlossene Tage“ nutzen.
 - Die Öffnungszeiten steuern nur die Auskunft und die Erwartung bei der Übergabe. Buchbare Zeiten kommen weiter aus den Zeiten der Ressourcen.
 
+### T12 Bewertungsbitte (Aufgabe 53)
+- Standard aus. Je Betrieb unter Assistentin → Verhalten einschalten und den Link zur Bewertungsseite (z. B. Google-Profil) eintragen.
+- Die Assistentin fragt nach der Buchung einmal um Erlaubnis; nur mit „Ja“ geht 2 bis 48 Stunden nach dem Termin eine Bitte raus – höchstens eine je Termin und je Person in 90 Tagen, nie nach einer Abmeldung.
+- Für WhatsApp außerhalb des 24-Stunden-Fensters: Hinweis-Vorlage `bewertung_bitte` (`{{1}}` = Vorname, `{{2}}` = Link). **Vorher klären:** Meta stuft Bewertungsbitten teils als Werbung ein – wird die Vorlage nicht als „Utility“ freigegeben, bleibt es bei Bitten im offenen Fenster.
+- Bewusst offen: Die Erlaubnis lässt sich bisher nur durch die Kundin selbst („Stopp“) widerrufen, nicht über die Kontaktkarte; die Texte sind deutsch.
+
+### T13 Wochenbericht (Aufgabe 54)
+- Läuft automatisch, sobald SMTP eingerichtet ist (T3): montags ab 7 Uhr an Inhaber·in und Admins, je Betrieb und Woche einmal. Wochen ohne Aktivität werden nicht gemeldet. Abbestellen: Einstellungen → Verbindungen.
+- Inhalt: Gespräche, Antworten der Assistentin, Buchungen bzw. Anfragen, geschätzte Zeitersparnis (Antworten × Minuten je Antwort aus den Einstellungen des Betriebs) und wartende Übergaben – ohne Namen oder Inhalte von Kund·innen.
+
 ## Go-Live-Reihenfolge
 
 Abhaken von oben nach unten. Was die App betrifft, ist umgesetzt und getestet; offen sind nur die Punkte, die Zugänge,

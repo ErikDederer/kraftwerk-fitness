@@ -45,3 +45,49 @@ export function newInquiryEmail(input: { to: string[]; businessName: string; ass
   ];
   return { to: input.to, subject: "Tresen AI: Neue Anfrage", ...layout("Neue Anfrage", paragraphs, { label: "Anfrage ansehen", url: `${input.baseUrl}/termine` }, FOOTER) };
 }
+
+export type WeeklyStats = {
+  conversations: number;
+  assistantReplies: number;
+  bookings: number;
+  bookingsByAssistant: number;
+  inquiries: number;
+  openHandoffs: number;
+  /** Geschätzte Zeitersparnis: Antworten der Assistentin × Minuten je Antwort (Einstellung des Betriebs) */
+  savedMinutes: number;
+  savedEur: number;
+};
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** Wochenbericht: nur Zahlen – keine Namen, Kontaktdaten oder Inhalte von Kund·innen. */
+export function weeklyReportEmail(input: {
+  to: string[];
+  businessName: string;
+  assistantName: string;
+  weekLabel: string;
+  stats: WeeklyStats;
+  bookingPlural: string;
+  leadModel: boolean;
+  baseUrl: string;
+}): EmailMessage {
+  const s = input.stats;
+  const hours = s.savedMinutes / 60;
+  const time = hours >= 1 ? `${hours.toLocaleString("de-DE", { maximumFractionDigits: 1 })} Stunden` : `${Math.round(s.savedMinutes)} Minuten`;
+  const paragraphs = [
+    `${input.businessName}, ${input.weekLabel}:`,
+    `${plural(s.conversations, "Gespräch", "Gespräche")} mit Kund·innen – ${input.assistantName} hat ${plural(s.assistantReplies, "Antwort", "Antworten")} für dich geschrieben.`,
+    input.leadModel
+      ? `${plural(s.inquiries, "neue Anfrage", "neue Anfragen")} aufgenommen.`
+      : `${s.bookings} neue ${input.bookingPlural}, davon ${s.bookingsByAssistant} direkt im Chat gebucht.`,
+    s.savedMinutes > 0 ? `Das hat dir etwa ${time} gespart (rund ${eur(s.savedEur)}).` : "",
+    s.openHandoffs > 0
+      ? `${plural(s.openHandoffs, "Gespräch wartet", "Gespräche warten")} gerade auf dein Team.`
+      : "Kein Gespräch wartet auf dein Team.",
+  ].filter(Boolean);
+  return {
+    to: input.to,
+    subject: `Tresen AI: Deine Woche (${input.weekLabel})`,
+    ...layout("Deine Woche mit Tresen AI", paragraphs, { label: s.openHandoffs > 0 ? "Wartende Gespräche ansehen" : "Zur Übersicht", url: `${input.baseUrl}/${s.openHandoffs > 0 ? "gespraeche" : "start"}` }, `${FOOTER} Den Wochenbericht kannst du unter Einstellungen → Verbindungen abbestellen.`),
+  };
+}

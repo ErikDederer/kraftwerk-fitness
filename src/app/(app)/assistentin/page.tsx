@@ -19,7 +19,7 @@ export default async function AssistentinPage({ searchParams }: PageProps<"/assi
   const testId = typeof sp.test === "string" && UUID_RE.test(sp.test) ? sp.test : null;
   const [{ data: items }, { data: business }, test] = await Promise.all([
     ctx.db.from("knowledge_items").select("key, title, content, updated_at").eq("business_id", ctx.businessId).order("sort"),
-    ctx.db.from("businesses").select("assistant_enabled, followup_enabled, booking_lead_minutes, booking_reminder_hours").eq("id", ctx.businessId).single(),
+    ctx.db.from("businesses").select("assistant_enabled, followup_enabled, booking_lead_minutes, booking_reminder_hours, review_request_enabled, review_url").eq("id", ctx.businessId).single(),
     testId ? getConversationDetail(ctx, testId) : Promise.resolve(null),
   ]);
   const knowledge = sortByQuestionnaire(items ?? [], QUESTIONS);
@@ -75,6 +75,7 @@ export default async function AssistentinPage({ searchParams }: PageProps<"/assi
                   bookingModel={ctx.branch.booking_model}
                   bookingPlural={ctx.branch.vocabulary.booking_plural}
                   externalBookingUrl={ctx.externalBookingUrl}
+                  review={{ enabled: business.review_request_enabled, url: business.review_url ?? "" }}
                 />
               </div>
             </details>

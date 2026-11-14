@@ -96,7 +96,7 @@ async function recordModelUsage(db: Db, config: AppConfig, adapter: ModelAdapter
 async function loadContext(db: Db, businessId: string, conversationId: string) {
   const { data: conv, error } = await db
     .from("conversations")
-    .select("id, business_id, contact_id, status, ai_epoch, assistant_state, summary, summary_upto, language, businesses(name, assistant_name, address_form, assistant_enabled, branch_code, external_booking_url, assistant_provider, federal_state, closed_on_holidays), contacts(phone, display_name)")
+    .select("id, business_id, contact_id, status, ai_epoch, assistant_state, summary, summary_upto, language, businesses(name, assistant_name, address_form, assistant_enabled, branch_code, external_booking_url, assistant_provider, federal_state, closed_on_holidays, review_request_enabled, review_url), contacts(phone, display_name)")
     .eq("id", conversationId)
     .eq("business_id", businessId)
     .single();
@@ -293,6 +293,7 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
     voice,
     texts,
     opening,
+    reviewRequests: Boolean(conv.businesses?.review_request_enabled && conv.businesses.review_url),
   };
   const saveState = (state: AssistantState) =>
     db.rpc("assistant_set_state", {
@@ -319,6 +320,24 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
     }
     if (isNegative(text)) {
       await appendAssistant(texts.consentDeclined, { kind: "followup_consent" });
+      await saveState({});
+      return "followup_consent";
+    }
+    ctx.state = { ...ctx.state, awaiting: undefined };
+  }
+
+  // 3b. Einwilligung in die Bewertungsbitte – ebenfalls deterministisch
+  if (ctx.state.awaiting === "review_consent") {
+    const yes = isAffirmative(text);
+    if (yes || isNegative(text)) {
+      await db.rpc("review_record_consent", {
+        p_business_id: input.businessId,
+        p_contact_id: conv.contact_id,
+        p_conversation_id: input.conversationId,
+        p_message_id: messageId,
+        p_granted: yes,
+      });
+      await appendAssistant(yes ? texts.reviewConsentYes : texts.reviewConsentNo, { kind: "review_consent" });
       await saveState({});
       return "followup_consent";
     }

@@ -10,6 +10,7 @@ import { BillingStep } from "@/components/onboarding/steps";
 import { CalendarFeeds } from "@/components/connections/calendar-feeds";
 import { ConnectionActions } from "@/components/connections/connection-actions";
 import { ConnectionsList } from "@/components/connections/connections-list";
+import { WeeklyReportToggle } from "@/components/connections/weekly-report-toggle";
 import { PageHeader } from "@/components/page-header";
 import { OpeningHoursCard } from "@/components/settings/opening-hours-card";
 import { RetentionForm } from "@/components/privacy/retention-form";
@@ -74,7 +75,7 @@ export default async function EinstellungenPage({ searchParams }: PageProps<"/ei
       .eq("business_id", ctx.businessId)
       .maybeSingle(),
     ctx.db.from("staff_memberships").select("user_id, display_name, role").eq("business_id", ctx.businessId).order("role").order("display_name"),
-    ctx.db.from("businesses").select("name, assistant_name, address_form, crm_provider, retention_days_closed_conversations, assistant_provider").eq("id", ctx.businessId).single(),
+    ctx.db.from("businesses").select("name, assistant_name, address_form, crm_provider, retention_days_closed_conversations, assistant_provider, weekly_report_enabled").eq("id", ctx.businessId).single(),
     svc.from("business_subscriptions").select("status, billing_accounts(stripe_customer_id)").eq("business_id", ctx.businessId).maybeSingle(),
     ctx.db.from("mcp_tokens").select("id, name, scopes, created_at, last_used_at, revoked_at").eq("business_id", ctx.businessId).order("created_at", { ascending: false }).limit(20),
     ctx.db.from("messages").select("id", { count: "exact", head: true }).eq("business_id", ctx.businessId).eq("delivery_status", "failed"),
@@ -205,6 +206,7 @@ export default async function EinstellungenPage({ searchParams }: PageProps<"/ei
               }))}
             />
           )}
+          <WeeklyReportToggle initial={business?.weekly_report_enabled ?? true} canEdit={canEdit} />
         </Card>
       )}
 
