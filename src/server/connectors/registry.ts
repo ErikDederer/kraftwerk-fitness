@@ -73,6 +73,26 @@ const BUSINESS_CONNECTORS: BusinessConnector[] = [
     summary: "Übernimmt den Freigabe-Status deiner WhatsApp-Vorlagen und legt Leads aus Lead-Anzeigen als Kontakte an.",
     ready: (c) => Boolean(c.encryptionKey && !c.isDemo),
   },
+  // Branchensoftware: vorbereitet, aber noch nicht umgesetzt (docs/INTEGRATIONS.md). Solange `ready` false liefert,
+  // zeigt die Karte „Verbindungen“ den Eintrag ohne Knopf – nie einen stillen Ersatz. Bis dahin: externer Buchungslink.
+  ...(
+    [
+      ["shore", "Shore", ["friseur", "kosmetik", "naegel", "massage", "hundesalon"], "Termine in Shore bleiben führend: Die Assistentin liest dort freie Zeiten und trägt Buchungen ein."],
+      ["beds24", "Beds24", ["hotel", "pension", "motel", "ferienwohnung", "camping"], "Belegung und Buchungen laufen über Beds24 – ohne Doppelbuchungen mit Portalen."],
+      ["apaleo", "Apaleo", ["hotel", "pension", "motel"], "Belegung und Buchungen laufen über Apaleo – ohne Doppelbuchungen mit Portalen."],
+      ["resmio", "resmio", ["restaurant", "cafe", "bar"], "Tischreservierungen laufen über resmio: Die Assistentin sieht freie Tische und reserviert dort."],
+      ["quandoo", "Quandoo", ["restaurant", "cafe", "bar"], "Tischreservierungen laufen über Quandoo: Die Assistentin sieht freie Tische und reserviert dort."],
+    ] as const
+  ).map(
+    ([key, name, branches, text]): BusinessConnector => ({
+      key,
+      name,
+      category: "software",
+      summary: `${text} Bis dahin: Trag unter Assistentin → Verhalten deinen Buchungslink ein.`,
+      ready: () => false,
+      branches: [...branches],
+    }),
+  ),
 ];
 
 /** Spätere Aufgaben (Kalender, Branchensoftware …) melden ihre Anbieter hier an. */

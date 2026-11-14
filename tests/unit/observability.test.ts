@@ -177,3 +177,17 @@ describe("Öffentliche Demo", () => {
     expect(parseConfig({ ...base, APP_MODE: "connected", PUBLIC_DEMO: "true" }, "development").ok).toBe(false);
   });
 });
+
+describe("Branchensoftware im Verzeichnis", () => {
+  it("vorbereitete Anbieter erscheinen nur in ihrer Branche und sind nie verbindbar", async () => {
+    const { businessConnectors } = await import("@/server/connectors/registry");
+    const keys = (branch: string, model: "slot" | "stay" | "lead") => businessConnectors(branch, model).map((c) => c.key);
+    expect(keys("hotel", "stay")).toEqual(expect.arrayContaining(["beds24", "apaleo"]));
+    expect(keys("restaurant", "slot")).toEqual(expect.arrayContaining(["resmio", "quandoo"]));
+    expect(keys("friseur", "slot")).toContain("shore");
+    expect(keys("fitness", "slot")).not.toEqual(expect.arrayContaining(["shore", "beds24", "resmio"]));
+    expect(keys("handwerk", "lead")).not.toEqual(expect.arrayContaining(["shore", "beds24", "resmio", "google_calendar"]));
+    const config = { ...testConfig(), isDemo: false, encryptionKey: "x" } as never;
+    for (const c of businessConnectors("hotel", "stay").filter((x) => x.category === "software")) expect(c.ready(config)).toBe(false);
+  });
+});
