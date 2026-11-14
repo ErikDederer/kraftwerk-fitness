@@ -2,6 +2,7 @@ import { parseDateHint } from "@/domain/date-hints";
 import { isAffirmative, isGreetingOnly, isNegative, normalize, u, wantsHuman } from "@/domain/intents";
 import { leadQuestion, looksLikeContact, missingLeadFields, type LeadField } from "@/domain/leads";
 import { matchResourcesByText, parseDateRange } from "@/domain/stays";
+import { demoGermanOnlyNote } from "@/domain/voice";
 import type { KNOWLEDGE_TOPICS } from "@/tools/schemas";
 import type { ModelAdapter, ModelContext, ModelMessage, ModelResponse, ServiceCode, ToolCall } from "./types";
 
@@ -589,6 +590,10 @@ export function createMockModel(): ModelAdapter {
       if (awaiting === "handoff_offer") {
         if (isAffirmative(t)) return call("handoff_to_staff", { reason: "Frage ohne verlässliche Information" });
         if (isNegative(t)) return { type: "text", text: "Alles klar. Kann ich dir sonst noch helfen?" };
+      }
+      // Das Demo-Modell versteht inhaltlich nur Deutsch – das sagt es ehrlich in der Sprache der Kundin
+      if (ctx.language && ctx.language !== "de") {
+        return { type: "text", text: demoGermanOnlyNote(ctx.language), awaiting: "handoff_offer" };
       }
       if (awaiting === "membership_link_offer" && has("get_membership_link")) {
         if (isAffirmative(t)) return call("get_membership_link");

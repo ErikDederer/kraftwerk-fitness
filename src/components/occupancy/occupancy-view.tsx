@@ -102,7 +102,7 @@ export async function OccupancyView({ ctx, from }: { ctx: StaffContext; from: st
       ) : (
         <>
           {/* Desktop/Tablet: Raster */}
-          <div className="hidden overflow-x-auto rounded-xl border bg-card md:block" role="table" aria-label="Belegungsplan">
+          <div className="hidden overflow-x-auto rounded-xl border bg-card focus-visible:outline-2 focus-visible:outline-ring md:block" role="table" aria-label="Belegungsplan" tabIndex={0}>
             <div className="min-w-[820px]">
               <div className="grid border-b" style={{ gridTemplateColumns: `11rem repeat(${DAYS}, minmax(0, 1fr))` }} role="row">
                 <div className="px-3 py-2 text-xs font-medium text-muted-foreground" role="columnheader">

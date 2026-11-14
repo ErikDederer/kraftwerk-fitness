@@ -1,5 +1,6 @@
 import type { BookingModel, Vocabulary } from "@/domain/branches";
 import { DEFAULT_VOCABULARY } from "@/domain/branches";
+import { LANGUAGE_NAMES } from "@/domain/language";
 import type { BusinessVoice } from "@/domain/voice";
 import type { AssistantState, ModelContext } from "./types";
 
@@ -81,6 +82,11 @@ export function buildContextMessage(ctx: ModelContext): string {
   const s: AssistantState = ctx.state;
   const v = ctx.branch?.vocabulary ?? DEFAULT_VOCABULARY;
   const lines = [`Aktuelles Datum/Uhrzeit (Europe/Berlin): ${ctx.nowLabel} (heute ${ctx.today}).`];
+  if (ctx.language && ctx.language !== "de") {
+    lines.push(
+      `Sprache der Kundin: ${LANGUAGE_NAMES[ctx.language]} (${ctx.language}). Antworte ausschließlich in dieser Sprache. Das Wissen und die Werkzeugergebnisse sind deutsch – gib sie sinngemäß und vollständig wieder, ohne etwas hinzuzufügen; Namen, Adressen, Preise und Uhrzeiten bleiben unverändert. Für eine Zustimmung reicht ein „Ja“ in der Sprache der Kundin.`,
+    );
+  }
   if (ctx.branch?.services?.length) {
     lines.push(`Leistungen: ${ctx.branch.services.map((s) => `${s.code} (${s.name}${s.maxParty && s.maxParty > 1 ? `, bis ${s.maxParty} Personen` : ""})`).join(", ")}.`);
   }

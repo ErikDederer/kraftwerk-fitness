@@ -195,14 +195,14 @@ isOneToOne: false
                   ]
                 },"businesses": {
                   Row: {
-                    "address_form": string,"assistant_enabled": boolean,"assistant_name": string,"assistant_provider": string | null,"booking_lead_minutes": number,"booking_reminder_hours": number | null,"branch_code": string,"created_at": string,"crm_provider": string,"external_booking_url": string | null,"followup_enabled": boolean,"id": string,"marketing_broadcasts_enabled": boolean,"name": string,"onboarding_completed_at": string | null,"retention_days_closed_conversations": number | null,"savings_comparison_monthly_eur": number | null,"savings_hourly_rate_eur": number,"savings_minutes_per_reply": number,"slug": string | null,"timezone": string
+                    "address_form": string,"assistant_enabled": boolean,"assistant_name": string,"assistant_provider": string | null,"booking_lead_minutes": number,"booking_reminder_hours": number | null,"branch_code": string,"closed_on_holidays": boolean,"created_at": string,"crm_provider": string,"external_booking_url": string | null,"federal_state": string | null,"followup_enabled": boolean,"id": string,"marketing_broadcasts_enabled": boolean,"name": string,"onboarding_completed_at": string | null,"retention_days_closed_conversations": number | null,"savings_comparison_monthly_eur": number | null,"savings_hourly_rate_eur": number,"savings_minutes_per_reply": number,"slug": string | null,"timezone": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address_form"?: string,"assistant_enabled"?: boolean,"assistant_name"?: string,"assistant_provider"?: string | null,"booking_lead_minutes"?: number,"booking_reminder_hours"?: number | null,"branch_code"?: string,"created_at"?: string,"crm_provider"?: string,"external_booking_url"?: string | null,"followup_enabled"?: boolean,"id"?: string,"marketing_broadcasts_enabled"?: boolean,"name": string,"onboarding_completed_at"?: string | null,"retention_days_closed_conversations"?: number | null,"savings_comparison_monthly_eur"?: number | null,"savings_hourly_rate_eur"?: number,"savings_minutes_per_reply"?: number,"slug"?: string | null,"timezone"?: string
+                    "address_form"?: string,"assistant_enabled"?: boolean,"assistant_name"?: string,"assistant_provider"?: string | null,"booking_lead_minutes"?: number,"booking_reminder_hours"?: number | null,"branch_code"?: string,"closed_on_holidays"?: boolean,"created_at"?: string,"crm_provider"?: string,"external_booking_url"?: string | null,"federal_state"?: string | null,"followup_enabled"?: boolean,"id"?: string,"marketing_broadcasts_enabled"?: boolean,"name": string,"onboarding_completed_at"?: string | null,"retention_days_closed_conversations"?: number | null,"savings_comparison_monthly_eur"?: number | null,"savings_hourly_rate_eur"?: number,"savings_minutes_per_reply"?: number,"slug"?: string | null,"timezone"?: string
                   }
                   Update: {
-                    "address_form"?: string,"assistant_enabled"?: boolean,"assistant_name"?: string,"assistant_provider"?: string | null,"booking_lead_minutes"?: number,"booking_reminder_hours"?: number | null,"branch_code"?: string,"created_at"?: string,"crm_provider"?: string,"external_booking_url"?: string | null,"followup_enabled"?: boolean,"id"?: string,"marketing_broadcasts_enabled"?: boolean,"name"?: string,"onboarding_completed_at"?: string | null,"retention_days_closed_conversations"?: number | null,"savings_comparison_monthly_eur"?: number | null,"savings_hourly_rate_eur"?: number,"savings_minutes_per_reply"?: number,"slug"?: string | null,"timezone"?: string
+                    "address_form"?: string,"assistant_enabled"?: boolean,"assistant_name"?: string,"assistant_provider"?: string | null,"booking_lead_minutes"?: number,"booking_reminder_hours"?: number | null,"branch_code"?: string,"closed_on_holidays"?: boolean,"created_at"?: string,"crm_provider"?: string,"external_booking_url"?: string | null,"federal_state"?: string | null,"followup_enabled"?: boolean,"id"?: string,"marketing_broadcasts_enabled"?: boolean,"name"?: string,"onboarding_completed_at"?: string | null,"retention_days_closed_conversations"?: number | null,"savings_comparison_monthly_eur"?: number | null,"savings_hourly_rate_eur"?: number,"savings_minutes_per_reply"?: number,"slug"?: string | null,"timezone"?: string
                   }
                   Relationships: [
                     {
@@ -317,6 +317,26 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"closures": {
+                  Row: {
+                    "business_id": string,"created_at": string,"date_from": string,"date_to": string,"id": string,"label": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "business_id": string,"created_at"?: string,"date_from": string,"date_to": string,"id"?: string,"label"?: string
+                  }
+                  Update: {
+                    "business_id"?: string,"created_at"?: string,"date_from"?: string,"date_to"?: string,"id"?: string,"label"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "closures_business_id_fkey"
+      columns: ["business_id"]
+isOneToOne: false
+      referencedRelation: "businesses"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"communication_permissions": {
                   Row: {
                     "business_id": string,"consent_at": string | null,"consent_method": string | null,"consent_note": string | null,"contact_id": string,"evidence_message_id": string | null,"id": string,"kind": string,"source": string,"status": string,"updated_at": string,"updated_by": string | null
@@ -391,14 +411,14 @@ isOneToOne: false
                   ]
                 },"conversations": {
                   Row: {
-                    "ai_epoch": number,"assigned_user_id": string | null,"assistant_state": NonNullable<Json>,"business_id": string,"channel": string,"chatwoot_conversation_id": number | null,"contact_id": string,"created_at": string,"first_message_role": string | null,"handoff_reason": string | null,"id": string,"last_message_at": string,"last_message_preview": string,"last_message_role": string,"status": string,"summary": string,"summary_upto": string | null,"summary_upto_id": string | null
+                    "ai_epoch": number,"assigned_user_id": string | null,"assistant_state": NonNullable<Json>,"business_id": string,"channel": string,"chatwoot_conversation_id": number | null,"contact_id": string,"created_at": string,"first_message_role": string | null,"handoff_reason": string | null,"id": string,"language": string,"last_message_at": string,"last_message_preview": string,"last_message_role": string,"status": string,"summary": string,"summary_upto": string | null,"summary_upto_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "ai_epoch"?: number,"assigned_user_id"?: string | null,"assistant_state"?: NonNullable<Json>,"business_id": string,"channel"?: string,"chatwoot_conversation_id"?: number | null,"contact_id": string,"created_at"?: string,"first_message_role"?: string | null,"handoff_reason"?: string | null,"id"?: string,"last_message_at"?: string,"last_message_preview"?: string,"last_message_role"?: string,"status"?: string,"summary"?: string,"summary_upto"?: string | null,"summary_upto_id"?: string | null
+                    "ai_epoch"?: number,"assigned_user_id"?: string | null,"assistant_state"?: NonNullable<Json>,"business_id": string,"channel"?: string,"chatwoot_conversation_id"?: number | null,"contact_id": string,"created_at"?: string,"first_message_role"?: string | null,"handoff_reason"?: string | null,"id"?: string,"language"?: string,"last_message_at"?: string,"last_message_preview"?: string,"last_message_role"?: string,"status"?: string,"summary"?: string,"summary_upto"?: string | null,"summary_upto_id"?: string | null
                   }
                   Update: {
-                    "ai_epoch"?: number,"assigned_user_id"?: string | null,"assistant_state"?: NonNullable<Json>,"business_id"?: string,"channel"?: string,"chatwoot_conversation_id"?: number | null,"contact_id"?: string,"created_at"?: string,"first_message_role"?: string | null,"handoff_reason"?: string | null,"id"?: string,"last_message_at"?: string,"last_message_preview"?: string,"last_message_role"?: string,"status"?: string,"summary"?: string,"summary_upto"?: string | null,"summary_upto_id"?: string | null
+                    "ai_epoch"?: number,"assigned_user_id"?: string | null,"assistant_state"?: NonNullable<Json>,"business_id"?: string,"channel"?: string,"chatwoot_conversation_id"?: number | null,"contact_id"?: string,"created_at"?: string,"first_message_role"?: string | null,"handoff_reason"?: string | null,"id"?: string,"language"?: string,"last_message_at"?: string,"last_message_preview"?: string,"last_message_role"?: string,"status"?: string,"summary"?: string,"summary_upto"?: string | null,"summary_upto_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -605,6 +625,26 @@ isOneToOne: false
       referencedColumns: ["business_id","id"]
     },{
       foreignKeyName: "messages_business_id_fkey"
+      columns: ["business_id"]
+isOneToOne: false
+      referencedRelation: "businesses"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"opening_hours": {
+                  Row: {
+                    "business_id": string,"closes": string,"id": string,"opens": string,"weekday": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "business_id": string,"closes": string,"id"?: string,"opens": string,"weekday": number
+                  }
+                  Update: {
+                    "business_id"?: string,"closes"?: string,"id"?: string,"opens"?: string,"weekday"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "opening_hours_business_id_fkey"
       columns: ["business_id"]
 isOneToOne: false
       referencedRelation: "businesses"

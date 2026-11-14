@@ -176,6 +176,17 @@ Umgesetzt und mit Vertragstests abgesichert; es fehlen nur die OAuth-Clients der
 - **Warteliste (Aufgabe 50):** zweite Hinweis-Vorlage `warteliste_frei` (Kategorie „Utility“, `{{1}}` = Vorname, `{{2}}` = Leistung und Zeitpunkt), z. B. „Hallo {{1}}, es ist etwas frei geworden: {{2}}. Antworte mit Ja, dann buche ich für dich.“ Ohne Vorlage gilt dieselbe Fenster-Regel wie bei der Erinnerung – wer nicht erreichbar ist, wird übersprungen und die nächste Person ist dran. Angebote gehen nur zwischen 8 und 21 Uhr raus; der Platz bleibt 2 Stunden reserviert. Wartelisten-Einträge stehen noch nicht in der Datenauskunft je Kontakt (sie enthalten nur Leistung und Zeitraum und werden mit dem Kontakt gelöscht).
 - **Bewusst einfach:** Kund·innen können bis zum Beginn absagen oder verschieben. Eine Frist („bis 24 Stunden vorher“) steht bisher nur im Wissen („Termine & Absagen“) und wird nicht technisch erzwungen. Wer erst innerhalb der Erinnerungszeit bucht, bekommt keine Erinnerung.
 
+### T10 Mehrsprachigkeit (Aufgabe 51)
+- **Was fest steht:** Die Sprache der Kundin (Deutsch, Englisch, Türkisch, Russisch, Polnisch, Arabisch, Ukrainisch) erkennt der Server ohne Modell und speichert sie am Gespräch. KI-Hinweis, Abmeldebestätigung, Gesundheitshinweis, Übergabe- und Fehlertext gibt es in allen sieben Sprachen; Abmeldung, Ja/Nein und Gesundheitsangaben werden in allen Sprachen deterministisch erkannt.
+- **Was das Modell übernimmt:** Antworten aus dem (deutschen) Wissen in der Sprache der Kundin – das braucht ein freigegebenes Modell (H-Abschnitt Anthropic/OpenAI). Im Demo-Modus sagt die Assistentin ehrlich, dass sie inhaltlich nur Deutsch kann, und bietet das Team an.
+- **Vor dem Start prüfen lassen (ca. 1 Stunde je Sprache):** Die festen Texte in `src/domain/voice.ts` (`TRANSLATED`) einmal von Muttersprachler·innen gegenlesen lassen.
+- **Bewusst offen:** Erinnerungen, Wartelisten-Angebote und die Einwilligungsfrage zur Anmelde-Erinnerung sind noch deutsch; die Oberfläche fürs Team bleibt deutsch und übersetzt fremdsprachige Nachrichten nicht.
+
+### T11 Öffnungszeiten & Feiertage (Aufgabe 52)
+- Je Betrieb unter Einstellungen → „Öffnungszeiten & Feiertage“ eintragen (2 Minuten): Zeiten je Wochentag, Bundesland, geschlossene Tage. Ohne Eintrag bleibt der allgemeine Übergabetext („in der Regel während unserer Öffnungszeiten“) – die Assistentin behauptet dann nichts.
+- Enthalten sind die gesetzlichen Feiertage aller 16 Bundesländer. Nicht enthalten sind Feiertage einzelner Gemeinden (Mariä Himmelfahrt in Teilen Bayerns, Fronleichnam in Teilen Sachsens und Thüringens, Augsburger Friedensfest) – dafür „Geschlossene Tage“ nutzen.
+- Die Öffnungszeiten steuern nur die Auskunft und die Erwartung bei der Übergabe. Buchbare Zeiten kommen weiter aus den Zeiten der Ressourcen.
+
 ## Go-Live-Reihenfolge
 
 Abhaken von oben nach unten. Was die App betrifft, ist umgesetzt und getestet; offen sind nur die Punkte, die Zugänge,

@@ -7,7 +7,7 @@ const URL_RE = /(https?:\/\/[^\s<>"')]+)/g;
 export function MessageText({ text, allowedOrigin }: { text: string; allowedOrigin: string }) {
   const parts = text.split(URL_RE);
   return (
-    <span className="whitespace-pre-wrap break-words">
+    <span dir="auto" className="whitespace-pre-wrap break-words">
       {parts.map((part, i) => {
         if (i % 2 === 1) {
           let allowed = false;

@@ -90,7 +90,7 @@ export type ThreadMessage = {
 export async function getConversationDetail(ctx: StaffContext, conversationId: string) {
   const { data: conv } = await ctx.db
     .from("conversations")
-    .select("id, status, handoff_reason, assigned_user_id, contact_id, created_at, chatwoot_conversation_id, channel")
+    .select("id, status, handoff_reason, assigned_user_id, contact_id, created_at, chatwoot_conversation_id, channel, language")
     .eq("business_id", ctx.businessId)
     .eq("id", conversationId)
     .maybeSingle();
@@ -146,6 +146,7 @@ export async function getConversationDetail(ctx: StaffContext, conversationId: s
       assignedName: conv.assigned_user_id ? (names.get(conv.assigned_user_id) ?? "Team") : null,
       chatwootConversationId: conv.chatwoot_conversation_id,
       channel: conv.channel,
+      language: conv.language,
     },
     messages: (messages.data ?? []).slice(0, MESSAGE_PAGE).reverse().map((m) => toThreadMessage(m, names)),
     /** Cursor für ältere Nachrichten (null = Anfang des Verlaufs erreicht) */

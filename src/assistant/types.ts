@@ -114,6 +114,8 @@ export type ModelContext = {
   nowLabel: string;
   state: AssistantState;
   availableTools: string[];
+  /** Sprache der Kundin (vom Server erkannt); fehlt = Deutsch */
+  language?: import("@/domain/language").Language;
   resourceNames: string[];
   /** Branchenpaket (Begriffe, Buchungsmodell, Wissensthemen); fehlt nur in alten Tests */
   branch?: import("./prompt").PromptBranch;
