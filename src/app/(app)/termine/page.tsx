@@ -156,7 +156,8 @@ export default async function TerminePage({ searchParams }: PageProps<"/termine"
       </div>
 
       {/* Desktop/Tablet: Wochenraster */}
-      <div className="hidden overflow-x-auto rounded-xl border bg-card md:block">
+      {/* per Tastatur erreichbar: Der Wochenplan scrollt waagerecht, auch wenn gerade nichts Anklickbares darin steht */}
+      <div className="hidden overflow-x-auto rounded-xl border bg-card focus-visible:outline-2 focus-visible:outline-ring md:block" role="region" aria-label={`Wochenplan ${weekLabel}`} tabIndex={0}>
         <div className="grid min-w-[760px]" style={{ gridTemplateColumns: `3.5rem repeat(7, minmax(0, 1fr))` }}>
           <div className="border-b" />
           {days.map((d, i) => (
