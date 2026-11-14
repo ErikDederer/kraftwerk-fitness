@@ -101,7 +101,7 @@ Fristen (in der Regel ein Monat, Art. 12 Abs. 3) und Identitätsprüfung organis
 | Daten | Zweck | Wo | Löschung |
 |---|---|---|---|
 | Sprache des Gesprächs (`conversations.language`) | Antwort in der Sprache der Kundin | App | mit dem Gespräch/Kontakt |
-| Warteliste (`waitlist_entries`: Leistung, Zeitraum, Personenzahl) | Angebot bei frei werdendem Platz – nur nach Zustimmung im Chat | App | 90 Tage nach Abschluss automatisch, mit dem Kontakt sofort. **Noch nicht in der Datenauskunft je Kontakt enthalten** |
+| Warteliste (`waitlist_entries`: Leistung, Zeitraum, Personenzahl) | Angebot bei frei werdendem Platz – nur nach Zustimmung im Chat | App | 90 Tage nach Abschluss automatisch, mit dem Kontakt sofort. In der Datenauskunft je Kontakt enthalten; beim Anonymisieren enden offene Einträge |
 | Erlaubnis „Bewertungsbitte“ (`communication_permissions`, Art `review`) mit Beleg-Nachricht | Nachweis der Einwilligung | App | mit dem Kontakt |
 | Leads aus Lead-Anzeigen (`meta_lead_events`: Lead-Kennung, Einwilligung ja/nein) | Idempotenz und Nachweis der Einwilligung aus dem Formular | App | mit dem Betrieb; der Kontakt selbst wie üblich |
 | Stand der Erinnerung/Bewertungsbitte je Buchung | höchstens eine Nachricht je Buchung | App | mit der Buchung |

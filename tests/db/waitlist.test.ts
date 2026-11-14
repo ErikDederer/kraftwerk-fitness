@@ -250,6 +250,26 @@ describe("Platz wird frei", () => {
   });
 });
 
+describe("Datenschutz", () => {
+  it("Datenauskunft enthält die Warteliste; Anonymisieren beendet offene Einträge", async () => {
+    const day = addDaysYmd(today, 13);
+    const g = await guest("Lia");
+    const db = serviceDb();
+    await db.rpc("join_waitlist", { p_business_id: a.businessId, p_contact_id: g.contactId, p_conversation_id: g.conversationId, p_service_id: a.serviceId, p_date_from: day, p_date_to: day, p_time_of_day: "afternoon", p_party_size: 2 });
+    const owner = await userDb(a.ownerEmail, TEST_PASSWORD);
+    const { data: exported, error } = await owner.rpc("staff_export_contact", { p_contact_id: g.contactId });
+    expect(error).toBeNull();
+    expect((exported as { waitlist: unknown[] }).waitlist).toEqual([
+      expect.objectContaining({ status: "waiting", service: "Probetraining", date_from: day, date_to: day, time_of_day: "afternoon", party_size: 2 }),
+    ]);
+    expect((await owner.rpc("staff_anonymize_contact", { p_contact_id: g.contactId })).error).toBeNull();
+    expect(await entryOf(g)).toMatchObject({ status: "cancelled", note: "Kontakt gelöscht" });
+    // danach bekommt die Person kein Angebot mehr
+    await run();
+    expect(await offers(g)).toHaveLength(0);
+  });
+});
+
 describe("Zugriff", () => {
   it("Team liest und entfernt eigene Einträge; fremde Betriebe und Anonyme sehen nichts; kein direktes Schreiben", async () => {
     const day = addDaysYmd(today, 11);
