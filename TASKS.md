@@ -39,24 +39,24 @@ Werte als verständliche Meldung in der UI – nie stiller Fallback · (4) Einri
 | 40 | `feat/connector-framework` | Tabelle `connections` (Anbieter, Status, verschlüsselte Zugangsdaten, letzte Synchronisierung, letzter Fehler), gemeinsamer HTTP-Client (Timeout, Retry mit Backoff, Rate-Limit), Fixture-Harness für Vertragstests, Seite Einstellungen → Verbindungen | ✅ | [#43](https://github.com/ErikDederer/kraftwerk-fitness/pull/43) |
 | 41 | `feat/meta-connectors` | WhatsApp-Vorlagen-Sync (Status aus Meta), Lead-Ads-Webhook (Signatur, Verify-Token) → Kontakt + erste Vorlage mit Einwilligungsprüfung, Click-to-WhatsApp-Herkunft erkennen, Status Instagram/Messenger | ⏳ | |
 | 42 | `feat/model-providers` | Modellwahl je Betrieb (Anthropic Haiku, OpenAI, Mock), Kosten je Aufruf aus Ein-/Ausgabe-Tokens, Prompt-Caching, Vertragstests beider Adapter | ✅ | [#44](https://github.com/ErikDederer/kraftwerk-fitness/pull/44) |
-| 43 | `feat/stripe-billing` | Checkout, Kundenportal, Webhooks (Bestand geprüft), Ketten-Coupon, Verbrauchsabrechnung über Budget als Rechnungsposition; Vertragstests | 🚧 | |
+| 43 | `feat/stripe-billing` | Checkout, Kundenportal, Webhooks (Bestand geprüft), Ketten-Coupon, Verbrauchsabrechnung über Budget als Rechnungsposition; Vertragstests | ✅ | [#45](https://github.com/ErikDederer/kraftwerk-fitness/pull/45) |
 | 63 | `feat/booking-deposits` | Anzahlungs-/Zahlungslinks für Buchungen über Stripe Connect (Betrieb als Händler, Direktzahlungen, Accounts v2) – aus 43 herausgelöst, braucht die Entscheidung „Connect-Plattform ja/nein“ (HANDOFF H7) | ⏳ | |
-| 44 | `feat/calendar-sync` | Google Calendar und Microsoft 365 per OAuth (Zwei-Wege-Sync der Belegung), iCal-Export je Betrieb/Ressource | 🚧 | |
+| 44 | `feat/calendar-sync` | Google Calendar und Microsoft 365 per OAuth (Zwei-Wege-Sync der Belegung), iCal-Export je Betrieb/Ressource | ✅ | [#47](https://github.com/ErikDederer/kraftwerk-fitness/pull/47) |
 | 45 | `feat/branch-software` | Clients nach öffentlicher Doku bzw. dokumentierte Stubs: Magicline (Fitness), Shore (Beauty), Beds24/Apaleo (Hotel), resmio/Quandoo (Restaurant) hinter `CrmProvider`/`SchedulingProvider` | ⏳ | |
-| 46 | `feat/email-smtp` | SMTP-Adapter; Budgetwarnungen (T3), neue Anfrage ans Team, Grundlage für den Wochenbericht (Einladungen laufen weiter über Supabase Auth) | 🚧 | |
-| 47 | `docs/telephony-interface` | Nur Interface + Architektur-Notiz (Twilio ConversationRelay mit denselben Tools über MCP) – keine Implementierung | 🚧 | |
+| 46 | `feat/email-smtp` | SMTP-Adapter; Budgetwarnungen (T3), neue Anfrage ans Team, Grundlage für den Wochenbericht (Einladungen laufen weiter über Supabase Auth) | ✅ | [#46](https://github.com/ErikDederer/kraftwerk-fitness/pull/46) |
+| 47 | `docs/telephony-interface` | Nur Interface + Architektur-Notiz (Twilio ConversationRelay mit denselben Tools über MCP) – keine Implementierung | ✅ | [#47](https://github.com/ErikDederer/kraftwerk-fitness/pull/47) |
 
 ## Phase C – Konkurrenzfähigkeit & Erlebnis
 
 | # | Branch | Inhalt | Status | PR |
 |---|---|---|---|---|
-| 48 | `docs/competition` | `docs/COMPETITION.md`: Funktionsmatrix und Lücken aus öffentlich zugänglichen Quellen (Studio Partner, StudioPilot, FrontdeskAI, Shore, Treatwell-Messaging); kaufentscheidende Lücken als Aufgaben | ⏳ | |
-| 49 | `feat/reminders-reschedule` | Terminerinnerung vor dem Termin (Utility-Vorlage, möglichst im offenen Service-Fenster), Umbuchung und Absage im Chat | ⏳ | |
-| 50 | `feat/waitlist` | Warteliste bei ausgebuchten Zeiten, Benachrichtigung bei frei werdendem Platz (nur mit Zustimmung im Chat) | ⏳ | |
-| 51 | `feat/multilingual` | Antwort in der Sprache der Kundin (mind. DE, EN, TR, RU, PL, AR, UK), Wissen bleibt Deutsch; feste Servertexte übersetzt | ⏳ | |
-| 52 | `feat/opening-hours` | Strukturierte Öffnungszeiten und Feiertage; Übergaben außerhalb der Zeiten mit ehrlicher Erwartung („Wir melden uns morgen ab 9 Uhr“) | ⏳ | |
-| 53 | `feat/review-requests` | Bewertungsanfrage nach dem Termin – optional, standardmäßig aus, nur mit Einwilligung | ⏳ | |
-| 54 | `feat/weekly-report` | Wochenbericht per E-Mail: Anfragen, Buchungen, Ersparnis, offene Übergaben | ⏳ | |
+| 48 | `docs/competition` | `docs/COMPETITION.md`: Funktionsmatrix und Lücken aus öffentlich zugänglichen Quellen (Studio Partner, StudioPilot, FrontdeskAI, Shore, Treatwell-Messaging); kaufentscheidende Lücken als Aufgaben | 🚧 | [#50](https://github.com/ErikDederer/kraftwerk-fitness/pull/50) |
+| 49 | `feat/reminders-reschedule` | Terminerinnerung vor dem Termin (Utility-Vorlage, möglichst im offenen Service-Fenster), Umbuchung und Absage im Chat | ✅ | [#48](https://github.com/ErikDederer/kraftwerk-fitness/pull/48) |
+| 50 | `feat/waitlist` | Warteliste bei ausgebuchten Zeiten, Benachrichtigung bei frei werdendem Platz (nur mit Zustimmung im Chat) | ✅ | [#48](https://github.com/ErikDederer/kraftwerk-fitness/pull/48) |
+| 51 | `feat/multilingual` | Antwort in der Sprache der Kundin (mind. DE, EN, TR, RU, PL, AR, UK), Wissen bleibt Deutsch; feste Servertexte übersetzt | ✅ | [#49](https://github.com/ErikDederer/kraftwerk-fitness/pull/49) |
+| 52 | `feat/opening-hours` | Strukturierte Öffnungszeiten und Feiertage; Übergaben außerhalb der Zeiten mit ehrlicher Erwartung („Wir melden uns morgen ab 9 Uhr“) | ✅ | [#49](https://github.com/ErikDederer/kraftwerk-fitness/pull/49) |
+| 53 | `feat/review-requests` | Bewertungsanfrage nach dem Termin – optional, standardmäßig aus, nur mit Einwilligung | 🚧 | [#50](https://github.com/ErikDederer/kraftwerk-fitness/pull/50) |
+| 54 | `feat/weekly-report` | Wochenbericht per E-Mail: Anfragen, Buchungen, Ersparnis, offene Übergaben | 🚧 | [#50](https://github.com/ErikDederer/kraftwerk-fitness/pull/50) |
 | 55 | `feat/onboarding-polish` | Onboarding ≤ 4 Schritte mit Fortschritt, Beispielantworten je Branche, sofort Testchat; Skeletons, leere Zustände, Fehlermeldungen in einem Satz mit Lösung | ⏳ | |
 | 56 | `feat/a11y-mobile` | axe für alle Seiten in allen Demo-Betrieben ohne kritische Befunde, 375 px vollständig bedienbar, Inbox-Antworten am Handy | ⏳ | |
 | 57 | `feat/demo-mode` | Demo-Betriebe Fitness, Friseur, Restaurant, Hotel, Handwerk vollständig; Präsentationsmodus überall; „Demo zurücksetzen“ je Betrieb | ⏳ | |
