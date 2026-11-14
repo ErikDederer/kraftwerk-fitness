@@ -8,6 +8,10 @@ Funktionsumfang:
 - **Kanäle** WhatsApp, Instagram, Messenger, Website-Chat über die Team-Inbox (Chatwoot CE, unverändertes Image) – eine Karte je Kanal mit einem „Verbinden“-Knopf; Account, Bot, Team und Webhook legt die App automatisch an
 - **Assistentin** mit eigener Stimme (Name, du/Sie), antwortet nur aus dem Fragebogen „Über deinen Betrieb“ (Fragen je Branche), bucht je nach Buchungsmodell Termine/Tische (Slot), Aufenthalte und Mieten (Stay) oder nimmt Anfragen auf (Lead); mit eigener Buchungssoftware verschickt sie deren Link. Fitness zusätzlich: Anmeldelinks, genau eine Erinnerung mit Einwilligung, Abmeldung jederzeit; Modell: Mock oder Claude Haiku (OpenAI als Alternative)
 - **Kunden zurückholen**: Schritt-Assistent (Wen? → Text → pro Tag → Vorschau mit Anzahl und Kosten → Starten), nur mit Einwilligung, max. 1 Nachricht pro Person und Quartal; leere Vorschau erklärt die Gründe; im Gespräch als „Kampagne“ mit Status „Wartet auf Antwort“
+- **Rund um den Termin**: Erinnerung vor dem Termin, Verschieben und Absagen im Gespräch, Warteliste mit kurzer Reservierung, Bewertungsbitte (Standard aus, nur mit Einwilligung) – immer nach den Regeln des 24-Stunden-Fensters
+- **Sieben Sprachen**: Deutsch, Englisch, Türkisch, Russisch, Polnisch, Arabisch, Ukrainisch – Sprache, Abmeldung, Ja/Nein und Gesundheitsangaben erkennt der Server; das Wissen bleibt deutsch
+- **Öffnungszeiten & Feiertage** je Bundesland: Übergaben nennen ehrlich, wann das Team wieder da ist
+- **Verbindungen**: Google Kalender und Microsoft 365 (Zwei-Wege), iCal-Abo, Meta (Vorlagenstatus, Lead-Anzeigen), E-Mail (Budgetwarnung, neue Anfrage, Wochenbericht), Stripe (Abo, Mehrverbrauch) – Stand der Branchensoftware: [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md)
 - **Kontakte**: Einwilligung (am Empfang, Formular, …) und Widerspruch mit Nachweis erfassen, Export, Anonymisieren
 - **Team**: Mitglieder per E-Mail einladen (Team/Admin), Einladung annehmen, entfernen
 - **Testchat** bucht nur Testtermine: sie blockieren keine echten Slots und verschwinden nach 24 h
@@ -18,7 +22,9 @@ Funktionsumfang:
 - **Mandantenfähig**: Betriebe, Ketten, Rollen, RLS je `business_id`, Betriebswechsel
 - **Tarife & Budgets** als Daten, Budgetwarnungen; Antworten an Kund·innen werden nie gestoppt
 - **Tool-Layer & MCP-Endpunkt** für externe KI-Agenten, **CRM-Adapter** (intern, Magicline-Stub)
-- **Betrieb**: Docker Compose (Chatwoot, App, Caddy, Cron, Backup) auf einem Server in Deutschland
+- **Betrieb**: Docker Compose (Chatwoot, App, Caddy, Cron, Backup) auf einem Server in Deutschland; strukturierte Logs ohne personenbezogene Daten, Healthcheck je Abhängigkeit, Rate-Limits über Redis, Zwei-Faktor-Anmeldung, geprüfte Wiederherstellung (`pnpm backup:check`), Testumgebung ([docs/STAGING.md](docs/STAGING.md))
+- **Öffentliche Demo** (`PUBLIC_DEMO=true`): „Demo ansehen“ mit einem Klick, stündlicher Reset, riskante Aktionen gesperrt, nicht indexiert (`render.yaml`)
+- **Wettbewerb**: [docs/COMPETITION.md](docs/COMPETITION.md)
 
 ## Stack
 
