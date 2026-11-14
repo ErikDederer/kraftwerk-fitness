@@ -37,12 +37,12 @@ Werte als verständliche Meldung in der UI – nie stiller Fallback · (4) Einri
 | # | Branch | Inhalt | Status | PR |
 |---|---|---|---|---|
 | 40 | `feat/connector-framework` | Tabelle `connections` (Anbieter, Status, verschlüsselte Zugangsdaten, letzte Synchronisierung, letzter Fehler), gemeinsamer HTTP-Client (Timeout, Retry mit Backoff, Rate-Limit), Fixture-Harness für Vertragstests, Seite Einstellungen → Verbindungen | ✅ | [#43](https://github.com/ErikDederer/kraftwerk-fitness/pull/43) |
-| 41 | `feat/meta-connectors` | WhatsApp-Vorlagen-Sync (Status aus Meta), Lead-Ads-Webhook (Signatur, Verify-Token) → Kontakt + erste Vorlage mit Einwilligungsprüfung, Click-to-WhatsApp-Herkunft erkennen, Status Instagram/Messenger | 🚧 | [#52](https://github.com/ErikDederer/kraftwerk-fitness/pull/52) |
+| 41 | `feat/meta-connectors` | WhatsApp-Vorlagen-Sync (Status aus Meta), Lead-Ads-Webhook (Signatur, Verify-Token) → Kontakt + erste Vorlage mit Einwilligungsprüfung, Click-to-WhatsApp-Herkunft erkennen, Status Instagram/Messenger | ✅ | [#52](https://github.com/ErikDederer/kraftwerk-fitness/pull/52) |
 | 42 | `feat/model-providers` | Modellwahl je Betrieb (Anthropic Haiku, OpenAI, Mock), Kosten je Aufruf aus Ein-/Ausgabe-Tokens, Prompt-Caching, Vertragstests beider Adapter | ✅ | [#44](https://github.com/ErikDederer/kraftwerk-fitness/pull/44) |
 | 43 | `feat/stripe-billing` | Checkout, Kundenportal, Webhooks (Bestand geprüft), Ketten-Coupon, Verbrauchsabrechnung über Budget als Rechnungsposition; Vertragstests | ✅ | [#45](https://github.com/ErikDederer/kraftwerk-fitness/pull/45) |
 | 63 | `feat/booking-deposits` | Anzahlungs-/Zahlungslinks für Buchungen über Stripe Connect (Betrieb als Händler, Direktzahlungen, Accounts v2) – aus 43 herausgelöst, braucht die Entscheidung „Connect-Plattform ja/nein“ (HANDOFF H7) | ⏳ | |
 | 44 | `feat/calendar-sync` | Google Calendar und Microsoft 365 per OAuth (Zwei-Wege-Sync der Belegung), iCal-Export je Betrieb/Ressource | ✅ | [#47](https://github.com/ErikDederer/kraftwerk-fitness/pull/47) |
-| 45 | `feat/branch-software` | Clients nach öffentlicher Doku bzw. dokumentierte Stubs: Magicline (Fitness), Shore (Beauty), Beds24/Apaleo (Hotel), resmio/Quandoo (Restaurant) hinter `CrmProvider`/`SchedulingProvider` | 🚧 | [#53](https://github.com/ErikDederer/kraftwerk-fitness/pull/53) |
+| 45 | `feat/branch-software` | Clients nach öffentlicher Doku bzw. dokumentierte Stubs: Magicline (Fitness), Shore (Beauty), Beds24/Apaleo (Hotel), resmio/Quandoo (Restaurant) hinter `CrmProvider`/`SchedulingProvider` | ✅ | [#53](https://github.com/ErikDederer/kraftwerk-fitness/pull/53) |
 | 46 | `feat/email-smtp` | SMTP-Adapter; Budgetwarnungen (T3), neue Anfrage ans Team, Grundlage für den Wochenbericht (Einladungen laufen weiter über Supabase Auth) | ✅ | [#46](https://github.com/ErikDederer/kraftwerk-fitness/pull/46) |
 | 47 | `docs/telephony-interface` | Nur Interface + Architektur-Notiz (Twilio ConversationRelay mit denselben Tools über MCP) – keine Implementierung | ✅ | [#47](https://github.com/ErikDederer/kraftwerk-fitness/pull/47) |
 
@@ -57,8 +57,8 @@ Werte als verständliche Meldung in der UI – nie stiller Fallback · (4) Einri
 | 52 | `feat/opening-hours` | Strukturierte Öffnungszeiten und Feiertage; Übergaben außerhalb der Zeiten mit ehrlicher Erwartung („Wir melden uns morgen ab 9 Uhr“) | ✅ | [#49](https://github.com/ErikDederer/kraftwerk-fitness/pull/49) |
 | 53 | `feat/review-requests` | Bewertungsanfrage nach dem Termin – optional, standardmäßig aus, nur mit Einwilligung | ✅ | [#50](https://github.com/ErikDederer/kraftwerk-fitness/pull/50) |
 | 54 | `feat/weekly-report` | Wochenbericht per E-Mail: Anfragen, Buchungen, Ersparnis, offene Übergaben | ✅ | [#50](https://github.com/ErikDederer/kraftwerk-fitness/pull/50) |
-| 55 | `feat/onboarding-polish` | Onboarding ≤ 4 Schritte mit Fortschritt, Beispielantworten je Branche, sofort Testchat; Skeletons, leere Zustände, Fehlermeldungen in einem Satz mit Lösung | 🚧 | [#53](https://github.com/ErikDederer/kraftwerk-fitness/pull/53) |
-| 56 | `feat/a11y-mobile` | axe für alle Seiten in allen Demo-Betrieben ohne kritische Befunde, 375 px vollständig bedienbar, Inbox-Antworten am Handy | 🚧 | [#53](https://github.com/ErikDederer/kraftwerk-fitness/pull/53) |
+| 55 | `feat/onboarding-polish` | Onboarding ≤ 4 Schritte mit Fortschritt, Beispielantworten je Branche, sofort Testchat; Skeletons, leere Zustände, Fehlermeldungen in einem Satz mit Lösung | ✅ | [#53](https://github.com/ErikDederer/kraftwerk-fitness/pull/53) |
+| 56 | `feat/a11y-mobile` | axe für alle Seiten in allen Demo-Betrieben ohne kritische Befunde, 375 px vollständig bedienbar, Inbox-Antworten am Handy | ✅ | [#53](https://github.com/ErikDederer/kraftwerk-fitness/pull/53) |
 | 57 | `feat/demo-mode` | Demo-Betriebe Fitness, Friseur, Restaurant, Hotel, Handwerk vollständig; Präsentationsmodus überall; „Demo zurücksetzen“ je Betrieb | ⏳ | |
 
 Stand Phase B/C: 45 – Anbieter sind im Verzeichnis vorbereitet, Clients bewusst nicht auf Verdacht geschrieben (`docs/INTEGRATIONS.md`).
@@ -73,8 +73,8 @@ Stand Phase B/C: 45 – Anbieter sind im Verzeichnis vorbereitet, Clients bewuss
 | 59 | `feat/security-hardening` | Rate-Limits in geteiltem Speicher (Redis), CSP, Webhook-Signaturen überall, MFA für Inhaber·innen, Audit-Log für Rollen- und Datenschutzaktionen; docs/SECURITY.md | ✅ | [#51](https://github.com/ErikDederer/kraftwerk-fitness/pull/51) |
 | 60 | `chore/backup-restore` | Backup und Wiederherstellung dokumentiert und per Skript getestet | ✅ | [#51](https://github.com/ErikDederer/kraftwerk-fitness/pull/51) |
 | 61 | `chore/staging-profile` | Staging-Profil (`APP_MODE=connected` gegen Testkonten) mit Checkliste | ✅ | [#51](https://github.com/ErikDederer/kraftwerk-fitness/pull/51) |
-| 62 | `docs/final` | README, ARCHITECTURE, DEMO, PRIVACY, SECURITY, COMPETITION auf Endstand; HANDOFF.md als Go-Live-Checkliste (nur Zugangsdaten, Verträge, Entscheidungen – mit Reihenfolge und Aufwand); Selbstprüfung 1–10 mit Screenshots | 🚧 | [#53](https://github.com/ErikDederer/kraftwerk-fitness/pull/53) |
-| 64 | `chore/public-demo` | Öffentliche Demo: Zugang mit einem Klick, stündlicher Reset, gesperrte Aktionen, keine Indexierung, `render.yaml` | 🚧 | [#53](https://github.com/ErikDederer/kraftwerk-fitness/pull/53) |
+| 62 | `docs/final` | README, ARCHITECTURE, DEMO, PRIVACY, SECURITY, COMPETITION auf Endstand; HANDOFF.md als Go-Live-Checkliste (nur Zugangsdaten, Verträge, Entscheidungen – mit Reihenfolge und Aufwand); Selbstprüfung 1–10 mit Screenshots | ✅ | [#53](https://github.com/ErikDederer/kraftwerk-fitness/pull/53) |
+| 64 | `chore/public-demo` | Öffentliche Demo: Zugang mit einem Klick, stündlicher Reset, gesperrte Aktionen, keine Indexierung, `render.yaml` | ✅ | [#53](https://github.com/ErikDederer/kraftwerk-fitness/pull/53) |
 
 ## Review-Runde 2: Echte Daten schützen & verständlicher
 
