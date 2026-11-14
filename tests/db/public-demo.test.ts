@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
+import { applyDemoSeed } from "@/server/demo/apply-seed";
 import { resetPublicDemoIfDue } from "@/server/demo/public-demo";
 import { DEMO_BUSINESS_ID } from "@/server/demo/seed-data";
 import { serviceDb } from "../support/db";
@@ -6,6 +7,11 @@ import { serviceDb } from "../support/db";
 /** Öffentliche Demo: stündlicher Reset beim Zugang – nur wenn fällig, nie doppelt. */
 const config = { publicDemo: { staffPassword: process.env.SEED_STAFF_PASSWORD ?? "tresen-demo-2026" } };
 const seeds = async () => (await serviceDb().from("audit_events").select("id", { count: "exact", head: true }).eq("business_id", DEMO_BUSINESS_ID).eq("action", "demo.seeded")).count;
+
+// Danach wieder der normale Ausgangszustand (relativ zu jetzt) – die E2E-Tests laufen auf denselben Demo-Daten
+afterAll(async () => {
+  await applyDemoSeed(serviceDb() as never, { now: new Date(), staffPassword: config.publicDemo.staffPassword });
+});
 
 describe("Reset der öffentlichen Demo", () => {
   it("ohne Schalter passiert nichts", async () => {
