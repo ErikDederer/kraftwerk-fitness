@@ -19,6 +19,11 @@ describe("parseDateHint", () => {
   it("heutiger Wochentag zählt als heute", () => {
     expect(parseDateHint("Dienstag", TODAY)?.dateFrom).toBe("2026-10-13");
   });
+  it("übernächste Woche / in zwei Wochen → Montag bis Samstag der Woche danach", () => {
+    expect(parseDateHint("Übernächste Woche vormittags", TODAY)).toMatchObject({ dateFrom: "2026-10-26", dateTo: "2026-10-31", timeOfDay: "morning" });
+    expect(parseDateHint("in zwei Wochen am Nachmittag", TODAY)).toMatchObject({ dateFrom: "2026-10-26", dateTo: "2026-10-31", timeOfDay: "afternoon" });
+  });
+
   it("nächste Woche → Montag bis Samstag", () => {
     expect(parseDateHint("nächste Woche vormittags", TODAY)).toMatchObject({ dateFrom: "2026-10-19", dateTo: "2026-10-24", timeOfDay: "morning" });
   });

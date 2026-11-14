@@ -158,3 +158,36 @@ describe("Testumgebung (Staging)", () => {
     expect(parseConfig({ ...env, STRIPE_SECRET_KEY: "rk_test_" + "x".repeat(24) }, "development").ok).toBe(true);
   });
 });
+
+describe("Öffentliche Demo", () => {
+  const base = {
+    APP_BASE_URL: "http://localhost:3000",
+    NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321",
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_xxxxxxxxxxxxxxxxxxxx",
+    SUPABASE_SECRET_KEY: "sb_secret_xxxxxxxxxxxxxxxxxxxxxxxxxx",
+  };
+  it("nur zusammen mit dem Demo-Modus; Standard ist aus", async () => {
+    const { publicDemoBlock, PUBLIC_DEMO_BLOCKED } = await import("@/server/demo/public-demo");
+    const off = parseConfig({ ...base, APP_MODE: "demo" }, "development");
+    expect(off.ok && off.config.publicDemo).toBeUndefined();
+    expect(off.ok && publicDemoBlock(off.config)).toBeNull();
+    const on = parseConfig({ ...base, APP_MODE: "demo", PUBLIC_DEMO: "true", SEED_STAFF_PASSWORD: "ein-langes-demo-passwort" }, "development");
+    expect(on.ok && on.config.publicDemo).toEqual({ staffPassword: "ein-langes-demo-passwort" });
+    expect(on.ok && publicDemoBlock(on.config)).toEqual({ ok: false, error: PUBLIC_DEMO_BLOCKED });
+    expect(parseConfig({ ...base, APP_MODE: "connected", PUBLIC_DEMO: "true" }, "development").ok).toBe(false);
+  });
+});
+
+describe("Branchensoftware im Verzeichnis", () => {
+  it("vorbereitete Anbieter erscheinen nur in ihrer Branche und sind nie verbindbar", async () => {
+    const { businessConnectors } = await import("@/server/connectors/registry");
+    const keys = (branch: string, model: "slot" | "stay" | "lead") => businessConnectors(branch, model).map((c) => c.key);
+    expect(keys("hotel", "stay")).toEqual(expect.arrayContaining(["beds24", "apaleo"]));
+    expect(keys("restaurant", "slot")).toEqual(expect.arrayContaining(["resmio", "quandoo"]));
+    expect(keys("friseur", "slot")).toContain("shore");
+    expect(keys("fitness", "slot")).not.toEqual(expect.arrayContaining(["shore", "beds24", "resmio"]));
+    expect(keys("handwerk", "lead")).not.toEqual(expect.arrayContaining(["shore", "beds24", "resmio", "google_calendar"]));
+    const config = { ...testConfig(), isDemo: false, encryptionKey: "x" } as never;
+    for (const c of businessConnectors("hotel", "stay").filter((x) => x.category === "software")) expect(c.ready(config)).toBe(false);
+  });
+});

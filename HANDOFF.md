@@ -221,37 +221,68 @@ Umgesetzt und mit Vertragstests abgesichert; es fehlen nur die OAuth-Clients der
 - **Nicht durch Doku belegt:** Wo Chatwoot das `referral` einer Click-to-WhatsApp-Anzeige im Webhook durchreicht. Tresen prüft die naheliegenden Stellen; mit einer echten Anzeige einmal testen (Kontakt sollte Herkunft „WhatsApp-Anzeige“ zeigen).
 - `META_GRAPH_VERSION` (Standard `v24.0`) bei Abkündigung anheben.
 
+### T18 Öffentliche Demo (Render + eigenes Supabase-Projekt)
+- **Schalter:** `PUBLIC_DEMO=true` (nur mit `APP_MODE=demo`). Wirkung: Knopf „Demo ansehen“ auf Startseite und Anmeldung (ein Klick, kein Passwort – der Server meldet den fiktiven Demo-Zugang über einen einmaligen Link an), Reset der Demo-Daten beim nächsten Zugang, wenn der letzte länger als eine Stunde her ist, keine Indexierung (`robots.txt` und Kopfzeile `X-Robots-Tag`).
+- **Gesperrt in der öffentlichen Demo** (auf dem Server, mit einem verständlichen Satz): Team einladen/entfernen, Registrierung und neuer Betrieb, Kanäle und Team-Inbox verbinden, MCP-Zugänge, Kalender- und Meta-Verbindungen, Kalender-Abos, Kontakte importieren und anonymisieren, Aufbewahrungsfrist, Zahlungen, Modellwahl, Zwei-Faktor-Anmeldung.
+- **Selbstheilung:** Jeder Reset stellt das Passwort der Demo-Konten wieder her (`SEED_STAFF_PASSWORD`) und entfernt zweite Faktoren – falls jemand sie direkt über die Schnittstelle von Supabase verändert hat. Der Ein-Klick-Zugang braucht das Passwort nicht.
+- **Render:** `render.yaml` im Repository beschreibt den Dienst. Wichtig ist der Start `node .next/standalone/server.js` (statt `next start`) samt Kopieren von `.next/static` im Build. Im Dashboard ergänzen: `PUBLIC_DEMO=true`, `SEED_STAFF_PASSWORD`, `HOSTNAME=0.0.0.0`; Build- und Start-Befehl wie in `render.yaml`.
+- **Migrationen:** Das Demo-Projekt bekommt jede neue Migration von Hand. Alle Migrationen ab `20261111160000` sind idempotent geschrieben (mehrfach einspielbar).
+- **Prüfen:** `E2E_PUBLIC_DEMO=1 E2E_PORT=3197 E2E_COMMAND="PUBLIC_DEMO=true pnpm exec next dev --port 3197" pnpm exec playwright test e2e/public-demo.spec.ts --project=desktop --no-deps`
+
 ## Go-Live-Reihenfolge
 
-Abhaken von oben nach unten. Was die App betrifft, ist umgesetzt und getestet; offen sind nur die Punkte, die Zugänge,
-Verträge oder Entscheidungen brauchen. Details je Punkt oben (H = Zugang, R = Recht, T = Technik).
+Abhaken von oben nach unten. Die App ist umgesetzt und getestet; offen sind nur Punkte, die **Zugänge, Verträge oder
+Entscheidungen** brauchen. Details je Punkt oben (H = Zugang, R = Recht, T = Technik). Aufwand = Arbeitszeit ohne
+Wartezeit auf Dritte.
 
 ### Phase 1 – Grundlagen (Woche 1)
-1. [ ] **T0** Repository aus dem iCloud-Ordner verschieben (z. B. `~/dev/tresen-ai`).
-2. [ ] **R2** Markenrecherche „Tresen AI“ beauftragen; Domain **H2** registrieren.
-3. [ ] **R1/R3/H10** Anwalt: AVV-Vorlage, Datenschutzerklärung, AGB, Impressum, Einwilligungs- und Abmeldetexte, Marketing-Rechtsgrundlage (**R4**).
-4. [ ] **H3** Supabase Pro (Frankfurt) anlegen, `supabase link` + `supabase db push`, Auth (Sign-up, E-Mail-Bestätigung, SMTP, Redirect `/onboarding`).
+| # | Was | Art | Aufwand |
+|---|---|---|---|
+| 1 | **R2** Markenrecherche „Tresen AI“; Domain **H2** registrieren | Vertrag | 1 h + Kanzlei |
+| 2 | **R1/R3/H10** Anwalt: AVV, Datenschutzerklärung, AGB, Impressum, Einwilligungs- und Abmeldetexte, Rechtsgrundlage für Werbung (**R4**) und Bewertungsbitten (**T12**) | Vertrag | 2 h + Kanzlei |
+| 3 | **H3** Supabase Pro (Frankfurt): Projekt, `supabase db push`, Auth (Bestätigungs-Mail, SMTP, Redirect `/onboarding`), TOTP prüfen (**T15**) | Zugang | 2 h |
 
 ### Phase 2 – Infrastruktur (Woche 1–2)
-5. [ ] **H1** Hetzner-Server (DE), Firewall 22/80/443, Docker.
-6. [ ] DNS `app.` und `inbox.` → Server; `deploy/.env`, `app.env`, `chatwoot.env` aus den Vorlagen befüllen (`openssl rand …`), `APP_ENCRYPTION_KEY` und `CRON_SECRET` im Passwort-Manager sichern.
-7. [ ] `docker compose config --quiet && docker compose up -d --build`; `/api/health` = ok.
-8. [ ] **H8** Chatwoot: Super-Admin, `branding.rb`, Platform-App → `CHATWOOT_PLATFORM_TOKEN`; App neu starten.
-9. [ ] **H9** Offsite-Backup einrichten und eine Wiederherstellung testen.
-10. [ ] Uptime-Monitoring auf `/api/health` (docs/PILOT.md A).
+| # | Was | Art | Aufwand |
+|---|---|---|---|
+| 4 | **H1** Server in Deutschland, Firewall 22/80/443, Docker | Zugang | 1 h |
+| 5 | DNS `app.` und `inbox.` → Server; `deploy/.env`, `app.env`, `chatwoot.env` aus den Vorlagen (`openssl rand …`); `APP_ENCRYPTION_KEY` und `CRON_SECRET` im Passwort-Manager sichern | Zugang | 1 h |
+| 6 | `docker compose up -d --build`; `/api/health` meldet `ok` | – | 30 min |
+| 7 | **H8** Chatwoot: Super-Admin, Platform-App → `CHATWOOT_PLATFORM_TOKEN` | Zugang | 1 h |
+| 8 | **T15** `REDIS_URL` setzen (geteilte Rate-Limits); **T14** optional `SENTRY_DSN` | Zugang | 15 min |
+| 9 | **T3** SMTP-Zugang eintragen (Budgetwarnung, neue Anfrage, Wochenbericht **T13**) | Zugang | 30 min |
+| 10 | **H9/T16** Nächtliche Sicherung der App-Datenbank einrichten, verschlüsselt außerhalb des Servers; einmal Wiederherstellung üben | Zugang | 1–2 h |
+| 11 | **T16** Testumgebung nach `docs/STAGING.md` aufsetzen; `scripts/staging-check.sh` grün | Zugang | 1 h |
+| 12 | Uptime-Überwachung auf `/api/health` (auf `status` prüfen, nicht nur den HTTP-Code) | Zugang | 15 min |
 
-### Phase 3 – Kanäle & KI (Woche 2–3, Meta-Prüfungen können dauern)
-11. [ ] **H4** Meta-Business-Verifizierung, Meta-App, Tech-Provider/Embedded Signup; Werte in Chatwoot (`WHATSAPP_*`, `FB_*`, `IG_*`) und `META_*` in der App.
-12. [ ] **H5** Anthropic: DPA prüfen, API-Key, `ASSISTANT_PROVIDER=anthropic`, `ANTHROPIC_MODEL=claude-haiku-5-5`, `ANTHROPIC_PROCESSING_TERMS_CONFIRMED=true`; **T4** Kostenwerte setzen.
-13. [ ] Eigenes Test-Studio registrieren, WhatsApp-Testnummer verbinden, Abnahmetests docs/PILOT.md C 1–7 mit eigener Nummer.
+### Phase 3 – Kanäle & KI (Woche 2–3, Prüfungen bei Meta können dauern)
+| # | Was | Art | Aufwand |
+|---|---|---|---|
+| 13 | **H4** Meta-Business-Verifizierung, Meta-App, Embedded Signup; Werte in Chatwoot und `META_*` in der App | Zugang | 3 h + Prüfung |
+| 14 | **T17** `META_APP_SECRET`, `META_WEBHOOK_VERIFY_TOKEN`; Webhook „Page → leadgen“ auf `/api/channels/meta` | Zugang | 15 min |
+| 15 | **T9/T12** Hinweis-Vorlagen bei Meta einreichen: `termin_erinnerung`, `warteliste_frei`, optional `bewertung_bitte` | Zugang | 30 min + Freigabe |
+| 16 | **H5** Anthropic: DPA prüfen, API-Key, `ASSISTANT_PROVIDER=anthropic`, Bedingungen bestätigen; **T4** Kostenwerte | Vertrag/Zugang | 1 h |
+| 17 | **T10** Feste Übersetzungen (6 Sprachen) muttersprachlich gegenlesen lassen | Entscheidung | 1 h je Sprache |
+| 18 | **H11** Google- und Microsoft-OAuth-Anwendungen anlegen (Kalender) | Zugang | 2 h + Prüfung |
+| 19 | In der Testumgebung: Checkliste aus `docs/STAGING.md` von Hand durchgehen (eigene Nummer) | – | 1 h |
 
 ### Phase 4 – Abrechnung (parallel zu Phase 3)
-14. [ ] **H7** Stripe: Sandbox → Produkte/Preise/Coupon/Portal/Webhook, `plans.stripe_price_id` setzen, Ende-zu-Ende testen; Steuern mit Steuerberatung klären, dann Live-Schlüssel (rk_…).
-15. [ ] Entscheidung Verbrauchsabrechnung (Metronome oder manuell) für die Budgetregel „nach Verbrauch“.
+| # | Was | Art | Aufwand |
+|---|---|---|---|
+| 20 | **H7** Stripe: Sandbox → Produkte, Preise, Coupon, Portal, Webhook; `plans.stripe_price_id`; Steuern mit Steuerberatung; dann Live-Schlüssel (`rk_live_…`) | Vertrag/Zugang | 3 h |
+| 21 | **Entscheidung:** Anzahlungen für Buchungen (Aufgabe 63) – Stripe Connect ja/nein | Entscheidung | – |
 
 ### Phase 5 – Pilot (ab Woche 3–4)
-16. [ ] Pilotstudios gewinnen; AVV unterschreiben; Einrichtung nach docs/PILOT.md B.
-17. [ ] Optional Kampagnen: Vorlage bei Meta freigeben lassen, **T1** Testversand an eigene Nummer, erst dann echte Kampagnen.
-18. [ ] **H6** Magicline-API beantragen, sobald ein Pilotstudio Magicline nutzt.
-19. [ ] Wöchentliche Pilot-Routine (docs/PILOT.md D); **T2/T3** nach Bedarf umsetzen.
-20. [ ] Pilotende: Erfolgskriterien (docs/PILOT.md E) → Entscheidung über öffentlichen Start (Landingpage-Indexierung, Preise).
+| # | Was | Art | Aufwand |
+|---|---|---|---|
+| 22 | Pilotbetriebe gewinnen; AVV unterschreiben; Einrichtung nach `docs/PILOT.md` B | Vertrag | je 1 h |
+| 23 | Je Betrieb: Öffnungszeiten und Bundesland (**T11**), Erinnerung (**T9**), optional Bewertungsbitte (**T12**), Meta verbinden (**T17**) | – | 20 min |
+| 24 | **T1** Kampagnen- und Vorlagenversand einmal gegen echtes WhatsApp prüfen (eigene Nummer) | – | 30 min |
+| 25 | **Entscheidung:** Zwei-Faktor-Anmeldung für Inhaber·innen verpflichtend? (**T15**) | Entscheidung | – |
+| 26 | **Entscheidung:** Welche Branchensoftware zuerst anbinden? (`docs/INTEGRATIONS.md`; **H6** Magicline beantragen, sobald ein Pilotbetrieb sie nutzt) | Entscheidung/Vertrag | – |
+| 27 | Wöchentliche Pilot-Routine (`docs/PILOT.md` D); Pilotende: Erfolgskriterien (E) → Entscheidung über den öffentlichen Start (Indexierung der Landingpages, Preise, kleiner Einstiegstarif – `docs/COMPETITION.md`) | Entscheidung | – |
+
+### Bewusst offen (kein Blocker für den Pilot)
+- Anzahlungen (Aufgabe 63), Telefon (`docs/TELEPHONY.md`), Clients für Branchensoftware (`docs/INTEGRATIONS.md`).
+- CSP mit Nonces, Wiederherstellungscodes für die Zwei-Faktor-Anmeldung (`docs/SECURITY.md` Abschnitt 9).
+- Erinnerungen, Wartelisten-Angebote und Einwilligungsfragen sind nur deutsch (**T10**); erste Nachricht an Leads startet die Inhaberin (**T17**).

@@ -1,3 +1,4 @@
+import { DemoEnterButton } from "@/components/marketing/demo-enter";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Brand } from "@/components/app-shell/brand";
@@ -32,7 +33,16 @@ export default async function RegistrierenPage({ searchParams }: PageProps<"/reg
           <h1 className="mt-6 text-xl font-semibold">Registrieren</h1>
           <p className="mt-1 text-sm text-muted-foreground">In wenigen Minuten: Branche wählen, Konto anlegen, Kanäle verbinden, testen.</p>
           <div className="mt-6">
-            {signupEnabled ? <RegisterFlow tiles={tiles} initialBranch={initial} /> : <p className="text-sm">Die Registrierung ist derzeit geschlossen.</p>}
+            {result.config.publicDemo ? (
+              <div className="space-y-3">
+                <p className="text-sm">In der öffentlichen Demo legst du kein eigenes Konto an – sieh dir stattdessen den fiktiven Demo-Betrieb an.</p>
+                <DemoEnterButton size="default" className="max-w-xs" />
+              </div>
+            ) : signupEnabled ? (
+              <RegisterFlow tiles={tiles} initialBranch={initial} />
+            ) : (
+              <p className="text-sm">Die Registrierung ist derzeit geschlossen.</p>
+            )}
           </div>
           <p className="mt-4 text-sm text-muted-foreground">
             Schon registriert?{" "}

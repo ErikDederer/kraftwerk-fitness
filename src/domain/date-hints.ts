@@ -68,6 +68,10 @@ export function parseDateHint(text: string, today: Ymd, nowHm?: string): DateHin
     dateFrom = dateTo = addDaysYmd(today, 1);
   } else if (u(/\bheute\b/).test(t)) {
     dateFrom = dateTo = today;
+  } else if (u(/\bübernächste[n]? woche\b|\bin (zwei|2) wochen\b/).test(t)) {
+    // die Woche nach der nächsten: Montag bis Samstag
+    dateFrom = addDaysYmd(nextWeekday(today, 1, false), 7);
+    dateTo = addDaysYmd(dateFrom, 5);
   } else if (u(/\bnächste[n]? woche\b/).test(t)) {
     dateFrom = nextWeekday(today, 1, false);
     dateTo = addDaysYmd(dateFrom, 5);

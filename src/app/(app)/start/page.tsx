@@ -1,3 +1,5 @@
+import { setPresentationMode } from "@/server/auth/actions";
+import { presentationMode } from "@/server/presentation";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarCheck, CalendarDays, ChevronRight, Circle, CircleCheck, ClipboardList, Hand, History, Inbox, Link2, PiggyBank, Presentation, Receipt, UserRound, type LucideIcon } from "lucide-react";
@@ -6,7 +8,7 @@ import { SavingsCard } from "@/components/dashboard/savings-card";
 import { EmptyState } from "@/components/empty-state";
 import { AutoRefresh } from "@/components/inbox/auto-refresh";
 import { PageHeader } from "@/components/page-header";
-import { DEFAULT_WHATSAPP_PRICES, maskName, monthProjection, savings, whatsappSavings } from "@/domain/kpis";
+import { DEFAULT_WHATSAPP_PRICES, monthProjection, savings, whatsappSavings } from "@/domain/kpis";
 import { berlinYmd, formatBerlin, formatSlotLong } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { requireStaffPage } from "@/server/auth/context";
@@ -52,8 +54,9 @@ function formatSeconds(s: number | null) {
 export default async function StartPage({ searchParams }: PageProps<"/start">) {
   const ctx = await requireStaffPage();
   const v = ctx.branch.vocabulary;
-  const sp = await searchParams;
-  const presentation = sp.praesentation === "1";
+  void searchParams;
+  // Präsentationsmodus gilt für die ganze App (Cookie); Namen blenden bereits die Abfragen aus
+  const presentation = await presentationMode();
   const canEdit = ctx.role === "owner" || ctx.role === "admin";
   const [o, attention, billing, channels] = await Promise.all([
     getOverview(ctx),
@@ -74,12 +77,7 @@ export default async function StartPage({ searchParams }: PageProps<"/start">) {
     savings(o.month.replies, o.savingsAssumptions.minutesPerReply, o.savingsAssumptions.hourlyRateEur).eur +
     whatsappSavings(o.month.channels, prices).savedEur;
   const since = formatBerlin(new Date(`${o.month.periodStart}T12:00:00Z`), "d. MMMM");
-  const names = new Map<string, string>();
-  const showName = (n: string) => {
-    if (!presentation) return n;
-    if (!names.has(n)) names.set(n, maskName(n, names.size));
-    return names.get(n)!;
-  };
+  const showName = (n: string) => n;
   // Budget-Hinweis gehört zu „Braucht deine Aufmerksamkeit“, wenn 80 % erreicht sind
   const items = [...attention];
   if (billing && billing.budget.percent >= 80 && items.length < 5) {
@@ -99,12 +97,13 @@ export default async function StartPage({ searchParams }: PageProps<"/start">) {
         title="Start"
         description={`${presentation ? "Willkommen" : `Hallo ${ctx.displayName.split(" ")[0]}`} – das ist heute wichtig.`}
         actions={
-          <Link
-            href={presentation ? "/start" : "/start?praesentation=1"}
-            className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
-          >
-            <Presentation className="size-4" aria-hidden /> {presentation ? "Präsentationsmodus beenden" : "Präsentationsmodus (Namen ausblenden)"}
-          </Link>
+          <form action={setPresentationMode}>
+            <input type="hidden" name="on" value={presentation ? "0" : "1"} />
+            <input type="hidden" name="next" value="/start" />
+            <button type="submit" className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm text-muted-foreground hover:bg-muted hover:text-foreground">
+              <Presentation className="size-4" aria-hidden /> {presentation ? "Präsentationsmodus beenden" : "Präsentationsmodus (Namen ausblenden)"}
+            </button>
+          </form>
         }
       />
 

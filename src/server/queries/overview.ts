@@ -1,3 +1,5 @@
+import { maskName, maskText } from "@/domain/presentation";
+import { presentationMode } from "@/server/presentation";
 import "server-only";
 import { addDaysYmd, berlinToUtc, berlinYmd } from "@/lib/time";
 import { aiResolutionRate, medianResponseSeconds } from "@/domain/kpis";
@@ -101,22 +103,24 @@ export async function getOverview(ctx: StaffContext, now = new Date()) {
     whatsappInbound: Number(u("whatsapp_inbound").units),
   };
 
+  const hide = await presentationMode();
+  const shown = (n: string | null | undefined, fallback: string) => (hide ? maskName(n) : (n ?? fallback));
   return {
     metrics: { newConversations, waiting, teamActive, trialsBooked, completed, booked7 },
     upcoming: (upcoming.data ?? []).map((a) => ({
       id: a.id,
       startsAt: a.starts_at,
       conversationId: a.conversation_id,
-      contact: a.contacts?.display_name ?? "—",
+      contact: shown(a.contacts?.display_name, "—"),
       service: a.services?.name ?? "",
       resource: a.resources?.name ?? "",
     })),
     events: (events.data ?? []).map((e) => ({
       id: e.id,
-      body: e.body,
+      body: hide ? maskText(e.body, [e.conversations?.contacts?.display_name]) : e.body,
       createdAt: e.created_at,
       conversationId: e.conversation_id,
-      contact: e.conversations?.contacts?.display_name ?? "",
+      contact: e.conversations?.contacts?.display_name ? shown(e.conversations.contacts.display_name, "") : "",
     })),
     usage: usageTotals,
     kpis: {
@@ -175,13 +179,14 @@ export async function getAttention(ctx: StaffContext, limit = 5): Promise<Attent
           .limit(limit)
       : Promise.resolve({ data: [] as { id: string; fields: unknown; contacts: { display_name: string } }[] }),
   ]);
+  const hide = await presentationMode();
   const items: AttentionItem[] = [];
   for (const c of waiting.data ?? []) {
     items.push({
       id: `c-${c.id}`,
-      name: c.contacts.display_name,
+      name: hide ? maskName(c.contacts.display_name) : c.contacts.display_name,
       title: "wartet auf eine Antwort",
-      detail: c.handoff_reason ?? "Die Assistentin hat an dein Team übergeben.",
+      detail: (hide ? maskText(c.handoff_reason, [c.contacts.display_name]) : c.handoff_reason) || "Die Assistentin hat an dein Team übergeben.",
       href: `/gespraeche?c=${c.id}`,
       tone: "warn",
     });
@@ -190,9 +195,9 @@ export async function getAttention(ctx: StaffContext, limit = 5): Promise<Attent
     const f = (i.fields ?? {}) as Record<string, string>;
     items.push({
       id: `i-${i.id}`,
-      name: f.name || i.contacts.display_name,
+      name: hide ? maskName(f.name || i.contacts.display_name) : f.name || i.contacts.display_name,
       title: "– neue Anfrage",
-      detail: f.topic ?? "Im Chat aufgenommen.",
+      detail: (hide ? maskText(f.topic, [f.name, i.contacts.display_name]) : f.topic) || "Im Chat aufgenommen.",
       href: "/termine",
       tone: "warn",
     });
@@ -200,7 +205,7 @@ export async function getAttention(ctx: StaffContext, limit = 5): Promise<Attent
   for (const m of unclear.data ?? []) {
     items.push({
       id: `m-${m.id}`,
-      name: m.contacts.display_name,
+      name: hide ? maskName(m.contacts.display_name) : m.contacts.display_name,
       title: "– Anmeldung unklar",
       detail: "Bitte kurz prüfen, ob der Vertrag abgeschlossen wurde.",
       href: `/kontakte?k=${m.contact_id}`,

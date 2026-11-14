@@ -40,12 +40,6 @@ export function savings(assistantReplies: number, minutesPerReply: number, hourl
   return { hours: Math.round(hours * 10) / 10, eur: Math.round(hours * hourlyRateEur * 100) / 100 };
 }
 
-/** Präsentationsmodus: Namen durch neutrale Bezeichnungen ersetzen (stabil je Name). */
-export function maskName(name: string, index: number): string {
-  void name;
-  return `Kontakt ${String.fromCharCode(65 + (index % 26))}`;
-}
-
 /** Meta-Preise für WhatsApp (je Gespräch bzw. Vorlage). Konfigurierbar über META_PRICE_* – hier nur Standardwerte. */
 export type WhatsAppPrices = {
   /** Marketing-Vorlage (vom Betrieb begonnen) */

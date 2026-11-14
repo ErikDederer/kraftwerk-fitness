@@ -1,3 +1,5 @@
+import { maskName } from "@/domain/presentation";
+import { presentationMode } from "@/server/presentation";
 import "server-only";
 import { addDaysYmd, berlinToUtc } from "@/lib/time";
 import type { StaffContext } from "@/server/auth/context";
@@ -31,6 +33,7 @@ export async function getCalendarWeek(ctx: StaffContext, weekStart: string) {
       .order("starts_at"),
   ]);
   if (resources.error || rules.error || appts.error) throw new Error("Kalender konnte nicht geladen werden");
+  const hide = await presentationMode();
   return {
     resources: resources.data,
     rules: rules.data.map((r) => ({ resourceId: r.resource_id, weekday: r.weekday, start: r.start_time.slice(0, 5), end: r.end_time.slice(0, 5) })),
@@ -39,7 +42,7 @@ export async function getCalendarWeek(ctx: StaffContext, weekStart: string) {
       resourceId: a.resource_id,
       startsAt: a.starts_at,
       endsAt: a.ends_at,
-      contactName: a.contacts?.display_name ?? "—",
+      contactName: hide ? maskName(a.contacts?.display_name) : (a.contacts?.display_name ?? "—"),
       serviceName: a.services?.name ?? "",
       conversationId: a.conversation_id,
       createdBy: a.created_by,
@@ -70,6 +73,7 @@ export async function getOccupancy(ctx: StaffContext, from: string, days: number
       .limit(500),
   ]);
   if (resources.error || bookings.error) throw new Error("Belegungsplan konnte nicht geladen werden");
+  const hide = await presentationMode();
   return {
     resources: resources.data,
     bookings: bookings.data.map<OccupancyBooking>((a) => ({
@@ -77,7 +81,7 @@ export async function getOccupancy(ctx: StaffContext, from: string, days: number
       resourceId: a.resource_id,
       startsAt: a.starts_at,
       endsAt: a.ends_at,
-      contactName: a.contacts?.display_name ?? "—",
+      contactName: hide ? maskName(a.contacts?.display_name) : (a.contacts?.display_name ?? "—"),
       serviceName: a.services?.name ?? "",
       conversationId: a.conversation_id,
       createdBy: a.created_by,

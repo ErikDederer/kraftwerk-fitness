@@ -1,5 +1,6 @@
 "use server";
 
+import { publicDemoBlock } from "@/server/demo/public-demo";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { CONSENT_METHODS } from "@/domain/labels";
@@ -30,6 +31,9 @@ export async function exportContact(contactId: string): Promise<ActionResult<{ f
 
 /** Anonymisierung (nur Inhaber·in/Admin). Erfordert die Eingabe des Anzeigenamens als Bestätigung. */
 export async function anonymizeContact(input: { contactId: string; confirmName: string }): Promise<ActionResult> {
+  // In der öffentlichen Demo gesperrt (wirkt nach außen, verändert Konten oder nimmt echte Daten auf)
+  const demoBlock = publicDemoBlock();
+  if (demoBlock) return demoBlock;
   try {
     const ctx = await requireStaff(["owner", "admin"]);
     const id = z.uuid().safeParse(input.contactId);
@@ -88,6 +92,9 @@ export async function grantPermission(input: z.input<typeof consentSchema>): Pro
 }
 
 export async function setRetention(days: number | null): Promise<ActionResult> {
+  // In der öffentlichen Demo gesperrt (wirkt nach außen, verändert Konten oder nimmt echte Daten auf)
+  const demoBlock = publicDemoBlock();
+  if (demoBlock) return demoBlock;
   try {
     const ctx = await requireStaff(["owner", "admin"]);
     const parsed = z.number().int().min(1).max(3650).nullable().safeParse(days);
@@ -103,6 +110,9 @@ export async function setRetention(days: number | null): Promise<ActionResult> {
 
 /** Wendet die festgelegte Frist sofort an (später als geplanter Job). */
 export async function applyRetentionNow(): Promise<ActionResult<{ messages: number }>> {
+  // In der öffentlichen Demo gesperrt (wirkt nach außen, verändert Konten oder nimmt echte Daten auf)
+  const demoBlock = publicDemoBlock();
+  if (demoBlock) return demoBlock;
   try {
     const ctx = await requireStaff(["owner", "admin"]);
     const { data, error } = await createServiceClient().rpc("apply_retention", { p_business_id: ctx.businessId, p_now: new Date().toISOString() });

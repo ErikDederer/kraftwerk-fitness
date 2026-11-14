@@ -96,6 +96,21 @@ Nicht erhoben: Geburtsdatum, Adresse, Zahlungsdaten, Gesundheitsdaten. **[App]**
 
 Fristen (in der Regel ein Monat, Art. 12 Abs. 3) und Identitätsprüfung organisiert das Studio. **[Studio]**
 
+### Ergänzungen (November 2026)
+
+| Daten | Zweck | Wo | Löschung |
+|---|---|---|---|
+| Sprache des Gesprächs (`conversations.language`) | Antwort in der Sprache der Kundin | App | mit dem Gespräch/Kontakt |
+| Warteliste (`waitlist_entries`: Leistung, Zeitraum, Personenzahl) | Angebot bei frei werdendem Platz – nur nach Zustimmung im Chat | App | 90 Tage nach Abschluss automatisch, mit dem Kontakt sofort. **Noch nicht in der Datenauskunft je Kontakt enthalten** |
+| Erlaubnis „Bewertungsbitte“ (`communication_permissions`, Art `review`) mit Beleg-Nachricht | Nachweis der Einwilligung | App | mit dem Kontakt |
+| Leads aus Lead-Anzeigen (`meta_lead_events`: Lead-Kennung, Einwilligung ja/nein) | Idempotenz und Nachweis der Einwilligung aus dem Formular | App | mit dem Betrieb; der Kontakt selbst wie üblich |
+| Stand der Erinnerung/Bewertungsbitte je Buchung | höchstens eine Nachricht je Buchung | App | mit der Buchung |
+| Zweiter Faktor (TOTP) | Zwei-Faktor-Anmeldung des Teams | Supabase Auth | beim Ausschalten bzw. mit dem Konto |
+| Wochenbericht | nur Zahlen, keine Namen oder Inhalte | E-Mail an Inhaber·in | – |
+
+Logs und Fehlerberichte enthalten keine Namen, Nummern, Adressen oder Nachrichtentexte (docs/SECURITY.md, Abschnitt 5).
+Sicherungen der App-Datenbank enthalten personenbezogene Daten und sind verschlüsselt außerhalb des Servers abzulegen.
+
 ## 8. Speicherdauer
 
 Es gibt **keine allgemeingültige Pflichtfrist**; die App erfindet keine. Das Studio legt unter „Datenschutz“ eine Frist für Inhalte abgeschlossener Gespräche fest; ohne Festlegung wird nichts automatisch gelöscht. Dieselbe Frist gilt für die Angaben in erledigten Anfragen; offene Anfragen bleiben unberührt. Testanfragen aus dem Testchat werden nach 24 Stunden entfernt. Für Vertrags- und Buchhaltungsunterlagen (z. B. § 147 AO, § 257 HGB) ist der Anmeldeanbieter bzw. das Studio zuständig – diese Daten liegen nicht in dieser App. **[Studio]**

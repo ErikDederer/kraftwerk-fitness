@@ -1,3 +1,5 @@
+import { maskName } from "@/domain/presentation";
+import { presentationMode } from "@/server/presentation";
 import { Hourglass } from "lucide-react";
 import { waitlistPeriodLabel, type TimeOfDay } from "@/domain/waitlist";
 import { formatSlotShort } from "@/lib/time";
@@ -15,6 +17,8 @@ export async function WaitlistCard({ ctx }: { ctx: StaffContext }) {
     .order("created_at")
     .limit(20);
   if (!data?.length) return null;
+  const hide = await presentationMode();
+  const nameOf = (n: string | null | undefined) => (hide ? maskName(n) : n || "Unbekannt");
   return (
     <section aria-labelledby="waitlist-heading" className="rounded-xl border bg-card p-4">
       <h2 id="waitlist-heading" className="flex items-center gap-2 text-sm font-semibold">
@@ -25,7 +29,7 @@ export async function WaitlistCard({ ctx }: { ctx: StaffContext }) {
         {data.map((e) => (
           <li key={e.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2 text-sm">
             <div className="min-w-0">
-              <p className="truncate font-medium">{e.contacts?.display_name || "Unbekannt"}</p>
+              <p className="truncate font-medium">{nameOf(e.contacts?.display_name)}</p>
               <p className="text-xs text-muted-foreground">
                 {e.services?.name} · {waitlistPeriodLabel(e.date_from, e.date_to, e.time_of_day as TimeOfDay)}
                 {e.party_size > 1 ? ` · ${e.party_size} Personen` : ""}
@@ -35,7 +39,7 @@ export async function WaitlistCard({ ctx }: { ctx: StaffContext }) {
               <span className="text-xs text-muted-foreground">
                 {e.status === "offered" && e.held_starts_at ? `Angeboten: ${formatSlotShort(new Date(e.held_starts_at))}` : "Wartet"}
               </span>
-              <RemoveWaitlistButton entryId={e.id} name={e.contacts?.display_name || "Eintrag"} />
+              <RemoveWaitlistButton entryId={e.id} name={nameOf(e.contacts?.display_name)} />
             </div>
           </li>
         ))}
