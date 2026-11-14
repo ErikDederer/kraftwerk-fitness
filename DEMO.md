@@ -89,6 +89,16 @@ Seitenleiste → **Betrieb** wechseln. Navigation und Begriffe ändern sich mit 
 
 ---
 
+## 10. Neu: rund um den Termin, Sprachen, Präsentationsmodus (2 min)
+
+1. **Verschieben und absagen:** Im Testchat einen Termin buchen, dann „Kann ich den Termin verschieben?“ → neuer Termin → der alte wird erst danach abgesagt. Danach „Ich muss absagen“ → Rückfrage → „Ja“.
+2. **Warteliste:** Nach einem ausgebuchten Tag fragen → die Assistentin bietet die Warteliste an; offene Einträge stehen über dem Kalender.
+3. **Sprachen:** „Hello, do you offer gift vouchers?“ → KI-Hinweis und Übergabe auf Englisch; die Kundenkarte zeigt die Sprache. (Inhaltliche Antworten in anderen Sprachen kommen vom echten Modell – die Demo sagt das ehrlich.)
+4. **Öffnungszeiten:** Einstellungen → „Öffnungszeiten & Feiertage“ ausfüllen → die Übergabe nennt, wann das Team wieder da ist.
+5. **Präsentationsmodus:** Auf „Start“ einschalten – Namen, Telefonnummern und E-Mail-Adressen sind in der ganzen App ausgeblendet, auch in Nachrichten. Ideal für Beamer und Videocall.
+
+Öffentliche Demo (`PUBLIC_DEMO=true`): „Demo ansehen“ ohne Passwort; Einladungen, Verbindungen und Ähnliches sind dort gesperrt, die Daten werden stündlich zurückgesetzt.
+
 ## Häufige Fragen
 - **Datenschutz?** Hosting in DE/EU, KI-Offenlegung, Abmeldung jederzeit, Export/Anonymisierung pro Kontakt (Kontaktkarte), AVV.
 - **Welche KI?** Claude Haiku (Anthropic), serverseitig, nur mit Freigabe; ohne Freigabe deterministische Antworten.

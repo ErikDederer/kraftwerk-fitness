@@ -275,3 +275,36 @@ Zwei Arten: **Dienste von Tresen** (Sprachmodell, Zahlung, E-Mail – Zustand au
 OAuth: `/api/connect/<anbieter>/start` → Zustimmung beim Anbieter → `/callback`. Der `state` ist signiert (Betrieb, Person, Anbieter,
 10 Minuten) und an ein Cookie gebunden; Tokens liegen verschlüsselt in `connections`. Je Betrieb ist ein Kalender verbunden.
 Code: `src/server/calendar/` (google, microsoft, index, oauth-state), `src/domain/ical.ts`.
+
+## 15. Nachrichten, die der Betrieb von sich aus schickt
+
+Terminerinnerung, Wartelisten-Angebot und Bewertungsbitte laufen über **eine** Datenbankfunktion
+(`deliver_proactive_message`): nie nach Abmeldung; in Messenger-Kanälen freie Nachrichten nur innerhalb von
+24 Stunden nach der letzten Nachricht der Kundin, sonst nur mit freigegebener Hinweis-Vorlage (WhatsApp), sonst gar
+nicht. Die fachlichen Funktionen (`send_booking_reminder`, `offer_waitlist_slot`, `send_review_request`) prüfen
+zusätzlich ihre eigenen Regeln (höchstens eine je Buchung, Einwilligung, Reservierung) – jeweils atomar. Der
+Scheduler bereitet nur vor (Texte, Vorlage), entscheidet aber nichts.
+
+## 16. Sprache, Öffnungszeiten, Präsentationsmodus
+
+- **Sprache:** `src/domain/language.ts` erkennt sieben Sprachen ohne Modell und speichert sie am Gespräch
+  (`conversations.language`). Feste Servertexte liegen übersetzt in `src/domain/voice.ts`; Abmeldung, Ja/Nein und
+  Gesundheitsangaben erkennt `src/domain/intents.ts` in allen Sprachen. Das Modell bekommt die Sprache im Kontext.
+- **Öffnungszeiten:** `src/domain/opening.ts` rechnet aus Zeiten, Bundesland und geschlossenen Tagen, ob gerade
+  geöffnet ist und wann wieder – ohne Datenbank. Übergabetexte und die Auskunft zu Öffnungszeiten nutzen das.
+- **Präsentationsmodus:** Cookie je Sitzung; die Abfragen in `src/server/queries/*` ersetzen Namen durch stabile
+  neutrale Bezeichnungen und blenden Telefonnummern und Adressen auch in Nachrichtentexten aus
+  (`src/domain/presentation.ts`). Gespeichert wird nichts verändert.
+
+## 17. Betrieb
+
+- **Logs:** `src/server/log.ts` (JSON-Zeilen ohne personenbezogene Daten), Fehlerberichte optional über
+  `src/server/sentry.ts`, unbehandelte Fehler über `src/instrumentation.ts`.
+- **Healthcheck:** `src/server/health.ts` prüft Datenbank, Team-Inbox und Redis einzeln.
+- **Rate-Limits:** `src/server/rate-limit.ts` – Redis, sonst Speicher der Instanz.
+- **Zwei-Faktor-Anmeldung:** Supabase Auth (TOTP); durchgesetzt in `private.session_ok()` innerhalb der
+  Zugehörigkeitsprüfungen, auf denen alle Richtlinien aufbauen.
+- **Sicherung:** `scripts/backup-app-db.sh`, `scripts/restore-app-db.sh`, Probe mit `pnpm backup:check`.
+- **Umgebungen:** Demo (`APP_MODE=demo`), öffentliche Demo (`PUBLIC_DEMO=true`, `render.yaml`), Testumgebung
+  (`APP_STAGE=staging`, `docs/STAGING.md`), Echtbetrieb.
+
