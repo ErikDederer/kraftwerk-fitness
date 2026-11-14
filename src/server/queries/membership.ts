@@ -1,3 +1,5 @@
+import { maskName } from "@/domain/presentation";
+import { presentationMode } from "@/server/presentation";
 import "server-only";
 import type { MembershipStatus } from "@/domain/labels";
 import type { StaffContext } from "@/server/auth/context";
@@ -24,6 +26,7 @@ export async function listMemberships(ctx: StaffContext): Promise<MembershipRow[
     .order("updated_at", { ascending: false })
     .limit(200);
   if (error) throw new Error("Anmeldungen konnten nicht geladen werden");
+  const hide = await presentationMode();
   const contactIds = data.map((d) => d.contact_id);
   const { data: reminders } = contactIds.length
     ? await ctx.db.from("scheduled_followups").select("contact_id, status, due_at, status_reason").eq("business_id", ctx.businessId).in("contact_id", contactIds)
@@ -39,7 +42,7 @@ export async function listMemberships(ctx: StaffContext): Promise<MembershipRow[
       linkSentAt: d.link_sent_at,
       openedAt: d.opened_at,
       completedAt: d.completed_at,
-      contactName: d.contacts?.display_name ?? "—",
+      contactName: hide ? maskName(d.contacts?.display_name) : (d.contacts?.display_name ?? "—"),
       conversationId: d.conversation_id,
       conversationStatus: d.conversations?.status ?? null,
       reminder: r ? { status: r.status, dueAt: r.due_at, reason: r.status_reason } : null,

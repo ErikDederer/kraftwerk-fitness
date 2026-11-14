@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aiResolutionRate, countChannelStarts, maskName, medianResponseSeconds, monthProjection, savings, whatsappSavings } from "@/domain/kpis";
+import { aiResolutionRate, countChannelStarts, medianResponseSeconds, monthProjection, savings, whatsappSavings } from "@/domain/kpis";
 
 describe("Kennzahlen", () => {
   it("Anteil von der KI gelöst", () => {
@@ -30,10 +30,6 @@ describe("Kennzahlen", () => {
     expect(savings(0, 3, 18)).toEqual({ hours: 0, eur: 0 });
   });
 
-  it("Präsentationsmodus maskiert Namen", () => {
-    expect(maskName("Lea Schneider", 0)).toBe("Kontakt A");
-    expect(maskName("x", 2)).toBe("Kontakt C");
-  });
 });
 
 describe("WhatsApp-Ersparnis", () => {

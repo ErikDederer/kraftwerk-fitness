@@ -1,3 +1,5 @@
+import { maskName, maskText } from "@/domain/presentation";
+import { presentationMode } from "@/server/presentation";
 import "server-only";
 import type { MembershipStatus } from "@/domain/labels";
 import { addDaysYmd, berlinToUtc, berlinYmd } from "@/lib/time";
@@ -72,12 +74,13 @@ export async function listContacts(
       : ctx.db.rpc("contact_counts", { p_business_id: s, p_q: term || undefined, p_completed_since: since }),
   ]);
   if (error) throw new Error("Kontakte konnten nicht geladen werden");
+  const hide = await presentationMode();
   const rows = (data ?? []).slice(0, CONTACT_PAGE).map<ContactRow>((c) => {
     const raw = c.membership_flows as unknown;
     const flow = (Array.isArray(raw) ? raw[0] : raw) as { status: string; completed_at: string | null } | null | undefined;
     return {
       id: c.id,
-      name: c.display_name,
+      name: hide ? maskName(c.display_name) : c.display_name,
       lifecycle: c.lifecycle === "member" ? "member" : "lead",
       source: c.source,
       membership: (flow?.status as MembershipStatus | undefined) ?? null,
@@ -116,8 +119,9 @@ export async function getContactDetail(ctx: StaffContext, contactId: string, now
       .limit(3),
     ctx.db.from("conversations").select("id, status").eq("business_id", s).eq("contact_id", contactId).order("last_message_at", { ascending: false }).limit(1).maybeSingle(),
   ]);
+  const hide = await presentationMode();
   return {
-    contact,
+    contact: hide ? { ...contact, display_name: maskName(contact.display_name), phone: contact.phone ? "[Telefon]" : null, notes: maskText(contact.notes, [contact.display_name]) } : contact,
     membership: membership.data,
     permissions: permissions.data ?? [],
     reminder: followups.data?.[0] ?? null,

@@ -59,11 +59,11 @@ Werte als verständliche Meldung in der UI – nie stiller Fallback · (4) Einri
 | 54 | `feat/weekly-report` | Wochenbericht per E-Mail: Anfragen, Buchungen, Ersparnis, offene Übergaben | ✅ | [#50](https://github.com/ErikDederer/kraftwerk-fitness/pull/50) |
 | 55 | `feat/onboarding-polish` | Onboarding ≤ 4 Schritte mit Fortschritt, Beispielantworten je Branche, sofort Testchat; Skeletons, leere Zustände, Fehlermeldungen in einem Satz mit Lösung | ✅ | [#53](https://github.com/ErikDederer/kraftwerk-fitness/pull/53) |
 | 56 | `feat/a11y-mobile` | axe für alle Seiten in allen Demo-Betrieben ohne kritische Befunde, 375 px vollständig bedienbar, Inbox-Antworten am Handy | ✅ | [#53](https://github.com/ErikDederer/kraftwerk-fitness/pull/53) |
-| 57 | `feat/demo-mode` | Demo-Betriebe Fitness, Friseur, Restaurant, Hotel, Handwerk vollständig; Präsentationsmodus überall; „Demo zurücksetzen“ je Betrieb | ⏳ | |
+| 57 | `feat/demo-mode` | Demo-Betriebe Fitness, Friseur, Restaurant, Hotel, Handwerk vollständig; Präsentationsmodus überall; „Demo zurücksetzen“ je Betrieb | ✅ | [#53](https://github.com/ErikDederer/kraftwerk-fitness/pull/53) |
 
 Stand Phase B/C: 45 – Anbieter sind im Verzeichnis vorbereitet, Clients bewusst nicht auf Verdacht geschrieben (`docs/INTEGRATIONS.md`).
 55 – Onboarding in vier Schritten bis zur Buchung im Testchat ist per E2E belegt; Lade-, Leer- und Fehlerzustände stammen aus früheren Aufgaben, neu ist die Seite für unbekannte Adressen.
-57 – offen: Präsentationsmodus gibt es bisher nur auf „Start“. 63 – wartet auf die Entscheidung zu Stripe Connect.
+57 – Präsentationsmodus gilt jetzt für die ganze App (Namen, Telefonnummern und E-Mail-Adressen ausgeblendet, auch in Nachrichtentexten); Demo-Betriebe und „Demo zurücksetzen“ stammen aus früheren Aufgaben. 63 – wartet auf die Entscheidung zu Stripe Connect.
 
 ## Phase D – Betriebsreife
 

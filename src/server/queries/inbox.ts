@@ -1,3 +1,5 @@
+import { maskName, maskText } from "@/domain/presentation";
+import { presentationMode } from "@/server/presentation";
 import "server-only";
 import type { ConversationStatus } from "@/domain/labels";
 import type { StaffContext } from "@/server/auth/context";
@@ -51,6 +53,7 @@ export async function listConversations(
   const { data, error } = await query;
   if (error) throw new Error("Gespräche konnten nicht geladen werden");
   const rows = data ?? [];
+  const hide = await presentationMode();
   const page = rows.slice(0, CONVERSATION_PAGE);
   const last = page.at(-1);
   return {
@@ -58,10 +61,10 @@ export async function listConversations(
       id: c.id,
       status: c.status as ConversationStatus,
       lastMessageAt: c.last_message_at,
-      contactName: c.contacts.display_name,
+      contactName: hide ? maskName(c.contacts.display_name) : c.contacts.display_name,
       source: c.contacts.source,
       lifecycle: c.contacts.lifecycle,
-      preview: c.last_message_preview,
+      preview: hide ? maskText(c.last_message_preview, [c.contacts.display_name]) : c.last_message_preview,
       previewRole: c.last_message_role,
       handoffReason: c.handoff_reason,
     })),
@@ -96,6 +99,7 @@ export async function getConversationDetail(ctx: StaffContext, conversationId: s
     .maybeSingle();
   if (!conv) return null;
 
+  const hide = await presentationMode();
   const [messages, contact, staff, membership, bookings, permissions, followups] = await Promise.all([
     ctx.db.rpc("messages_page", { p_conversation_id: conversationId, p_limit: MESSAGE_PAGE + 1 }),
     ctx.db
@@ -148,10 +152,12 @@ export async function getConversationDetail(ctx: StaffContext, conversationId: s
       channel: conv.channel,
       language: conv.language,
     },
-    messages: (messages.data ?? []).slice(0, MESSAGE_PAGE).reverse().map((m) => toThreadMessage(m, names)),
+    messages: (messages.data ?? []).slice(0, MESSAGE_PAGE).reverse().map((m) => toThreadMessage(m, names, hide ? [contact.data?.display_name] : undefined)),
     /** Cursor für ältere Nachrichten (null = Anfang des Verlaufs erreicht) */
     olderCursor: (messages.data ?? []).length > MESSAGE_PAGE ? cursorOf((messages.data ?? [])[MESSAGE_PAGE - 1]) : null,
-    contact: contact.data!,
+    contact: hide
+      ? { ...contact.data!, display_name: maskName(contact.data!.display_name), phone: contact.data!.phone ? "[Telefon]" : null, notes: maskText(contact.data!.notes, [contact.data!.display_name]) }
+      : contact.data!,
     membership: membership.data,
     bookings: (bookings.data ?? []).map((a) => ({
       id: a.id,
@@ -172,11 +178,12 @@ function cursorOf(m: MessageRow) {
   return encodeCursor(m.created_at, m.id);
 }
 
-function toThreadMessage(m: MessageRow, names: Map<string, string>): ThreadMessage {
+/** `maskNames` gesetzt = Präsentationsmodus: Name der Person, Telefonnummern und Adressen im Text ausblenden */
+function toThreadMessage(m: MessageRow, names: Map<string, string>, maskNames?: (string | null | undefined)[]): ThreadMessage {
   return {
     id: m.id,
     role: m.role as ThreadMessage["role"],
-    body: m.body,
+    body: maskNames ? maskText(m.body, maskNames) : m.body,
     createdAt: m.created_at,
     cursor: cursorOf(m),
     authorName: m.author_user_id ? (names.get(m.author_user_id) ?? "Team") : null,
@@ -201,8 +208,13 @@ export async function loadOlderMessages(ctx: StaffContext, conversationId: strin
     staffNames(ctx),
   ]);
   const rows = (data ?? []).filter((m) => m.business_id === ctx.businessId);
+  let maskNames: (string | null | undefined)[] | undefined;
+  if (await presentationMode()) {
+    const { data: conv } = await ctx.db.from("conversations").select("contacts(display_name)").eq("business_id", ctx.businessId).eq("id", conversationId).maybeSingle();
+    maskNames = [conv?.contacts?.display_name];
+  }
   return {
-    messages: rows.slice(0, MESSAGE_PAGE).reverse().map((m) => toThreadMessage(m, names)),
+    messages: rows.slice(0, MESSAGE_PAGE).reverse().map((m) => toThreadMessage(m, names, maskNames)),
     olderCursor: rows.length > MESSAGE_PAGE ? cursorOf(rows[MESSAGE_PAGE - 1]) : null,
   };
 }

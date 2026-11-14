@@ -283,7 +283,6 @@ Wartezeit auf Dritte.
 | 27 | Wöchentliche Pilot-Routine (`docs/PILOT.md` D); Pilotende: Erfolgskriterien (E) → Entscheidung über den öffentlichen Start (Indexierung der Landingpages, Preise, kleiner Einstiegstarif – `docs/COMPETITION.md`) | Entscheidung | – |
 
 ### Bewusst offen (kein Blocker für den Pilot)
-- Präsentationsmodus (Namen ausblenden) gibt es auf „Start“, noch nicht in Gesprächen, Kontakten und Kalender (Aufgabe 57).
 - Anzahlungen (Aufgabe 63), Telefon (`docs/TELEPHONY.md`), Clients für Branchensoftware (`docs/INTEGRATIONS.md`).
 - CSP mit Nonces, Wiederherstellungscodes für die Zwei-Faktor-Anmeldung (`docs/SECURITY.md` Abschnitt 9).
 - Erinnerungen, Wartelisten-Angebote und Einwilligungsfragen sind nur deutsch (**T10**); erste Nachricht an Leads startet die Inhaberin (**T17**).

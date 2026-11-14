@@ -40,9 +40,30 @@ test("Dashboard: Kennzahlen, Ersparnis mit einstellbaren Annahmen, Präsentation
   await expect(page.getByText("Vergleich entfernt.")).toBeVisible();
   await expect(compare.getByText(/Trag ein, was dich Erreichbarkeit bisher im Monat kostet/)).toBeVisible();
 
-  await page.getByRole("link", { name: /Präsentationsmodus \(Namen ausblenden\)/ }).click();
-  await expect(page).toHaveURL(/praesentation=1/);
-  await expect(page.getByText("Kontakt A").first()).toBeVisible();
-  await expect(page.getByText("Sophie Krüger")).toHaveCount(0);
-  await expect(page.getByLabel("Minuten je Antwort")).toHaveCount(0);
+  // Präsentationsmodus: gilt für die ganze App – Namen und Kontaktdaten sind überall ausgeblendet
+  await page.getByRole("button", { name: /Präsentationsmodus \(Namen ausblenden\)/ }).click();
+  await expect(page.getByRole("button", { name: "Präsentationsmodus beenden" })).toBeVisible();
+  try {
+    await expect(page.getByText(/Kontakt [A-Z]{2}/).first()).toBeVisible();
+    await expect(page.getByText("Sophie Krüger")).toHaveCount(0);
+    await expect(page.getByLabel("Minuten je Antwort")).toHaveCount(0);
+    for (const path of ["/gespraeche", "/kontakte", "/termine"]) {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+      // im Kalender steht je nach Wochentag gerade niemand – dort zählt nur, dass kein echter Name erscheint
+      if (path !== "/termine") await expect(page.getByText(/Kontakt [A-Z]{2}/).first()).toBeVisible();
+      for (const name of ["Sophie Krüger", "Emma Hartmann", "Jonas Weber"]) await expect(page.getByText(name)).toHaveCount(0);
+      await expect(page.getByText(/\+49\s?\d{2,}/)).toHaveCount(0);
+    }
+    // im geöffneten Gespräch: Name auch im Nachrichtentext und in der Kundenkarte ausgeblendet
+    await page.goto("/gespraeche");
+    await page.getByRole("list", { name: "Gespräche" }).getByRole("link").first().click();
+    await page.waitForURL(/c=/);
+    await expect(page.getByRole("region", { name: "Gesprächsverlauf" }).getByRole("heading", { level: 2 })).toHaveText(/Kontakt [A-Z]{2}/);
+    for (const name of ["Sophie", "Emma", "Krüger", "Hartmann"]) await expect(page.getByRole("region", { name: "Gesprächsverlauf" }).getByText(name)).toHaveCount(0);
+  } finally {
+    await page.goto("/start");
+    await page.getByRole("button", { name: "Präsentationsmodus beenden" }).click();
+    await expect(page.getByRole("button", { name: /Präsentationsmodus \(Namen ausblenden\)/ })).toBeVisible();
+  }
 });

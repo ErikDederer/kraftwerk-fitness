@@ -1,3 +1,5 @@
+import { setPresentationMode } from "@/server/auth/actions";
+import { presentationMode } from "@/server/presentation";
 import { Brand } from "@/components/app-shell/brand";
 import { DemoBanner, StagingBanner } from "@/components/app-shell/demo-banner";
 import { MobileNav } from "@/components/app-shell/mobile-nav";
@@ -18,6 +20,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   if (!result.ok) return <ConfigError problems={result.problems} />;
   const { config } = result;
   const staff = await requireStaffPage();
+  const presenting = await presentationMode();
   const user = (
     <div className="space-y-3">
       <BusinessSwitcher businesses={staff.businesses} activeId={staff.businessId} />
@@ -32,6 +35,15 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       style={{ ["--banner-h" as string]: config.isDemo || config.isStaging ? "1.5rem" : "0px" }}
     >
       {config.isDemo ? <DemoBanner /> : config.isStaging ? <StagingBanner /> : null}
+      {presenting && (
+        <form action={setPresentationMode} className="flex items-center justify-center gap-2 border-b bg-muted px-3 py-1 text-xs text-muted-foreground">
+          <input type="hidden" name="on" value="0" />
+          <span>Präsentationsmodus: Namen und Kontaktdaten sind ausgeblendet.</span>
+          <button type="submit" className="font-medium text-foreground underline underline-offset-2">
+            Beenden
+          </button>
+        </form>
+      )}
       <a
         href="#inhalt"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-10 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2 focus:shadow"

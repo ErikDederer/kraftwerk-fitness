@@ -24,6 +24,7 @@ Funktionsumfang:
 - **Tool-Layer & MCP-Endpunkt** für externe KI-Agenten, **CRM-Adapter** (intern, Magicline-Stub)
 - **Betrieb**: Docker Compose (Chatwoot, App, Caddy, Cron, Backup) auf einem Server in Deutschland; strukturierte Logs ohne personenbezogene Daten, Healthcheck je Abhängigkeit, Rate-Limits über Redis, Zwei-Faktor-Anmeldung, geprüfte Wiederherstellung (`pnpm backup:check`), Testumgebung ([docs/STAGING.md](docs/STAGING.md))
 - **Öffentliche Demo** (`PUBLIC_DEMO=true`): „Demo ansehen“ mit einem Klick, stündlicher Reset, riskante Aktionen gesperrt, nicht indexiert (`render.yaml`)
+- **Präsentationsmodus** für die ganze App: Namen, Telefonnummern und E-Mail-Adressen von Kund·innen ausgeblendet – auch in Nachrichtentexten
 - **Wettbewerb**: [docs/COMPETITION.md](docs/COMPETITION.md)
 
 ## Stack

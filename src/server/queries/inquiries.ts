@@ -1,3 +1,5 @@
+import { maskName, maskText } from "@/domain/presentation";
+import { presentationMode } from "@/server/presentation";
 import "server-only";
 import { leadSummary, type InquiryStatus } from "@/domain/leads";
 import type { StaffContext } from "@/server/auth/context";
@@ -44,9 +46,15 @@ export async function listInquiries(
   const page = rows.slice(0, INQUIRY_PAGE);
   const last = page.at(-1);
   const spec = ctx.branch.lead_fields;
+  const hide = await presentationMode();
   return {
     items: page.map((r) => {
-      const fields = (r.fields ?? {}) as Record<string, string>;
+      const raw = (r.fields ?? {}) as Record<string, string>;
+      // Präsentationsmodus: Name und Kontaktangabe ausblenden, auch wo sie im Freitext vorkommen
+      const who = [raw.name, r.contacts.display_name];
+      const fields = hide
+        ? Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, k === "name" ? maskName(v) : k === "contact" ? "[Kontakt]" : maskText(v, who)]))
+        : raw;
       return {
         id: r.id,
         createdAt: r.created_at,
@@ -54,7 +62,7 @@ export async function listInquiries(
         isTest: r.is_test,
         conversationId: r.conversation_id,
         contactId: r.contact_id,
-        contactName: fields.name || r.contacts.display_name,
+        contactName: fields.name || (hide ? maskName(r.contacts.display_name) : r.contacts.display_name),
         lines: leadSummary(fields, spec),
       };
     }),

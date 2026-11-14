@@ -3,6 +3,7 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { PRESENTATION_COOKIE } from "@/domain/presentation";
 import { safeNextPath } from "@/domain/team";
 import { ACTIVE_BUSINESS_COOKIE } from "@/server/auth/context";
 import { getConfig } from "@/server/config";
@@ -99,4 +100,13 @@ export async function enterDemo(): Promise<void> {
   if (verifyError) redirect("/login?grund=demo-fehler");
   (await cookies()).delete(ACTIVE_BUSINESS_COOKIE);
   redirect("/start");
+}
+
+/** Präsentationsmodus ein- oder ausschalten (Namen und Kontaktdaten von Kund·innen überall ausblenden). */
+export async function setPresentationMode(formData: FormData) {
+  const on = formData.get("on") === "1";
+  const jar = await cookies();
+  if (on) jar.set(PRESENTATION_COOKIE, "1", { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 60 * 60 * 12 });
+  else jar.delete(PRESENTATION_COOKIE);
+  redirect(safeNextPath(formData.get("next")) ?? "/start");
 }
