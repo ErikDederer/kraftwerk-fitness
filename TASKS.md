@@ -75,6 +75,7 @@ Stand Phase B/C: 45 – Anbieter sind im Verzeichnis vorbereitet, Clients bewuss
 | 61 | `chore/staging-profile` | Staging-Profil (`APP_MODE=connected` gegen Testkonten) mit Checkliste | ✅ | [#51](https://github.com/ErikDederer/kraftwerk-fitness/pull/51) |
 | 62 | `docs/final` | README, ARCHITECTURE, DEMO, PRIVACY, SECURITY, COMPETITION auf Endstand; HANDOFF.md als Go-Live-Checkliste (nur Zugangsdaten, Verträge, Entscheidungen – mit Reihenfolge und Aufwand); Selbstprüfung 1–10 mit Screenshots | ✅ | [#53](https://github.com/ErikDederer/kraftwerk-fitness/pull/53) |
 | 64 | `chore/public-demo` | Öffentliche Demo: Zugang mit einem Klick, stündlicher Reset, gesperrte Aktionen, keine Indexierung, `render.yaml` | ✅ | [#53](https://github.com/ErikDederer/kraftwerk-fitness/pull/53) |
+| 65 | `fix/privacy-waitlist` | Warteliste in der Datenauskunft je Kontakt; Anonymisieren beendet offene Einträge | ✅ | [#54](https://github.com/ErikDederer/kraftwerk-fitness/pull/54) |
 
 ## Review-Runde 2: Echte Daten schützen & verständlicher
 
