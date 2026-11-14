@@ -258,3 +258,54 @@ test("Zwei-Faktor-Anmeldung: einrichten, beim nächsten Login nach dem Code gefr
     await expect(page.getByText("Zwei-Faktor-Anmeldung ausgeschaltet.")).toBeVisible();
   }
 });
+
+test("Neuer Friseur: Branche wählen → Fragebogen → Testchat bucht einen Termin – in vier Schritten", async ({ page }) => {
+  test.setTimeout(120_000);
+  const email = `friseur-${Date.now()}@studio-e2e.test`;
+  await page.goto("/registrieren");
+  await page.locator("[data-branch=friseur]").click();
+  await page.getByRole("button", { name: /^Weiter als / }).click();
+  await page.getByLabel("E-Mail").fill(email);
+  await page.getByLabel(/Passwort/).fill("e2e-passwort-sicher-123");
+  await page.getByLabel(/AGB/).check();
+  await page.getByRole("button", { name: "Konto anlegen" }).click();
+  await expect(page).toHaveURL(/\/onboarding/, { timeout: 20_000 });
+
+  // Schritt 1: Betrieb
+  await expect(page.getByText("Schritt 1 von 4")).toBeVisible();
+  await page.getByLabel("Name des Betriebs").fill("E2E Salon Kamm");
+  await page.getByLabel("Dein Name").fill("Kim Tester");
+  await page.getByText("Start · 249 €/Monat").click();
+  await page.getByRole("button", { name: "Betrieb anlegen" }).click();
+
+  // Schritt 2: Kanäle – lässt sich überspringen
+  await expect(page.getByText("Schritt 2 von 4")).toBeVisible();
+  await page.getByRole("link", { name: "Weiter", exact: true }).click();
+
+  // Schritt 3: Fragebogen mit den Begriffen und Beispielen der Branche
+  await expect(page.getByText("Schritt 3 von 4")).toBeVisible();
+  const hours = page.getByRole("textbox", { name: "Wann hast du geöffnet?" });
+  await expect(hours).toHaveAttribute("placeholder", /Beispiel:/);
+  await hours.fill("Di–Sa 9–18 Uhr");
+  await expect(page.getByRole("status").filter({ hasText: "Gespeichert" }).first()).toBeVisible();
+  await page.getByRole("link", { name: "Weiter", exact: true }).click();
+
+  // Schritt 4: Testchat – die Assistentin bucht sofort einen Termin
+  await expect(page.getByText("Schritt 4 von 4")).toBeVisible();
+  const chat = page.getByRole("region", { name: "Testchat" });
+  const say = async (text: string) => {
+    await chat.getByPlaceholder("Frag etwas …").fill(text);
+    await chat.getByRole("button", { name: "Senden" }).click();
+  };
+  await say("Ich möchte einen Termin buchen");
+  await expect(chat.getByText(/An welchem Tag und zu welcher Tageszeit/)).toBeVisible({ timeout: 20_000 });
+  await say("Nächste Woche vormittags");
+  await expect(chat.getByText(/freie Zeiten gefunden/)).toBeVisible({ timeout: 20_000 });
+  await say("1");
+  await expect(chat.getByText(/Soll ich das verbindlich/)).toBeVisible({ timeout: 20_000 });
+  await say("Ja");
+  await expect(chat.getByText(/ist bestätigt/)).toBeVisible({ timeout: 20_000 });
+
+  await page.getByRole("button", { name: "Fertig – zu Start" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Start" })).toBeVisible();
+});

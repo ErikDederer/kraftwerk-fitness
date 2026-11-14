@@ -107,3 +107,11 @@ test("Begriffe aus dem Branchenpaket: Hotel sagt Buchungen/Gäste, Handwerk Anfr
   await page.getByLabel("Betrieb", { exact: true }).first().selectOption({ label: "Demo-Studio Nord" });
   await expect(nav.getByRole("link", { name: "Termine", exact: true })).toBeVisible();
 });
+
+test("Unbekannte Adresse: verständliche Seite mit genau einem nächsten Schritt", async ({ page }) => {
+  const res = await page.goto("/diese-seite-gibt-es-nicht");
+  expect(res?.status()).toBe(404);
+  await expect(page.getByRole("heading", { level: 1, name: "Diese Seite gibt es nicht" })).toBeVisible();
+  await page.getByRole("link", { name: "Zur Startseite" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Start" })).toBeVisible();
+});
