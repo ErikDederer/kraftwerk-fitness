@@ -9,7 +9,9 @@ export type ContactSource =
   | "instagram"
   | "facebook"
   | "web_widget"
-  | "other";
+  | "other"
+  | "lead_ad"
+  | "whatsapp_ad";
 export type MembershipStatus = "not_sent" | "sent" | "completed" | "unknown";
 
 export const STATUS_LABELS: Record<ConversationStatus, string> = {
@@ -30,6 +32,8 @@ export const SOURCE_LABELS: Record<ContactSource, string> = {
   facebook: "Messenger",
   web_widget: "Website-Chat",
   other: "Sonstiger Kanal",
+  lead_ad: "Lead-Anzeige",
+  whatsapp_ad: "WhatsApp-Anzeige",
 };
 
 /** Interessent·in vs. Kund·in – das Wort für Kund·in kommt aus dem Branchenpaket (z. B. „Gast“). */

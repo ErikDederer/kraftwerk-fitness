@@ -5,7 +5,10 @@ import { z } from "zod";
 import { calendarProvider, isCalendarProvider } from "@/server/calendar";
 import type { CalendarTokens } from "@/server/calendar/types";
 import { AuthorizationError, requireStaff } from "@/server/auth/context";
-import { disconnectConnection, readConnectionSecret } from "@/server/connectors/store";
+import { connectorErrorMessage } from "@/server/connectors/http";
+import { disconnectConnection, readConnectionSecret, saveConnection } from "@/server/connectors/store";
+import { getWabaName } from "@/server/meta/graph";
+import { syncTemplatesForBusiness } from "@/server/meta/templates";
 import { newToken } from "@/server/crypto/secretbox";
 import { rateLimit } from "@/server/rate-limit";
 import { createServiceClient } from "@/server/supabase/clients";
@@ -89,5 +92,56 @@ export async function setWeeklyReport(enabled: boolean): Promise<ActionResult> {
     return { ok: true };
   } catch (e) {
     return fail(e, "Speichern nicht möglich. Bitte versuch es noch einmal.");
+  }
+}
+
+const metaSchema = z.object({
+  wabaId: z.string().trim().regex(/^\d{5,30}$/, { error: "Die Kontonummer (WABA-ID) besteht nur aus Ziffern." }),
+  pageId: z.string().trim().regex(/^(\d{5,30})?$/, { error: "Die Seiten-ID besteht nur aus Ziffern." }),
+  accessToken: z.string().trim().min(40, { error: "Das Zugriffstoken ist zu kurz – bitte vollständig einfügen." }).max(600),
+});
+
+/**
+ * Meta verbinden: Zugangsdaten werden sofort bei Meta geprüft und nur verschlüsselt gespeichert.
+ * Danach läuft der Abgleich der Vorlagen automatisch; Leads kommen über den Webhook.
+ */
+export async function connectMeta(input: { wabaId: string; pageId: string; accessToken: string }): Promise<ActionResult> {
+  try {
+    const ctx = await requireStaff(["owner", "admin"]);
+    if (!(await rateLimit(`meta-connect:${ctx.userId}`, 10, 60 * 60_000)).ok) return { ok: false, error: "Zu viele Versuche – bitte später noch einmal." };
+    const p = metaSchema.safeParse(input);
+    if (!p.success) return { ok: false, error: p.error.issues[0]?.message ?? "Bitte prüf die Angaben." };
+    let name: string;
+    try {
+      name = await getWabaName({ token: p.data.accessToken, version: ctx.config.meta?.graphVersion }, p.data.wabaId);
+    } catch (e) {
+      return { ok: false, error: `Meta hat die Zugangsdaten nicht angenommen: ${connectorErrorMessage(e)}` };
+    }
+    const db = createServiceClient();
+    const saved = await saveConnection(db, ctx.config, {
+      businessId: ctx.businessId,
+      provider: "meta",
+      secret: { accessToken: p.data.accessToken },
+      accountLabel: name || `Konto ${p.data.wabaId}`,
+      config: { wabaId: p.data.wabaId, ...(p.data.pageId ? { pageId: p.data.pageId } : {}) },
+    });
+    if (!saved.ok) return saved;
+    // erster Abgleich sofort – ein Fehler hier macht die Verbindung nicht ungültig
+    await syncTemplatesForBusiness(db, ctx.config, ctx.businessId).catch(() => undefined);
+    revalidatePath("/einstellungen");
+    return { ok: true };
+  } catch (e) {
+    return fail(e, "Verbinden nicht möglich. Bitte versuch es noch einmal.");
+  }
+}
+
+export async function disconnectMeta(): Promise<ActionResult> {
+  try {
+    const ctx = await requireStaff(["owner", "admin"]);
+    const done = await disconnectConnection(createServiceClient(), ctx.businessId, "meta");
+    revalidatePath("/einstellungen");
+    return done ? { ok: true } : { ok: false, error: "Diese Verbindung besteht nicht mehr." };
+  } catch (e) {
+    return fail(e, "Trennen nicht möglich. Bitte versuch es noch einmal.");
   }
 }

@@ -66,6 +66,13 @@ const BUSINESS_CONNECTORS: BusinessConnector[] = [
     ready: (c) => Boolean(c.calendar?.microsoft && c.encryptionKey && !c.isDemo),
     models: ["slot", "stay"],
   },
+  {
+    key: "meta",
+    name: "Meta: Vorlagen & Lead-Anzeigen",
+    category: "werbung",
+    summary: "Übernimmt den Freigabe-Status deiner WhatsApp-Vorlagen und legt Leads aus Lead-Anzeigen als Kontakte an.",
+    ready: (c) => Boolean(c.encryptionKey && !c.isDemo),
+  },
 ];
 
 /** Spätere Aufgaben (Kalender, Branchensoftware …) melden ihre Anbieter hier an. */

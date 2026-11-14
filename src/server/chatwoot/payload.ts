@@ -73,6 +73,21 @@ export function mapChannel(channelType: string | null | undefined): Channel {
   }
 }
 
+/**
+ * Click-to-WhatsApp: Meta hängt an die erste Nachricht ein „referral“ (source_type „ad“, ctwa_clid) an.
+ * Wo Chatwoot es durchreicht, ist nicht dokumentiert – geprüft werden die bekannten Stellen (Nachricht und
+ * Gespräch, jeweils content_/additional_attributes). Fehlt die Angabe, bleibt die Herkunft „WhatsApp“.
+ */
+export function hasAdReferral(payload: unknown): boolean {
+  const p = payload as Record<string, unknown> | null;
+  const conversation = (p?.conversation ?? null) as Record<string, unknown> | null;
+  const places = [p?.content_attributes, p?.additional_attributes, conversation?.additional_attributes, conversation?.custom_attributes];
+  return places.some((place) => {
+    const referral = (place as { referral?: { source_type?: unknown; ctwa_clid?: unknown } } | null | undefined)?.referral;
+    return Boolean(referral && (referral.source_type === "ad" || typeof referral.ctwa_clid === "string"));
+  });
+}
+
 export type ChatwootEvent =
   | {
       kind: "customer_message";
@@ -85,6 +100,8 @@ export type ChatwootEvent =
       channel: Channel;
       text: string;
       hasAttachments: boolean;
+      /** Nachricht kam über eine Click-to-WhatsApp-Anzeige (Meta liefert dazu „referral“) */
+      fromAd: boolean;
     }
   | {
       kind: "staff_message";
@@ -130,6 +147,7 @@ export function classifyChatwootEvent(json: unknown): ChatwootEvent {
         channel: mapChannel(m.conversation.channel),
         text,
         hasAttachments,
+        fromAd: hasAdReferral(json),
       };
     }
 
