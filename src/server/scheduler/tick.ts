@@ -15,6 +15,7 @@ import { sendWeeklyReports } from "@/server/reports/weekly";
 import { sendReviewRequests } from "@/server/reviews";
 import { processWaitlist } from "@/server/waitlist";
 import { log } from "@/server/log";
+import { contactPendingLeads } from "@/server/meta/first-contact";
 import { syncAllTemplates } from "@/server/meta/templates";
 import type { Db } from "@/server/supabase/clients";
 
@@ -161,13 +162,19 @@ const metaTemplatesJob: SchedulerJob = {
   },
 };
 
+/** Leads aus Anzeigen, die nicht selbst geschrieben haben: einmal anschreiben (Einwilligung, Vorlage, Budget). */
+const leadContactJob: SchedulerJob = {
+  name: "lead-first-contact",
+  run: (db, now, config) => contactPendingLeads(db, config, now),
+};
+
 /** Wochenbericht per E-Mail (montags, je Betrieb und Woche einmal). */
 const weeklyReportJob: SchedulerJob = {
   name: "weekly-report",
   run: (db, now, config) => sendWeeklyReports(db, config, now),
 };
 
-export const SCHEDULER_JOBS: SchedulerJob[] = [followupsJob, remindersJob, waitlistJob, reviewsJob, outboxJob, campaignsJob, budgetJob, testBookingsJob, overageJob, calendarJob, weeklyReportJob, metaTemplatesJob];
+export const SCHEDULER_JOBS: SchedulerJob[] = [followupsJob, remindersJob, waitlistJob, reviewsJob, outboxJob, campaignsJob, budgetJob, testBookingsJob, overageJob, calendarJob, weeklyReportJob, metaTemplatesJob, leadContactJob];
 
 /** Führt alle Jobs nacheinander aus; ein Fehler in einem Job stoppt die anderen nicht. */
 export async function runSchedulerTick(

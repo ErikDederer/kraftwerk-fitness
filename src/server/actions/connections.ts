@@ -161,3 +161,17 @@ export async function disconnectMeta(): Promise<ActionResult> {
     return fail(e, "Trennen nicht möglich. Bitte versuch es noch einmal.");
   }
 }
+
+/** Wartezeit, nach der ein Lead aus einer Anzeige angeschrieben wird, wenn er nicht selbst schreibt (null = nie). */
+export async function setLeadContactDelay(minutes: number | null): Promise<ActionResult> {
+  try {
+    const ctx = await requireStaff(["owner", "admin"]);
+    if (minutes !== null && ![60, 120, 1440].includes(minutes)) return { ok: false, error: "Ungültige Auswahl." };
+    const { data, error } = await createServiceClient().from("businesses").update({ lead_contact_after_minutes: minutes }).eq("id", ctx.businessId).select("id");
+    if (error || !data?.length) return { ok: false, error: "Speichern nicht möglich. Bitte versuch es noch einmal." };
+    revalidatePath("/einstellungen");
+    return { ok: true };
+  } catch (e) {
+    return fail(e, "Speichern nicht möglich. Bitte versuch es noch einmal.");
+  }
+}
