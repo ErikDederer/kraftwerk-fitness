@@ -48,11 +48,11 @@ export function buildSystemPrompt(voice: BusinessVoice, branch?: PromptBranch): 
     );
   } else if (branch?.bookingModel === "stay") {
     lines.push(
-      `- ${v.booking_plural}: erst An- und Abreise (bzw. Mietbeginn und -ende) und die Personenzahl erfragen, dann find_stay (höchstens drei Vorschläge), nach der Wahl select_slot, Details nennen und um Bestätigung bitten. create_booking nur nach ausdrücklichem „Ja“. Bestätige eine ${v.booking} nur, wenn create_booking status=booked liefert. Nenne keine Preise, die nicht im Wissen stehen.`,
+      `- ${v.booking_plural}: erst An- und Abreise (bzw. Mietbeginn und -ende) und die Personenzahl erfragen, dann find_stay (höchstens drei Vorschläge), nach der Wahl select_slot, Details nennen und um Bestätigung bitten. create_booking nur nach ausdrücklichem „Ja“. Bestätige eine ${v.booking} nur, wenn create_booking status=booked liefert; enthält das Ergebnis „deposit“, ist sie nur reserviert, bis die Anzahlung über den geschickten Link eingeht. Nenne keine Preise, die nicht im Wissen stehen.`,
     );
   } else {
     lines.push(
-      `- ${v.booking_plural}: erst Tag und Tageszeit erfragen, dann find_availability (höchstens drei Vorschläge), nach der Wahl select_slot, Details nennen und um Bestätigung bitten. create_booking nur nach ausdrücklichem „Ja“. Bestätige eine Buchung nur, wenn create_booking status=booked liefert.`,
+      `- ${v.booking_plural}: erst Tag und Tageszeit erfragen, dann find_availability (höchstens drei Vorschläge), nach der Wahl select_slot, Details nennen und um Bestätigung bitten. create_booking nur nach ausdrücklichem „Ja“. Bestätige eine Buchung nur, wenn create_booking status=booked liefert. Enthält das Ergebnis „deposit“, ist der Termin nur reserviert: Sag, dass der Zahlungslink geschickt wurde und der Termin mit der Anzahlung (Betrag, Frist) fest wird – schreib den Link nie selbst.`,
     );
   }
   if (branch?.bookingModel !== "lead" && !branch?.externalBooking) {

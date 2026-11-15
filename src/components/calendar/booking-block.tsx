@@ -13,6 +13,14 @@ import { cn } from "@/lib/utils";
 import { cancelBooking } from "@/server/actions/calendar";
 import type { CalendarBooking } from "@/server/queries/calendar";
 
+const DEPOSIT_LABEL: Record<string, string> = {
+  open: "offen – reserviert bis zur Zahlung",
+  paid: "bezahlt",
+  paid_late: "zu spät bezahlt – bitte erstatten oder neuen Termin anbieten",
+  expired: "nicht bezahlt",
+  cancelled: "entfällt",
+};
+
 export function BookingBlock({
   appt,
   resourceName,
@@ -59,6 +67,7 @@ export function BookingBlock({
             <span className="block truncate opacity-80">
               {appt.serviceName} · {resourceName.split(" ")[0]}
               {appt.partySize > 1 && ` · ${appt.partySize} P.`}
+              {appt.deposit?.status === "open" && " · Anzahlung offen"}
             </span>
           )}
         </button>
@@ -79,6 +88,15 @@ export function BookingBlock({
             <>
               <dt className="text-muted-foreground">Personen</dt>
               <dd>{appt.partySize}</dd>
+            </>
+          )}
+          {appt.deposit && (
+            <>
+              <dt className="text-muted-foreground">Anzahlung</dt>
+              <dd>
+                {(appt.deposit.amountCents / 100).toLocaleString("de-DE", { style: "currency", currency: "EUR" })} ·{" "}
+                {DEPOSIT_LABEL[appt.deposit.status] ?? appt.deposit.status}
+              </dd>
             </>
           )}
           <dt className="text-muted-foreground">Gebucht durch</dt>

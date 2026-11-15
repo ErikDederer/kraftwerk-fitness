@@ -38,6 +38,8 @@ export type ToolContext = {
   texts: CustomerTexts;
   /** Strukturierte Öffnungszeiten, Feiertage und Betriebsferien (für den Stand „jetzt geöffnet?“) */
   opening?: OpeningSetup;
+  /** Stripe-Client (Anzahlungen); fehlt er, aus der Konfiguration */
+  stripe?: import("stripe").default | null;
   /** Betrieb bittet nach dem Termin um eine Bewertung (Einstellung an und Link hinterlegt) */
   reviewRequests?: boolean;
   /** Vom Server festgelegte Folgefrage nach der Antwort (z. B. Einwilligung in eine Erinnerung) */

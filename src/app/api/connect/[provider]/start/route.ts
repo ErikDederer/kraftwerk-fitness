@@ -1,3 +1,7 @@
+import { startStripeOnboarding } from "@/server/billing/deposits";
+import { getStripe } from "@/server/billing/stripe";
+import { log } from "@/server/log";
+import { createServiceClient } from "@/server/supabase/clients";
 import { NextResponse } from "next/server";
 import { calendarProvider, isCalendarProvider } from "@/server/calendar";
 import { signOAuthState } from "@/server/calendar/oauth-state";
@@ -16,6 +20,19 @@ export async function GET(_request: Request, { params }: { params: Promise<{ pro
   const back = (result: string) => NextResponse.redirect(`${ctx.config.baseUrl}/einstellungen?verbindung=${result}#verbindungen`);
   if (ctx.role !== "owner" && ctx.role !== "admin") return back("keine-berechtigung");
   if (ctx.config.publicDemo) return back("nicht-verfuegbar");
+  // Anzahlungen: Stripe-Konto des Betriebs anlegen bzw. Einrichtung bei Stripe fortsetzen (Connect, Accounts v2)
+  if (provider === "anzahlung") {
+    const stripe = ctx.config.isDemo ? null : getStripe(ctx.config);
+    if (!stripe) return back("nicht-verfuegbar");
+    try {
+      const { data: user } = await ctx.db.auth.getUser();
+      const url = await startStripeOnboarding(createServiceClient(), stripe, ctx.config, { businessId: ctx.businessId, email: user.user?.email ?? null });
+      return NextResponse.redirect(url);
+    } catch (e) {
+      log.warn("payments.onboarding_failed", { error: e instanceof Error ? e : new Error("unbekannt") });
+      return back("fehler");
+    }
+  }
   const client = isCalendarProvider(provider) && !ctx.config.isDemo ? calendarProvider(ctx.config, provider) : null;
   if (!client || !ctx.config.encryptionKey) return back("nicht-verfuegbar");
 

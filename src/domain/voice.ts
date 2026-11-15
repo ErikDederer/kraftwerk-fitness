@@ -100,6 +100,11 @@ export type CustomerTexts = {
   consentNotPossible: string;
   membershipLink: (url: string) => string;
   bookingLink: (url: string) => string;
+  /** Zahlungslink für die Anzahlung; `amount` z. B. „20,00 €“, `until` z. B. „16:30 Uhr“ */
+  depositLink: (url: string, amount: string, until: string) => string;
+  depositPaid: (what: string) => string;
+  depositExpired: (what: string) => string;
+  depositLate: string;
   membershipStatus: Record<"completed" | "sent" | "unknown" | "not_sent", string>;
   reminder: string;
   /** Erinnerung vor einer Buchung; `what` = Leistung und Zeitpunkt, z. B. „Probetraining, Freitag, 13. November, 17:00 Uhr (Jonas)“ */
@@ -130,6 +135,11 @@ const DU = (v: BusinessVoice): CustomerTexts => ({
   membershipLink: (url) =>
     `Hier ist dein persönlicher Link zur Online-Anmeldung:\n${url}\nDer Vertrag wird direkt beim Anmeldeanbieter abgeschlossen.`,
   bookingLink: (url) => `Hier kannst du direkt online buchen – du siehst alle freien Zeiten:\n${url}`,
+  depositLink: (url, amount, until) =>
+    `Damit dein Termin fest ist, zahle bitte die Anzahlung von ${amount} bis ${until} über diesen sicheren Link (Stripe):\n${url}\nKommt sie nicht bis dahin, wird der Termin wieder freigegeben.`,
+  depositPaid: (what) => `Danke, die Anzahlung ist eingegangen – ${what} ist jetzt fest gebucht. Wir freuen uns auf dich!`,
+  depositExpired: (what) => `Die Anzahlung ist leider nicht rechtzeitig eingegangen, deshalb ist ${what} wieder freigegeben. Schreib mir gern, wenn du einen neuen Termin möchtest.`,
+  depositLate: "Deine Anzahlung ist eingegangen – allerdings erst nach Ablauf der Frist, der Termin war schon freigegeben. Unser Team meldet sich bei dir wegen eines neuen Termins oder der Erstattung.",
   membershipStatus: {
     completed: "Laut unserem System ist deine Online-Anmeldung abgeschlossen. Willkommen bei uns!",
     sent: "Der Anmeldelink wurde dir geschickt. Eine Bestätigung über einen Abschluss liegt uns bisher nicht vor – falls du schon fertig bist, kann die Rückmeldung etwas dauern.",
@@ -166,6 +176,11 @@ const SIE = (v: BusinessVoice): CustomerTexts => ({
   membershipLink: (url) =>
     `Hier ist Ihr persönlicher Link zur Online-Anmeldung:\n${url}\nDer Vertrag wird direkt beim Anmeldeanbieter abgeschlossen.`,
   bookingLink: (url) => `Hier können Sie direkt online buchen – Sie sehen alle freien Zeiten:\n${url}`,
+  depositLink: (url, amount, until) =>
+    `Damit Ihr Termin fest ist, zahlen Sie bitte die Anzahlung von ${amount} bis ${until} über diesen sicheren Link (Stripe):\n${url}\nKommt sie nicht bis dahin, wird der Termin wieder freigegeben.`,
+  depositPaid: (what) => `Danke, die Anzahlung ist eingegangen – ${what} ist jetzt fest gebucht. Wir freuen uns auf Sie!`,
+  depositExpired: (what) => `Die Anzahlung ist leider nicht rechtzeitig eingegangen, deshalb ist ${what} wieder freigegeben. Schreiben Sie mir gern, wenn Sie einen neuen Termin möchten.`,
+  depositLate: "Ihre Anzahlung ist eingegangen – allerdings erst nach Ablauf der Frist, der Termin war schon freigegeben. Unser Team meldet sich bei Ihnen wegen eines neuen Termins oder der Erstattung.",
   membershipStatus: {
     completed: "Laut unserem System ist Ihre Online-Anmeldung abgeschlossen. Willkommen bei uns!",
     sent: "Der Anmeldelink wurde Ihnen geschickt. Eine Bestätigung über einen Abschluss liegt uns bisher nicht vor – falls Sie schon fertig sind, kann die Rückmeldung etwas dauern.",

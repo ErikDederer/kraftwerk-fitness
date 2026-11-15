@@ -15,7 +15,9 @@ import { sendWeeklyReports } from "@/server/reports/weekly";
 import { sendReviewRequests } from "@/server/reviews";
 import { processWaitlist } from "@/server/waitlist";
 import { log } from "@/server/log";
+import { contactPendingLeads } from "@/server/meta/first-contact";
 import { syncAllTemplates } from "@/server/meta/templates";
+import { expireDeposits, refreshPendingAccounts } from "@/server/billing/deposits";
 import type { Db } from "@/server/supabase/clients";
 
 export type JobResult = { job: string; ok: boolean; detail?: Record<string, number> };
@@ -161,13 +163,29 @@ const metaTemplatesJob: SchedulerJob = {
   },
 };
 
+/** Leads aus Anzeigen, die nicht selbst geschrieben haben: einmal anschreiben (Einwilligung, Vorlage, Budget). */
+const leadContactJob: SchedulerJob = {
+  name: "lead-first-contact",
+  run: (db, now, config) => contactPendingLeads(db, config, now),
+};
+
+/** Anzahlungen: nicht rechtzeitig bezahlte Termine freigeben; Stripe-Konten in Einrichtung nachfragen. */
+const depositsJob: SchedulerJob = {
+  name: "deposits",
+  async run(db, now, config): Promise<Record<string, number>> {
+    const expired = await expireDeposits(db, now);
+    const accounts = await refreshPendingAccounts(db, getStripe(config), now);
+    return { ...expired, ...Object.fromEntries(Object.entries(accounts).map(([k, v]) => [`accounts_${k}`, v])) };
+  },
+};
+
 /** Wochenbericht per E-Mail (montags, je Betrieb und Woche einmal). */
 const weeklyReportJob: SchedulerJob = {
   name: "weekly-report",
   run: (db, now, config) => sendWeeklyReports(db, config, now),
 };
 
-export const SCHEDULER_JOBS: SchedulerJob[] = [followupsJob, remindersJob, waitlistJob, reviewsJob, outboxJob, campaignsJob, budgetJob, testBookingsJob, overageJob, calendarJob, weeklyReportJob, metaTemplatesJob];
+export const SCHEDULER_JOBS: SchedulerJob[] = [followupsJob, remindersJob, waitlistJob, reviewsJob, outboxJob, campaignsJob, budgetJob, testBookingsJob, overageJob, calendarJob, weeklyReportJob, metaTemplatesJob, leadContactJob, depositsJob];
 
 /** Führt alle Jobs nacheinander aus; ein Fehler in einem Job stoppt die anderen nicht. */
 export async function runSchedulerTick(
