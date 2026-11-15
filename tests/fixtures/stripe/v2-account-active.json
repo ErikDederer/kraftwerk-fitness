@@ -1,0 +1,12 @@
+{
+  "id": "acct_1TestDeposit0001",
+  "object": "v2.core.account",
+  "applied_configurations": ["merchant"],
+  "dashboard": "full",
+  "display_name": "Salon Kamm",
+  "livemode": false,
+  "configuration": {
+    "merchant": { "applied": true, "capabilities": { "card_payments": { "requested": true, "status": "active", "status_details": [] } } }
+  },
+  "requirements": { "entries": [] }
+}

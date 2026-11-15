@@ -61,7 +61,12 @@ Format je Eintrag: **Was** · **Wo** · **Env-Variablen danach** · **Abhängige
 - **Abrechnung nach Verbrauch (Budget überschritten, Regel „nach Verbrauch“):** umgesetzt (Aufgabe 43). In der ersten Monatswoche legt der Scheduler für jeden betroffenen Betrieb **eine** Rechnungsposition „Mehrverbrauch <Monat>“ am Stripe-Kunden an; Stripe nimmt sie in die nächste Abo-Rechnung auf. Höchstens eine Position je Betrieb und Monat (Tabelle `overage_charges`). Dafür braucht der eingeschränkte Schlüssel zusätzlich das Recht **Invoice Items: schreiben** (und lesen).
   - **Entscheidung:** Für eine einzelne Monatsposition genügt das. Sollen Verbrauchspreise feiner werden (je Nachricht, Guthaben, Staffeln), empfiehlt Stripe Metronome neben dem bestehenden Abo („Metronome with Stripe Subscriptions“).
   - **Steuer:** Mit der Steuerberatung klären, ob für die Position „Mehrverbrauch“ derselbe Steuercode wie für das Abo gilt, bevor `STRIPE_AUTOMATIC_TAX=true` gesetzt wird.
-- **Anzahlungen/Zahlungslinks für Buchungen (Tattoo, Restaurant, Hotel):** bewusst **nicht** in Aufgabe 43. Das Geld gehört dem Betrieb, nicht Tresen – dafür ist Stripe Connect nötig (Betrieb als Händler mit eigenem Stripe-Konto, Direktzahlungen). Geplant als Aufgabe 63; **Entscheidung nötig:** Soll Tresen Connect-Plattform werden (eigene Prüfung durch Stripe, Plattformvertrag) oder reicht vorerst, dass Betriebe ihren eigenen Zahlungslink im Wissen hinterlegen?
+- **Anzahlungen für Buchungen (Aufgabe 63, umgesetzt):** Stripe Connect, Betrieb als Händler (Accounts v2: volles Dashboard, Gebühren und Verluste bei Stripe, Direktzahlungen). Tresen nimmt keine Gebühr und hält nie fremdes Geld.
+  - **Einmalig auf der Plattform (1–2 h + Prüfung durch Stripe):** Connect im Stripe-Konto aktivieren und das Plattformprofil ausfüllen (Branche „Software“, Art „SaaS mit Zahlungen“). Webhook-Endpunkt für **Ereignisse auf verbundenen Konten** anlegen: `https://app.tresen.ai/api/stripe/connect-webhook` mit `checkout.session.completed` und `checkout.session.async_payment_succeeded`; dessen Geheimnis → `STRIPE_CONNECT_WEBHOOK_SECRET`. Der eingeschränkte Schlüssel braucht zusätzlich Schreibrechte für Connect-Konten (v2 Accounts, Account Links) und Checkout Sessions auf verbundenen Konten.
+  - **Je Betrieb (10 Minuten):** Einstellungen → Verbindungen → „Anzahlungen (dein Stripe-Konto)“ → „Verbinden“ → Einrichtung bei Stripe. Danach je Leistung den Betrag und die Zeit zum Bezahlen (30 Minuten bis 1 Tag, Standard 2 Stunden) festlegen.
+  - **Ablauf:** Die Assistentin reserviert den Termin und schickt den Zahlungslink als eigene Nachricht. Geht die Anzahlung nicht rechtzeitig ein, gibt der Server den Termin frei und sagt der Kundin Bescheid. Kommt die Zahlung erst danach, wird das Gespräch an das Team übergeben (Erstattung oder neuer Termin – im eigenen Stripe-Dashboard). Testbuchungen verlangen nie eine Anzahlung.
+  - **Entscheidung offen:** Erstattung bei Absage durch die Kundin regelt der Betrieb selbst (Stornobedingungen im Wissen, Erstattung im Stripe-Dashboard). Eine automatische Erstattung bis X Stunden vorher wäre eine Erweiterung.
+  - **Nicht durch Doku belegt:** Stripe-Version der v2-Aufrufe – die Doku nennt in Leitfaden und Referenz unterschiedliche Versionsnamen; wir nutzen die Standardversion des Stripe-SDK 23. Vor dem Start in der Sandbox einmal vollständig durchspielen.
 - **Env:** `STRIPE_SECRET_KEY` (rk_…), `STRIPE_WEBHOOK_SECRET` (whsec_…), `STRIPE_CHAIN_COUPON_ID`, optional `STRIPE_AUTOMATIC_TAX=true`
 - **Abhängig:** 14
 - **Go-Live:** Stripe Go-Live-Checkliste durchgehen (https://docs.stripe.com/get-started/checklist/go-live)
@@ -270,7 +275,7 @@ Wartezeit auf Dritte.
 | # | Was | Art | Aufwand |
 |---|---|---|---|
 | 20 | **H7** Stripe: Sandbox → Produkte, Preise, Coupon, Portal, Webhook; `plans.stripe_price_id`; Steuern mit Steuerberatung; dann Live-Schlüssel (`rk_live_…`) | Vertrag/Zugang | 3 h |
-| 21 | **Entscheidung:** Anzahlungen für Buchungen (Aufgabe 63) – Stripe Connect ja/nein | Entscheidung | – |
+| 21 | **H7** Stripe Connect aktivieren, Plattformprofil, Webhook für verbundene Konten (`STRIPE_CONNECT_WEBHOOK_SECRET`) – Anzahlungen | Vertrag/Zugang | 2 h + Prüfung |
 
 ### Phase 5 – Pilot (ab Woche 3–4)
 | # | Was | Art | Aufwand |
@@ -283,6 +288,6 @@ Wartezeit auf Dritte.
 | 27 | Wöchentliche Pilot-Routine (`docs/PILOT.md` D); Pilotende: Erfolgskriterien (E) → Entscheidung über den öffentlichen Start (Indexierung der Landingpages, Preise, kleiner Einstiegstarif – `docs/COMPETITION.md`) | Entscheidung | – |
 
 ### Bewusst offen (kein Blocker für den Pilot)
-- Anzahlungen (Aufgabe 63), Telefon (`docs/TELEPHONY.md`), Clients für Branchensoftware (`docs/INTEGRATIONS.md`).
+- Telefon (`docs/TELEPHONY.md`), Clients für Branchensoftware (`docs/INTEGRATIONS.md`).
 - CSP mit Nonces, Wiederherstellungscodes für die Zwei-Faktor-Anmeldung (`docs/SECURITY.md` Abschnitt 9).
 - Erinnerungen, Wartelisten-Angebote und Einwilligungsfragen sind nur deutsch (**T10**); erste Nachricht an Leads startet die Inhaberin (**T17**).

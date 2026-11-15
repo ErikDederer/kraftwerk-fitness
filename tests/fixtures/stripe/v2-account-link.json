@@ -1,0 +1,16 @@
+{
+  "object": "v2.core.account_link",
+  "account": "acct_1TestDeposit0001",
+  "created": "2026-11-15T09:00:01.000Z",
+  "expires_at": "2026-11-15T09:10:01.000Z",
+  "livemode": false,
+  "url": "https://connect.stripe.com/d/setup/s/_TestOnboardingLink",
+  "use_case": {
+    "type": "account_onboarding",
+    "account_onboarding": {
+      "configurations": ["merchant"],
+      "refresh_url": "http://localhost:3000/api/connect/anzahlung/start",
+      "return_url": "http://localhost:3000/api/connect/anzahlung/callback"
+    }
+  }
+}

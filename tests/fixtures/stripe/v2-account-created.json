@@ -1,0 +1,16 @@
+{
+  "id": "acct_1TestDeposit0001",
+  "object": "v2.core.account",
+  "applied_configurations": ["merchant"],
+  "contact_email": "inhaber@salon.example",
+  "created": "2026-11-15T09:00:00.000Z",
+  "dashboard": "full",
+  "display_name": "Salon Kamm",
+  "livemode": false,
+  "configuration": {
+    "merchant": {
+      "applied": true,
+      "capabilities": { "card_payments": { "requested": true, "status": "restricted", "status_details": [{ "code": "requirements_past_due", "resolution": "provide_info" }] } }
+    }
+  }
+}

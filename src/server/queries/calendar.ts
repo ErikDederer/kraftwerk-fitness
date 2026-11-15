@@ -14,7 +14,14 @@ export type CalendarBooking = {
   conversationId: string | null;
   createdBy: string;
   partySize: number;
+  /** Anzahlung (falls verlangt): offen, bezahlt, zu spät bezahlt, verfallen */
+  deposit?: { status: string; amountCents: number } | null;
 };
+
+function depositOf(raw: unknown): CalendarBooking["deposit"] {
+  const d = (Array.isArray(raw) ? raw[0] : raw) as { status?: string; amount_cents?: number } | null | undefined;
+  return d?.status ? { status: d.status, amountCents: d.amount_cents ?? 0 } : null;
+}
 
 export async function getCalendarWeek(ctx: StaffContext, weekStart: string) {
   const from = berlinToUtc(weekStart, "00:00").toISOString();
@@ -24,7 +31,7 @@ export async function getCalendarWeek(ctx: StaffContext, weekStart: string) {
     ctx.db.from("availability").select("resource_id, weekday, start_time, end_time").eq("business_id", ctx.businessId),
     ctx.db
       .from("bookings")
-      .select("id, resource_id, starts_at, ends_at, conversation_id, created_by, party_size, contacts(display_name), services(name)")
+      .select("id, resource_id, starts_at, ends_at, conversation_id, created_by, party_size, contacts(display_name), services(name), booking_deposits(status, amount_cents)")
       .eq("business_id", ctx.businessId)
       .eq("status", "confirmed")
       .eq("is_test", false)
@@ -47,6 +54,7 @@ export async function getCalendarWeek(ctx: StaffContext, weekStart: string) {
       conversationId: a.conversation_id,
       createdBy: a.created_by,
       partySize: a.party_size,
+      deposit: depositOf(a.booking_deposits),
     })),
   };
 }

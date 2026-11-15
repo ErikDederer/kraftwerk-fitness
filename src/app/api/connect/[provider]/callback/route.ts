@@ -1,3 +1,5 @@
+import { refreshStripeAccount } from "@/server/billing/deposits";
+import { getStripe } from "@/server/billing/stripe";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { CALENDAR_PROVIDERS, calendarProvider, isCalendarProvider } from "@/server/calendar";
@@ -22,6 +24,18 @@ export async function GET(request: Request, { params }: { params: Promise<{ prov
     res.cookies.set("tresen_oauth", "", { path: "/api/connect", maxAge: 0 });
     return res;
   };
+  // Rücksprung aus der Stripe-Einrichtung (Anzahlungen): Zustand abfragen, nichts einlösen
+  if (provider === "anzahlung") {
+    if (ctx.role !== "owner" && ctx.role !== "admin") return done("keine-berechtigung");
+    const stripe = ctx.config.isDemo ? null : getStripe(ctx.config);
+    if (!stripe) return done("nicht-verfuegbar");
+    try {
+      const status = await refreshStripeAccount(createServiceClient(), stripe, ctx.businessId);
+      return done(status === "active" ? "zahlung-aktiv" : "zahlung-offen");
+    } catch {
+      return done("fehler");
+    }
+  }
   const url = new URL(request.url);
   const client = isCalendarProvider(provider) && !ctx.config.isDemo ? calendarProvider(ctx.config, provider) : null;
   if (!client || !isCalendarProvider(provider) || !ctx.config.encryptionKey) return done("nicht-verfuegbar");

@@ -434,6 +434,13 @@ function afterTools(results: { name: string; data: Record<string, unknown> }[], 
       if (d.stay && d.status === "conflict") {
         return { type: "text", text: "Das wurde leider gerade vergeben. Für welchen anderen Zeitraum soll ich schauen?", awaiting: "booking_when", bookingService: ctx.state.bookingService };
       }
+      if (d.status === "booked" && d.deposit) {
+        const dep = d.deposit as { amount: string; until: string };
+        return {
+          type: "text",
+          text: `${String(d.service)} am ${String(d.label)} (${String(d.resource)}) ist für dich reserviert. Fest gebucht ist der Termin, sobald die Anzahlung von ${dep.amount} bis ${dep.until} eingegangen ist – den Link habe ich dir gerade geschickt.`,
+        };
+      }
       if (d.status === "booked" || d.status === "already_booked") {
         return {
           type: "text",

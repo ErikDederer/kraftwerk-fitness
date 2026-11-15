@@ -40,7 +40,7 @@ Werte als verständliche Meldung in der UI – nie stiller Fallback · (4) Einri
 | 41 | `feat/meta-connectors` | WhatsApp-Vorlagen-Sync (Status aus Meta), Lead-Ads-Webhook (Signatur, Verify-Token) → Kontakt + erste Vorlage mit Einwilligungsprüfung, Click-to-WhatsApp-Herkunft erkennen, Status Instagram/Messenger | ✅ | [#52](https://github.com/ErikDederer/kraftwerk-fitness/pull/52) |
 | 42 | `feat/model-providers` | Modellwahl je Betrieb (Anthropic Haiku, OpenAI, Mock), Kosten je Aufruf aus Ein-/Ausgabe-Tokens, Prompt-Caching, Vertragstests beider Adapter | ✅ | [#44](https://github.com/ErikDederer/kraftwerk-fitness/pull/44) |
 | 43 | `feat/stripe-billing` | Checkout, Kundenportal, Webhooks (Bestand geprüft), Ketten-Coupon, Verbrauchsabrechnung über Budget als Rechnungsposition; Vertragstests | ✅ | [#45](https://github.com/ErikDederer/kraftwerk-fitness/pull/45) |
-| 63 | `feat/booking-deposits` | Anzahlungs-/Zahlungslinks für Buchungen über Stripe Connect (Betrieb als Händler, Direktzahlungen, Accounts v2) – aus 43 herausgelöst, braucht die Entscheidung „Connect-Plattform ja/nein“ (HANDOFF H7) | ⏳ | |
+| 63 | `feat/booking-deposits` | Anzahlungs-/Zahlungslinks für Buchungen über Stripe Connect (Betrieb als Händler, Direktzahlungen, Accounts v2) – aus 43 herausgelöst, braucht die Entscheidung „Connect-Plattform ja/nein“ (HANDOFF H7) | 🚧 | |
 | 44 | `feat/calendar-sync` | Google Calendar und Microsoft 365 per OAuth (Zwei-Wege-Sync der Belegung), iCal-Export je Betrieb/Ressource | ✅ | [#47](https://github.com/ErikDederer/kraftwerk-fitness/pull/47) |
 | 45 | `feat/branch-software` | Clients nach öffentlicher Doku bzw. dokumentierte Stubs: Magicline (Fitness), Shore (Beauty), Beds24/Apaleo (Hotel), resmio/Quandoo (Restaurant) hinter `CrmProvider`/`SchedulingProvider` | ✅ | [#53](https://github.com/ErikDederer/kraftwerk-fitness/pull/53) |
 | 46 | `feat/email-smtp` | SMTP-Adapter; Budgetwarnungen (T3), neue Anfrage ans Team, Grundlage für den Wochenbericht (Einladungen laufen weiter über Supabase Auth) | ✅ | [#46](https://github.com/ErikDederer/kraftwerk-fitness/pull/46) |
@@ -63,7 +63,7 @@ Werte als verständliche Meldung in der UI – nie stiller Fallback · (4) Einri
 
 Stand Phase B/C: 45 – Anbieter sind im Verzeichnis vorbereitet, Clients bewusst nicht auf Verdacht geschrieben (`docs/INTEGRATIONS.md`).
 55 – Onboarding in vier Schritten bis zur Buchung im Testchat ist per E2E belegt; Lade-, Leer- und Fehlerzustände stammen aus früheren Aufgaben, neu ist die Seite für unbekannte Adressen.
-57 – Präsentationsmodus gilt jetzt für die ganze App (Namen, Telefonnummern und E-Mail-Adressen ausgeblendet, auch in Nachrichtentexten); Demo-Betriebe und „Demo zurücksetzen“ stammen aus früheren Aufgaben. 63 – wartet auf die Entscheidung zu Stripe Connect.
+57 – Präsentationsmodus gilt jetzt für die ganze App (Namen, Telefonnummern und E-Mail-Adressen ausgeblendet, auch in Nachrichtentexten); Demo-Betriebe und „Demo zurücksetzen“ stammen aus früheren Aufgaben. 63 – entschieden: Stripe Connect mit dem Betrieb als Händler.
 
 ## Phase D – Betriebsreife
 

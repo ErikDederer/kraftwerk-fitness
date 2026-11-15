@@ -30,6 +30,8 @@ export type EngineDeps = {
   config: AppConfig;
   adapter?: ModelAdapter;
   now?: () => Date;
+  /** Nur für Tests: Stripe-Client mit Fake-Netz (Anzahlungen) */
+  stripe?: import("stripe").default | null;
 };
 
 export type InboundMessage = {
@@ -294,6 +296,7 @@ export async function handleCustomerMessage(deps: EngineDeps, input: InboundMess
     voice,
     texts,
     opening,
+    stripe: deps.stripe,
     reviewRequests: Boolean(conv.businesses?.review_request_enabled && conv.businesses.review_url),
   };
   const saveState = (state: AssistantState) =>

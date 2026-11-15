@@ -1,0 +1,9 @@
+{
+  "id": "acct_1TestDeposit0001",
+  "object": "v2.core.account",
+  "applied_configurations": ["merchant"],
+  "livemode": false,
+  "configuration": {
+    "merchant": { "applied": true, "capabilities": { "card_payments": { "requested": true, "status": "pending", "status_details": [] } } }
+  }
+}

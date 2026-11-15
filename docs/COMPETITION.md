@@ -63,7 +63,7 @@ Die Spalte „Tresen AI“ ist durch Tests belegt. Die Spalten der anderen Anbie
 | Telefon | ○ (Schnittstelle vorbereitet, `docs/TELEPHONY.md`) | ● | ○ | ○ | ○ |
 | Kasse, Rechnungen, TSE | ○ | ○ | ● | ● | ○ |
 | Online-Buchungsseite/Marktplatz für Neukund·innen | ○ (Chat-Widget, Branchenseiten) | ○ | ● | ● (Marktplatz) | ○ |
-| Anzahlung/No-Show-Schutz | ○ (Aufgabe 63) | ? | ? | ● (laut Partnerseite) | ○ |
+| Anzahlung/No-Show-Schutz | ● (Stripe Connect, Zahlungslink im Chat, Freigabe ohne Zahlung) | ? | ? | ● (laut Partnerseite) | ○ |
 | Branchenpakete (Begriffe, Fragebogen, Landingpage) | ● (30 Pakete) | ◐ (Branchenseiten) | ◐ | ○ (Beauty) | ○ |
 | Datenhaltung EU, Auftragsverarbeitung | ● (Betrieb in der EU geplant, HANDOFF) | ○ (US) | ● | ● | ● |
 
@@ -78,7 +78,7 @@ Die Spalte „Tresen AI“ ist durch Tests belegt. Die Spalten der anderen Anbie
 
 | # | Lücke | Wer hat es | Wirkung auf den Kauf | Umgang |
 |---|---|---|---|---|
-| 1 | **Anzahlung / No-Show-Schutz** bei der Buchung | Treatwell (Shore öffentlich nicht eindeutig) | hoch für Beauty, Tattoo, Restaurant, Escape Room | Aufgabe 63 (Stripe Connect; Entscheidung „Wer ist Verkäufer?“ in HANDOFF) |
+| 1 | ~~Anzahlung / No-Show-Schutz~~ | Treatwell | hoch für Beauty, Tattoo, Restaurant, Escape Room | **umgesetzt** (Aufgabe 63) |
 | 2 | **Anbindung an vorhandene Branchensoftware** (Magicline, Shore, Beds24/Apaleo, resmio/Quandoo) | – (jeder ist selbst die Software) | hoch: Betriebe wechseln ihre Software nicht für einen Assistenten | Aufgabe 45; bis dahin externer Buchungslink und Kalender-Abgleich |
 | 3 | **Telefon** | My AI Front Desk, Fonio | mittel bis hoch für Handwerk, Werkstatt, Praxisnahe | Schnittstelle steht (Aufgabe 47); Umsetzung nach dem Pilot |
 | 4 | **Öffentliche Buchungsseite** für Neukund·innen ohne Chat | Shore, Treatwell | mittel | bewusst nicht: Website-Chat und Buchungslink der eigenen Software decken es ab; neu bewerten nach dem Pilot |

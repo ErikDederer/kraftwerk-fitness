@@ -1,3 +1,6 @@
+import { createDepositForBooking } from "@/server/billing/deposits";
+import { getStripe } from "@/server/billing/stripe";
+import { log } from "@/server/log";
 import "server-only";
 import type { SlotOffer } from "@/assistant/types";
 import { TIME_OF_DAY_WINDOWS } from "@/domain/date-hints";
@@ -216,10 +219,10 @@ export const bookingHandlers: HandlerMap = {
       idempotencyKey: `conv:${ctx.conversationId}:${offer.resourceId}:${offer.startsAt}`,
       createdBy: "assistant" as const,
     };
-    const { status } = offer.stay
+    const { status, bookingId } = offer.stay
       ? scheduling.bookStay
         ? await scheduling.bookStay({ ...base, from: offer.stay.from, to: offer.stay.to })
-        : { status: "error" as const }
+        : { status: "error" as const, bookingId: undefined }
       : await scheduling.book({ ...base, startsAt: offer.startsAt });
     // Umbuchung: Die alte Buchung wird erst abgesagt, wenn die neue sicher steht
     let moved: { from: string; ok: boolean } | undefined;
@@ -250,6 +253,26 @@ export const bookingHandlers: HandlerMap = {
     } else if (status === "conflict" || status === "too_soon" || status === "outside_hours") {
       ctx.state = { bookingService: ctx.state.bookingService };
     }
+    // Anzahlung: Der Betrieb verlangt sie für diese Leistung → Zahlungslink als eigene Nachricht (vom Server, nie vom Modell)
+    let deposit: { amount: string; until: string } | undefined;
+    if (status === "booked" && bookingId) {
+      try {
+        const offerLink = await createDepositForBooking(ctx.db, ctx.stripe === undefined ? getStripe(ctx.config) : ctx.stripe, ctx.config, {
+          businessId: ctx.businessId,
+          bookingId,
+          serviceId: offer.serviceId,
+          now: ctx.now,
+          label: offer.label,
+        });
+        if (offerLink && (await ctx.appendAssistant(ctx.texts.depositLink(offerLink.url, offerLink.amount, offerLink.until), { kind: "deposit_link" }))) {
+          deposit = { amount: offerLink.amount, until: offerLink.until };
+        }
+      } catch (e) {
+        // Die Buchung steht; ohne Zahlungslink sieht das Team den Hinweis im Protokoll
+        await ctx.db.from("audit_events").insert({ business_id: ctx.businessId, actor_type: "system", action: "booking.deposit_failed", entity_type: "booking", entity_id: bookingId });
+        log.warn("payments.deposit_failed", { error: e instanceof Error ? e : new Error("unbekannt") });
+      }
+    }
     return {
       result: {
         status: status === "too_soon" || status === "outside_hours" ? "conflict" : status,
@@ -259,6 +282,7 @@ export const bookingHandlers: HandlerMap = {
         service: offer.serviceName,
         party_size: offer.partySize ?? 1,
         ...(moved ? { rescheduled_from: moved.from, old_booking_cancelled: moved.ok } : {}),
+        ...(deposit ? { deposit: { amount: deposit.amount, until: deposit.until, link_sent: true } } : {}),
       },
     };
   },

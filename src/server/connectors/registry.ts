@@ -163,5 +163,35 @@ function viewFor(def: BusinessConnector, row: ConnectionRow | undefined, config:
 export async function getConnectorOverview(db: Db, config: AppConfig, businessId: string, branchCode: string, model?: "slot" | "stay" | "lead"): Promise<ConnectorView[]> {
   const defs = businessConnectors(branchCode, model);
   const rows = defs.length ? await listConnections(db, businessId) : [];
-  return [...defs.map((d) => viewFor(d, rows.find((r) => r.provider === d.key), config)), ...serverConnectorViews(config)];
+  const deposits: ConnectorView[] = [];
+  if (model !== "lead") {
+    const { data } = await db.from("businesses").select("stripe_account_status").eq("id", businessId).maybeSingle();
+    deposits.push(depositConnectorView(config, data?.stripe_account_status ?? "none"));
+  }
+  return [...defs.map((d) => viewFor(d, rows.find((r) => r.provider === d.key), config)), ...deposits, ...serverConnectorViews(config)];
+}
+
+/** Anzahlungen: eigenes Stripe-Konto des Betriebs (Connect). Zustand aus `businesses.stripe_account_status`. */
+export function depositConnectorView(config: AppConfig, status: string): ConnectorView {
+  const base = { key: "anzahlung", name: "Anzahlungen (dein Stripe-Konto)", category: "zahlung" as const };
+  if (config.isDemo || !config.stripe?.secretKey || !config.stripe.connectWebhookSecret) {
+    return {
+      ...base,
+      state: "unavailable",
+      detail: `Kund·innen zahlen bei der Buchung eine Anzahlung – direkt auf dein Konto. ${config.isDemo ? "In der Demo lässt sich kein Konto verbinden." : "Diese Verbindung schalten wir gerade frei."}`,
+      manageable: false,
+    };
+  }
+  if (status === "active") {
+    return { ...base, state: "connected", detail: "Kund·innen zahlen die Anzahlung direkt auf dein Stripe-Konto. Beträge je Leistung legst du unten fest.", manageable: true };
+  }
+  if (status === "onboarding" || status === "restricted") {
+    return {
+      ...base,
+      state: "error",
+      detail: status === "restricted" ? "Stripe braucht noch Angaben von dir, bevor Zahlungen möglich sind." : "Die Einrichtung bei Stripe ist noch nicht abgeschlossen.",
+      manageable: true,
+    };
+  }
+  return { ...base, state: "not_connected", detail: "Kund·innen zahlen bei der Buchung eine Anzahlung – direkt auf dein Konto. Das schützt vor Terminen, zu denen niemand kommt.", manageable: true };
 }

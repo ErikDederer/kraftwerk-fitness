@@ -175,3 +175,34 @@ export async function setLeadContactDelay(minutes: number | null): Promise<Actio
     return fail(e, "Speichern nicht möglich. Bitte versuch es noch einmal.");
   }
 }
+
+const depositSchema = z.object({
+  holdMinutes: z.union([z.literal(30), z.literal(60), z.literal(120), z.literal(240), z.literal(1440)]),
+  services: z.array(z.object({ id: z.uuid(), euros: z.string().trim().max(10) })).max(100),
+});
+
+/** Anzahlung je Leistung (in Euro, leer = keine) und Frist bis zur Freigabe. */
+export async function saveDepositSettings(input: z.input<typeof depositSchema>): Promise<ActionResult> {
+  try {
+    const ctx = await requireStaff(["owner", "admin"]);
+    const demoBlock = publicDemoBlock();
+    if (demoBlock) return demoBlock;
+    const p = depositSchema.safeParse(input);
+    if (!p.success) return { ok: false, error: "Ungültige Eingabe." };
+    const db = createServiceClient();
+    for (const s of p.data.services) {
+      const text = s.euros.replace(",", ".");
+      if (text !== "" && !/^\d{1,4}(\.\d{1,2})?$/.test(text)) return { ok: false, error: `„${s.euros}“ ist kein Betrag. Schreib zum Beispiel 20 oder 15,50.` };
+      const cents = text === "" ? null : Math.round(Number(text) * 100);
+      if (cents !== null && cents > 0 && cents < 50) return { ok: false, error: "Eine Anzahlung muss mindestens 0,50 € betragen." };
+      const { error } = await db.from("services").update({ deposit_cents: cents || null }).eq("business_id", ctx.businessId).eq("id", s.id);
+      if (error) return { ok: false, error: "Speichern nicht möglich. Bitte versuch es noch einmal." };
+    }
+    await db.from("businesses").update({ deposit_hold_minutes: p.data.holdMinutes }).eq("id", ctx.businessId);
+    await db.from("audit_events").insert({ business_id: ctx.businessId, actor_type: "staff", actor_user_id: ctx.userId, action: "payments.deposits_updated" });
+    revalidatePath("/einstellungen");
+    return { ok: true };
+  } catch (e) {
+    return fail(e, "Speichern nicht möglich. Bitte versuch es noch einmal.");
+  }
+}

@@ -101,6 +101,8 @@ const envSchema = z
     SIGNUP_ENABLED: z.enum(["true", "false"]).default("true").transform((v) => v === "true"),
     STRIPE_SECRET_KEY: z.string().regex(/^(sk|rk)_(test|live)_/, { error: "muss mit sk_/rk_ beginnen" }).optional(),
     STRIPE_WEBHOOK_SECRET: z.string().startsWith("whsec_").optional(),
+    // Anzahlungen (Stripe Connect): Signatur-Geheimnis des Webhooks für Ereignisse auf verbundenen Konten
+    STRIPE_CONNECT_WEBHOOK_SECRET: z.string().startsWith("whsec_").optional(),
     STRIPE_CHAIN_COUPON_ID: z.string().max(100).optional(),
     STRIPE_AUTOMATIC_TAX: booleanFlag,
     META_APP_ID: z.string().regex(/^\d{5,30}$/).optional(),
@@ -220,7 +222,7 @@ export type AppConfig = {
   /** SMTP-Zugang für E-Mails an Inhaber·innen; fehlt er, wird nichts versendet */
   smtp?: { host: string; port: number; secure: boolean; user?: string; password?: string; from: string };
   signupEnabled?: boolean;
-  stripe?: { secretKey?: string; webhookSecret?: string; chainCouponId?: string; automaticTax: boolean };
+  stripe?: { secretKey?: string; webhookSecret?: string; connectWebhookSecret?: string; chainCouponId?: string; automaticTax: boolean };
   meta?: { appId?: string; embeddedSignupConfigId?: string; appSecret?: string; webhookVerifyToken?: string; graphVersion?: string };
   chatwoot: {
     /** Interne Basis-URL für API-Aufrufe (z. B. http://chatwoot-rails:3000) */
@@ -334,6 +336,7 @@ export function parseConfig(
       stripe: {
         secretKey: env.STRIPE_SECRET_KEY,
         webhookSecret: env.STRIPE_WEBHOOK_SECRET,
+        connectWebhookSecret: env.STRIPE_CONNECT_WEBHOOK_SECRET,
         chainCouponId: env.STRIPE_CHAIN_COUPON_ID,
         automaticTax: env.STRIPE_AUTOMATIC_TAX,
       },

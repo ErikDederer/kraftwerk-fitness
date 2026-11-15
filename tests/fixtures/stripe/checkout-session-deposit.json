@@ -1,0 +1,11 @@
+{
+  "id": "cs_test_deposit_b1TestSession0001",
+  "object": "checkout.session",
+  "mode": "payment",
+  "status": "open",
+  "payment_status": "unpaid",
+  "amount_total": 2000,
+  "currency": "eur",
+  "livemode": false,
+  "url": "https://checkout.stripe.com/c/pay/cs_test_deposit_b1TestSession0001"
+}

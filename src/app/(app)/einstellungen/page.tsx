@@ -1,3 +1,5 @@
+import { DepositConnect } from "@/components/connections/deposit-connect";
+import { DepositSettings } from "@/components/connections/deposit-settings";
 import type { Metadata } from "next";
 import { AlertTriangle, ChevronDown } from "lucide-react";
 import { OveragePolicyForm } from "@/components/campaigns/forms";
@@ -48,6 +50,8 @@ const CONNECTION_NOTICES: Record<string, { ok: boolean; text: string }> = {
   fehler: { ok: false, text: "Das Verbinden hat nicht geklappt. Bitte versuch es noch einmal und stimme allen Berechtigungen zu." },
   "nicht-verfuegbar": { ok: false, text: "Diese Verbindung schalten wir gerade frei. Bis dahin hilft dir das Kalender-Abo unten." },
   "keine-berechtigung": { ok: false, text: "Verbindungen richtet die Inhaberin oder ein Admin ein." },
+  "zahlung-aktiv": { ok: true, text: "Dein Stripe-Konto ist bereit. Leg unten fest, für welche Leistungen du eine Anzahlung möchtest." },
+  "zahlung-offen": { ok: false, text: "Stripe braucht noch Angaben von dir. Klick auf „Einrichtung fortsetzen“, sobald du sie zur Hand hast." },
 };
 
 export default async function EinstellungenPage({ searchParams }: PageProps<"/einstellungen">) {
@@ -81,7 +85,7 @@ export default async function EinstellungenPage({ searchParams }: PageProps<"/ei
       .eq("business_id", ctx.businessId)
       .maybeSingle(),
     ctx.db.from("staff_memberships").select("user_id, display_name, role").eq("business_id", ctx.businessId).order("role").order("display_name"),
-    ctx.db.from("businesses").select("name, assistant_name, address_form, crm_provider, retention_days_closed_conversations, assistant_provider, weekly_report_enabled, lead_contact_after_minutes").eq("id", ctx.businessId).single(),
+    ctx.db.from("businesses").select("name, assistant_name, address_form, crm_provider, retention_days_closed_conversations, assistant_provider, weekly_report_enabled, lead_contact_after_minutes, deposit_hold_minutes").eq("id", ctx.businessId).single(),
     svc.from("business_subscriptions").select("status, billing_accounts(stripe_customer_id)").eq("business_id", ctx.businessId).maybeSingle(),
     ctx.db.from("mcp_tokens").select("id, name, scopes, created_at, last_used_at, revoked_at").eq("business_id", ctx.businessId).order("created_at", { ascending: false }).limit(20),
     ctx.db.from("messages").select("id", { count: "exact", head: true }).eq("business_id", ctx.businessId).eq("delivery_status", "failed"),
@@ -95,6 +99,7 @@ export default async function EinstellungenPage({ searchParams }: PageProps<"/ei
       .gt("expires_at", new Date().toISOString())
       .order("created_at", { ascending: false }),
   ]);
+  const { data: depositServices } = await ctx.db.from("services").select("id, name, deposit_cents").eq("business_id", ctx.businessId).eq("active", true).order("sort").order("name");
   const { data: mfaFactors } = await ctx.db.auth.mfa.listFactors();
   const mfaEnabled = (mfaFactors?.totp?.length ?? 0) > 0;
   const b = billing.budget;
@@ -201,7 +206,9 @@ export default async function EinstellungenPage({ searchParams }: PageProps<"/ei
           <ConnectionsList
             items={connectors}
             actions={(c) =>
-              c.manageable && c.state !== "unavailable" ? c.key === "meta" ? <MetaConnect state={c.state} /> : <ConnectionActions provider={c.key} name={c.name} state={c.state} /> : null
+              c.manageable && c.state !== "unavailable" ? (
+                c.key === "meta" ? <MetaConnect state={c.state} /> : c.key === "anzahlung" ? <DepositConnect state={c.state} /> : <ConnectionActions provider={c.key} name={c.name} state={c.state} />
+              ) : null
             }
           />
           {ctx.branch.booking_model !== "lead" && (
@@ -214,6 +221,13 @@ export default async function EinstellungenPage({ searchParams }: PageProps<"/ei
                 createdAt: formatBerlin(new Date(f.created_at), "dd.MM.yyyy"),
                 lastUsedAt: f.last_used_at ? formatBerlin(new Date(f.last_used_at), "dd.MM. HH:mm") : null,
               }))}
+            />
+          )}
+          {connectors.some((c) => c.key === "anzahlung" && c.state === "connected") && (
+            <DepositSettings
+              services={(depositServices ?? []).map((s) => ({ id: s.id, name: s.name, euros: s.deposit_cents ? (s.deposit_cents / 100).toLocaleString("de-DE", { minimumFractionDigits: s.deposit_cents % 100 ? 2 : 0 }) : "" }))}
+              holdMinutes={business?.deposit_hold_minutes ?? 120}
+              canEdit={canEdit}
             />
           )}
           <LeadContactSetting initial={[60, 120, 1440].includes(business?.lead_contact_after_minutes ?? -1) ? business!.lead_contact_after_minutes : business?.lead_contact_after_minutes == null ? null : 120} canEdit={canEdit} />
