@@ -1,7 +1,8 @@
 "use server";
 
+import { clientIp } from "@/server/client-ip";
 import { publicDemoBlock } from "@/server/demo/public-demo";
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@supabase/supabase-js";
@@ -129,7 +130,7 @@ export async function acceptInvitation(_prev: AcceptState, formData: FormData): 
   });
   if (!parsed.success) return { error: parsed.error.issues.find((i) => i.path[0] !== "token")?.message ?? "Die Einladung ist ungültig." };
   const { token, displayName, password } = parsed.data;
-  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
+  const ip = await clientIp();
   if (!(await rateLimit(`invite-accept:${ip}`, 10, 15 * 60_000)).ok) return { error: "Zu viele Versuche. Bitte warte einige Minuten." };
 
   if (await getSessionUser()) return joinAndGo(token, displayName);

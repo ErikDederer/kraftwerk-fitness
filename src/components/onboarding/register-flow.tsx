@@ -11,7 +11,7 @@ import { RegisterForm } from "./register-form";
  * Registrierung in zwei Schritten: 1. „Was für ein Betrieb bist du?“ (Kacheln mit Suche),
  * 2. Konto anlegen. Mit ?branche=hotel (z. B. von einer Branchen-Unterseite) startet sie direkt bei Schritt 2.
  */
-export function RegisterFlow({ tiles, initialBranch }: { tiles: BranchTile[]; initialBranch: string | null }) {
+export function RegisterFlow({ tiles, initialBranch, turnstileSiteKey, nonce }: { tiles: BranchTile[]; initialBranch: string | null; turnstileSiteKey?: string; nonce?: string }) {
   const valid = (c: string | null) => (c && tiles.some((t) => t.code === c) ? c : null);
   const [branch, setBranch] = useState<string | null>(valid(initialBranch));
   const [step, setStep] = useState<1 | 2>(valid(initialBranch) ? 2 : 1);
@@ -53,7 +53,7 @@ export function RegisterFlow({ tiles, initialBranch }: { tiles: BranchTile[]; in
           <ArrowLeft aria-hidden /> Ändern
         </Button>
       </div>
-      <RegisterForm branch={chosen.code} />
+      <RegisterForm branch={chosen.code} turnstileSiteKey={turnstileSiteKey} nonce={nonce} />
     </div>
   );
 }

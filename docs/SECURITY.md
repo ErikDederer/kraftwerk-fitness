@@ -85,14 +85,44 @@ Erledigt:
 - [x] **Team-Verwaltung** mit Audit (`team.invited`, `team.joined`, `team.removed`); Datenschutzaktionen (`contact.exported`, `contact.anonymized`, `retention.applied`); Sicherheit (`security.mfa_enabled`, `security.mfa_disabled`); Kanäle, Tokens und Verbindungen.
 - [x] **Webhooks** nur mit Signatur (Chatwoot: Token im Pfad + HMAC; Stripe: Signatur des Anbieters); Größenlimit und Deduplizierung.
 - [x] **Monitoring** ohne personenbezogene Inhalte: strukturierte Logs, `/api/health` je Abhängigkeit, Sentry optional (Abschnitt 5).
-- [x] **Abhängigkeiten:** `pnpm audit --prod` ohne Befund (das CLI `shadcn` liegt in den Entwicklungsabhängigkeiten).
-- [x] **CSP** für alle Seiten (`next.config.ts`): nur eigene Herkunft, keine fremden Skripte, `frame-ancestors 'none'`.
+- [x] **Abhängigkeiten:** `pnpm audit` ohne offenen Befund (Overrides in `pnpm-workspace.yaml`; ein Befund in `deepmerge` über das shadcn-CLI hat noch keine Korrektur und ist dort begründet ausgenommen).
+- [x] **CSP mit Nonce** je Anfrage (`src/proxy.ts`, `src/lib/csp.ts`): Skripte nur mit Nonce (`'strict-dynamic'`), kein `'unsafe-inline'` für Skripte; `frame-ancestors 'none'`. Folge: alle Seiten werden dynamisch gerendert. Styles behalten `'unsafe-inline'` (Style-Attribute).
+- [x] **HSTS** in der App (Production) und in Caddy.
+- [x] **Verschlüsselte Zugangsdaten:** AES-256-GCM mit festem 16-Byte-Tag, kürzere Tags werden abgelehnt.
+- [x] **Rate-Limits ohne Redis:** je Bereich eigener Speicher (eine IP-Flut verdrängt nie die Zähler je E-Mail), Verdrängung der ältesten nicht gesperrten Zähler; Hinweis im Log und unter `/api/health` (`warnings`), wenn im Echtbetrieb Redis fehlt.
 
 Offen:
-- [ ] CSP mit Nonces statt `'unsafe-inline'` für Skripte – würde statische Seiten (Landingpages) dynamisch machen; neu bewerten nach dem Pilot.
 - [ ] Zwei-Faktor-Anmeldung für Inhaber·innen **erzwingen** (bisher freiwillig mit Empfehlung) – Entscheidung des Betreibers.
 - [ ] Wiederherstellungscodes: Supabase Auth bietet keine; verliert jemand das Handy, entfernt der Betreiber den Faktor im Supabase-Dashboard (Authentication → Users).
 - [ ] Penetrationstest / Security-Review vor Go-live.
+
+### Supabase Auth im Dashboard (Pflicht vor dem Start)
+
+`supabase/config.toml` gilt **nur lokal** – im Cloud-Projekt stehen diese Werte unter Authentication und müssen von
+Hand gesetzt werden (Stand prüfen nach jedem neuen Projekt):
+
+| Einstellung | Wert | Wo im Dashboard |
+|---|---|---|
+| Mindestlänge Passwort | **12** (die App prüft ebenfalls 12) | Authentication → Providers → Email |
+| Leaked Password Protection (HaveIBeenPwned) | **an** – nur ab Tarif Pro verfügbar | Authentication → Providers → Email |
+| E-Mail bestätigen | **an** | Authentication → Providers → Email |
+| Site URL | Domain des Echtbetriebs (`https://app.<domain>`) | Authentication → URL Configuration |
+| Redirect URLs | `https://app.<domain>/**` und die Demo (`https://tresen-ai.onrender.com/**`) | Authentication → URL Configuration |
+| Eigener SMTP | Absender der Domain (nicht der Supabase-Testversand mit 2 Mails/Stunde) | Authentication → SMTP Settings |
+| MFA (TOTP) | **an** | Authentication → Multi-Factor |
+| Rate Limits | Anmeldungen/Registrierungen je Stunde begrenzen | Authentication → Rate Limits |
+| CAPTCHA (Supabase) | **aus** – siehe unten | Authentication → Attack Protection |
+
+**Bot-Schutz (Turnstile):** Die App prüft das Turnstile-Token bei der Registrierung selbst auf dem Server
+(`src/server/turnstile.ts`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY`). Die CAPTCHA-Option von
+Supabase bleibt aus: Ein Token gilt nur einmal – würden App und Supabase es beide prüfen, schlüge die zweite Prüfung
+immer fehl. Restrisiko: Wer den öffentlichen Supabase-Schlüssel kennt, kann die Registrierungs-Schnittstelle von
+Supabase direkt aufrufen. Dagegen helfen die Rate Limits von Supabase und die Pflicht zur E-Mail-Bestätigung; ein
+Konto ohne Betrieb sieht nichts.
+
+**Client-Adresse:** Rate-Limits je IP nutzen nur die Kopfzeile des eigenen Proxys (`TRUSTED_PROXY_HEADER`,
+`src/server/client-ip.ts`): Hetzner/Caddy `x-real-ip`, Cloudflare davor `cf-connecting-ip`, Render `x-forwarded-for`
+(letzter Eintrag). Vom Browser vorangestellte Werte zählen nie.
 
 ### Schlüssel wechseln (Rotation)
 

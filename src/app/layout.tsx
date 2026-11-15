@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
@@ -21,7 +22,9 @@ export const viewport: Viewport = {
   themeColor: "#f6faf7",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  // Nonce-CSP braucht dynamisches Rendern: Erst zur Anfrage steht der Nonce fest (src/proxy.ts)
+  await connection();
   return (
     <html lang="de" className={`${geistSans.variable} ${geistMono.variable} h-full`}>
       <body className="min-h-full">

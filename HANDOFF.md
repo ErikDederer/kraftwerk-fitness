@@ -256,7 +256,8 @@ Wartezeit auf Dritte.
 | 5 | DNS `app.` und `inbox.` → Server; `deploy/.env`, `app.env`, `chatwoot.env` aus den Vorlagen (`openssl rand …`); `APP_ENCRYPTION_KEY` und `CRON_SECRET` im Passwort-Manager sichern | Zugang | 1 h |
 | 6 | `docker compose up -d --build`; `/api/health` meldet `ok` | – | 30 min |
 | 7 | **H8** Chatwoot: Super-Admin, Platform-App → `CHATWOOT_PLATFORM_TOKEN` | Zugang | 1 h |
-| 8 | **T15** `REDIS_URL` setzen (geteilte Rate-Limits); **T14** optional `SENTRY_DSN` | Zugang | 15 min |
+| 8 | **T15** `REDIS_URL` setzen (geteilte Rate-Limits); `TRUSTED_PROXY_HEADER=x-real-ip` (Caddy); **T14** optional `SENTRY_DSN` | Zugang | 15 min |
+| 8a | Supabase Auth im Dashboard nach der Tabelle in `docs/SECURITY.md` (Passwortlänge, Leaked Password Protection, Site URL, Redirect URLs, SMTP, MFA, Rate Limits); Cloudflare Turnstile anlegen → `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Zugang | 45 min |
 | 9 | **T3** SMTP-Zugang eintragen (Budgetwarnung, neue Anfrage, Wochenbericht **T13**) | Zugang | 30 min |
 | 10 | **H9/T16** Nächtliche Sicherung der App-Datenbank einrichten, verschlüsselt außerhalb des Servers; einmal Wiederherstellung üben | Zugang | 1–2 h |
 | 11 | **T16** Testumgebung nach `docs/STAGING.md` aufsetzen; `scripts/staging-check.sh` grün | Zugang | 1 h |

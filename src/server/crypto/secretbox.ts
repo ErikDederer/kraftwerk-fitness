@@ -6,6 +6,8 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:
  * Server-Umgebung (APP_ENCRYPTION_KEY) – nie in der Datenbank.
  */
 const VERSION = "v1";
+/** GCM-Authentifizierungs-Tag: immer 16 Byte – kürzere Tags würden Fälschungen erleichtern */
+const TAG_LENGTH = 16;
 
 export function parseEncryptionKey(raw: string | undefined): Buffer | null {
   if (!raw) return null;
@@ -15,7 +17,7 @@ export function parseEncryptionKey(raw: string | undefined): Buffer | null {
 
 export function encryptSecret(plain: string, key: Buffer): string {
   const iv = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", key, iv);
+  const cipher = createCipheriv("aes-256-gcm", key, iv, { authTagLength: TAG_LENGTH });
   const data = Buffer.concat([cipher.update(plain, "utf8"), cipher.final()]);
   const tag = cipher.getAuthTag();
   return [VERSION, iv.toString("base64url"), tag.toString("base64url"), data.toString("base64url")].join(":");
@@ -24,8 +26,10 @@ export function encryptSecret(plain: string, key: Buffer): string {
 export function decryptSecret(box: string, key: Buffer): string {
   const [version, iv, tag, data] = box.split(":");
   if (version !== VERSION || !iv || !tag || !data) throw new Error("Ungültiges Format");
-  const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(iv, "base64url"));
-  decipher.setAuthTag(Buffer.from(tag, "base64url"));
+  const tagBytes = Buffer.from(tag, "base64url");
+  if (tagBytes.length !== TAG_LENGTH) throw new Error("Ungültiges Format");
+  const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(iv, "base64url"), { authTagLength: TAG_LENGTH });
+  decipher.setAuthTag(tagBytes);
   return Buffer.concat([decipher.update(Buffer.from(data, "base64url")), decipher.final()]).toString("utf8");
 }
 

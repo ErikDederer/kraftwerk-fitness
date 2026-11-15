@@ -1,7 +1,9 @@
 "use server";
 
+import { clientIp } from "@/server/client-ip";
+import { verifyTurnstile } from "@/server/turnstile";
 import { publicDemoBlock } from "@/server/demo/public-demo";
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -43,8 +45,15 @@ export async function registerAccount(_prev: RegisterState, formData: FormData):
     branch: formData.get("branch") || undefined,
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Bitte Eingaben prüfen." };
-  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
+  const ip = await clientIp();
   if (!(await rateLimit(`signup:ip:${ip}`, 5, 60 * 60_000)).ok) return { error: "Zu viele Registrierungen. Bitte später erneut versuchen." };
+  // Bot-Schutz: Turnstile-Token auf dem Server prüfen (nur wenn eingerichtet)
+  if (config.turnstile) {
+    const check = await verifyTurnstile(String(formData.get("cf-turnstile-response") ?? ""), { secret: config.turnstile.secretKey, ip, expectedAction: "signup" });
+    if (!check.ok) {
+      return { error: check.reason === "unreachable" ? "Die Sicherheitsprüfung ist gerade nicht erreichbar. Bitte versuch es gleich noch einmal." : "Bitte bestätige kurz, dass du kein Bot bist, und versuch es noch einmal." };
+    }
+  }
 
   const db = await createUserClient();
   const { data, error } = await db.auth.signUp({

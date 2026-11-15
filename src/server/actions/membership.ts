@@ -1,7 +1,7 @@
 "use server";
 
+import { clientIp } from "@/server/client-ip";
 import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
 import { z } from "zod";
 import { AuthorizationError, requireStaff } from "@/server/auth/context";
 import { getConfig } from "@/server/config";
@@ -81,7 +81,7 @@ export async function simulateMembershipCompletion(token: string): Promise<Actio
     const config = getConfig();
     if (!config.isDemo) return { ok: false, error: "In dieser Umgebung ist keine Simulation möglich." };
     if (!TOKEN_RE.test(token)) return { ok: false, error: "Ungültiger Link." };
-    const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
+    const ip = await clientIp();
     if (!(await rateLimit(`sim-complete:${ip}`, 20, 60_000)).ok) return { ok: false, error: "Zu viele Versuche." };
     const { data, error } = await createServiceClient().rpc("membership_record_event", {
       p_token: token,
