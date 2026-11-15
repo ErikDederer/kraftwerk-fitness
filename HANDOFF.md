@@ -185,7 +185,8 @@ Umgesetzt und mit Vertragstests abgesichert; es fehlen nur die OAuth-Clients der
 - **Was fest steht:** Die Sprache der Kundin (Deutsch, Englisch, Türkisch, Russisch, Polnisch, Arabisch, Ukrainisch) erkennt der Server ohne Modell und speichert sie am Gespräch. KI-Hinweis, Abmeldebestätigung, Gesundheitshinweis, Übergabe- und Fehlertext gibt es in allen sieben Sprachen; Abmeldung, Ja/Nein und Gesundheitsangaben werden in allen Sprachen deterministisch erkannt.
 - **Was das Modell übernimmt:** Antworten aus dem (deutschen) Wissen in der Sprache der Kundin – das braucht ein freigegebenes Modell (H-Abschnitt Anthropic/OpenAI). Im Demo-Modus sagt die Assistentin ehrlich, dass sie inhaltlich nur Deutsch kann, und bietet das Team an.
 - **Vor dem Start prüfen lassen (ca. 1 Stunde je Sprache):** Die festen Texte in `src/domain/voice.ts` (`TRANSLATED`) einmal von Muttersprachler·innen gegenlesen lassen.
-- **Bewusst offen:** Erinnerungen, Wartelisten-Angebote und die Einwilligungsfrage zur Anmelde-Erinnerung sind noch deutsch; die Oberfläche fürs Team bleibt deutsch und übersetzt fremdsprachige Nachrichten nicht.
+- **Auch in der Sprache der Kundin:** Terminerinnerung, Warteliste, Anzahlung, Einwilligungsfragen, Bewertungsbitte, Buchungs- und Anmeldelink – samt Datum (`src/domain/voice-translations.ts`). Vorlagen außerhalb des 24-Stunden-Fensters gehen in der Sprache, in der sie bei Meta freigegeben sind.
+- **Bewusst offen:** Die Erinnerung nach dem Anmeldelink (Fitness) ist deutsch; die Oberfläche fürs Team bleibt deutsch und übersetzt fremdsprachige Nachrichten nicht.
 
 ### T11 Öffnungszeiten & Feiertage (Aufgabe 52)
 - Je Betrieb unter Einstellungen → „Öffnungszeiten & Feiertage“ eintragen (2 Minuten): Zeiten je Wochentag, Bundesland, geschlossene Tage. Ohne Eintrag bleibt der allgemeine Übergabetext („in der Regel während unserer Öffnungszeiten“) – die Assistentin behauptet dann nichts.
@@ -267,7 +268,7 @@ Wartezeit auf Dritte.
 | 14 | **T17** `META_APP_SECRET`, `META_WEBHOOK_VERIFY_TOKEN`; Webhook „Page → leadgen“ auf `/api/channels/meta` | Zugang | 15 min |
 | 15 | **T9/T12** Hinweis-Vorlagen bei Meta einreichen: `termin_erinnerung`, `warteliste_frei`, optional `bewertung_bitte` | Zugang | 30 min + Freigabe |
 | 16 | **H5** Anthropic: DPA prüfen, API-Key, `ASSISTANT_PROVIDER=anthropic`, Bedingungen bestätigen; **T4** Kostenwerte | Vertrag/Zugang | 1 h |
-| 17 | **T10** Feste Übersetzungen (6 Sprachen) muttersprachlich gegenlesen lassen | Entscheidung | 1 h je Sprache |
+| 17 | **T10** Feste Übersetzungen (6 Sprachen, `src/domain/voice.ts` und `voice-translations.ts`) muttersprachlich gegenlesen lassen | Entscheidung | 1–2 h je Sprache |
 | 18 | **H11** Google- und Microsoft-OAuth-Anwendungen anlegen (Kalender) | Zugang | 2 h + Prüfung |
 | 19 | In der Testumgebung: Checkliste aus `docs/STAGING.md` von Hand durchgehen (eigene Nummer) | – | 1 h |
 
@@ -290,4 +291,3 @@ Wartezeit auf Dritte.
 ### Bewusst offen (kein Blocker für den Pilot)
 - Telefon (`docs/TELEPHONY.md`), Clients für Branchensoftware (`docs/INTEGRATIONS.md`).
 - CSP mit Nonces, Wiederherstellungscodes für die Zwei-Faktor-Anmeldung (`docs/SECURITY.md` Abschnitt 9).
-- Erinnerungen, Wartelisten-Angebote und Einwilligungsfragen sind nur deutsch (**T10**); erste Nachricht an Leads startet die Inhaberin (**T17**).

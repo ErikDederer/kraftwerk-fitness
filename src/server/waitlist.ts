@@ -1,3 +1,4 @@
+import { formatWhenIn, isLanguage, type Language } from "@/domain/language";
 import "server-only";
 import type { AssistantState, SlotOffer } from "@/assistant/types";
 import { TIME_OF_DAY_WINDOWS } from "@/domain/date-hints";
@@ -35,7 +36,7 @@ export async function processWaitlist(
 
   const { data: entries, error } = await db
     .from("waitlist_entries")
-    .select("id, business_id, date_from, date_to, time_of_day, party_size, services(id, code, name, duration_minutes), contacts(display_name), businesses(name, assistant_name, address_form)")
+    .select("id, business_id, date_from, date_to, time_of_day, party_size, services(id, code, name, duration_minutes), contacts(display_name), businesses(name, assistant_name, address_form), conversations(language)")
     .eq("status", "waiting")
     .eq("is_test", false)
     .order("created_at")
@@ -94,7 +95,8 @@ export async function processWaitlist(
       pendingSlotId: "S1",
     };
     const holdUntil = new Date(Math.min(now.getTime() + WAITLIST_HOLD_MS, slot.startsAt.getTime()));
-    const what = `${service.name}, ${offer.label}${resourceName ? ` (${resourceName})` : ""}`;
+    const lang: Language = isLanguage(e.conversations?.language) ? e.conversations.language : "de";
+    const what = `${service.name}, ${lang === "de" ? offer.label : formatWhenIn(slot.startsAt, lang)}${resourceName ? ` (${resourceName})` : ""}`;
     const params = [(e.contacts?.display_name ?? "").trim().split(/\s+/)[0] || "Hallo", what];
     const template = await approvedUtilityTemplate(db, e.business_id, WAITLIST_TEMPLATE_NAME);
     const { data: outcome, error: rpcError } = await db.rpc("offer_waitlist_slot", {
@@ -106,7 +108,7 @@ export async function processWaitlist(
       p_ends_at: offer.endsAt,
       p_hold_until: holdUntil.toISOString(),
       p_state: state as never,
-      p_body: customerTexts(voiceFromBusiness(e.businesses)).waitlistOffer(what, WAITLIST_HOLD_MS / 3_600_000),
+      p_body: customerTexts(voiceFromBusiness(e.businesses), lang).waitlistOffer(what, WAITLIST_HOLD_MS / 3_600_000),
       ...(template
         ? {
             p_template_body: renderTemplate(template.body, params),

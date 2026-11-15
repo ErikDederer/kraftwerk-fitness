@@ -3,6 +3,7 @@
  * abhängig von Name des Betriebs, Name der Assistenz und Anrede (du/Sie).
  */
 import type { Language } from "@/domain/language";
+import { EXTRA_TEXTS } from "@/domain/voice-translations";
 
 export type AddressForm = "du" | "sie";
 
@@ -200,14 +201,15 @@ const SIE = (v: BusinessVoice): CustomerTexts => ({
 });
 
 /**
- * Feste Kundentexte in der Sprache des Gesprächs. Übersetzt sind die Texte, die der Server ohne Modell sendet
- * (Abmeldung, Gesundheitshinweis, Übergabe, Fehler); alles Weitere formuliert das Modell in der Sprache der Kundin.
+ * Feste Kundentexte in der Sprache des Gesprächs: alles, was der Server ohne Modell sendet (Abmeldung, Gesundheit,
+ * Übergabe, Fehler, Erinnerungen, Warteliste, Anzahlung, Einwilligungsfragen, Bewertungsbitte). Alles Weitere
+ * formuliert das Modell in der Sprache der Kundin. Die Anrede „Sie“ gibt es nur auf Deutsch.
  */
 export function customerTexts(v: BusinessVoice, language: Language = "de"): CustomerTexts {
   const base = v.addressForm === "sie" ? SIE(v) : DU(v);
   if (language === "de") return base;
   const t = TRANSLATED[language](v);
-  return { ...base, optOutConfirmation: t.optOutConfirmation, healthReply: t.healthReply, assistantOff: t.assistantOff, failure: t.failure, handoff: t.handoff };
+  return { ...base, ...EXTRA_TEXTS[language](v), optOutConfirmation: t.optOutConfirmation, healthReply: t.healthReply, assistantOff: t.assistantOff, failure: t.failure, handoff: t.handoff };
 }
 
 /** Liest die Stimme defensiv aus einer Betriebszeile. */

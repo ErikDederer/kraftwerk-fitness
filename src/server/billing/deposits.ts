@@ -1,3 +1,4 @@
+import { formatWhenIn, isLanguage, type Language } from "@/domain/language";
 import "server-only";
 import Stripe from "stripe";
 import { customerTexts, voiceFromBusiness } from "@/domain/voice";
@@ -170,10 +171,17 @@ export async function createDepositForBooking(
   return { url: session.url, amount: eurLabel(cents), until: `${formatBerlin(expires, "HH:mm")} Uhr` };
 }
 
+/** Texte und Terminangabe in der Sprache des Gesprächs (Leistungsname bleibt, wie der Betrieb ihn pflegt). */
+function customerWording(b: { starts_at: string; services: { name: string } | null; businesses: { name: string; assistant_name: string | null; address_form: string | null } | null; conversations: { language: string } | null }) {
+  const lang: Language = isLanguage(b.conversations?.language) ? b.conversations.language : "de";
+  const when = lang === "de" ? `am ${formatSlotLong(new Date(b.starts_at))}` : formatWhenIn(new Date(b.starts_at), lang);
+  return { texts: customerTexts(voiceFromBusiness(b.businesses), lang), what: `${b.services?.name ?? "dein Termin"} ${when}` };
+}
+
 async function conversationOf(db: Db, bookingId: string) {
   const { data } = await db
     .from("bookings")
-    .select("business_id, contact_id, conversation_id, starts_at, services(name), businesses(name, assistant_name, address_form)")
+    .select("business_id, contact_id, conversation_id, starts_at, services(name), businesses(name, assistant_name, address_form), conversations(language)")
     .eq("id", bookingId)
     .maybeSingle();
   return data;
@@ -200,8 +208,7 @@ export async function handleConnectEvent(db: Db, event: Stripe.Event, now = new 
   const bookingId = session.metadata?.booking_id ?? session.client_reference_id;
   const b = bookingId ? await conversationOf(db, bookingId) : null;
   if (b?.conversation_id) {
-    const texts = customerTexts(voiceFromBusiness(b.businesses));
-    const what = `${b.services?.name ?? "dein Termin"} am ${formatSlotLong(new Date(b.starts_at))}`;
+    const { texts, what } = customerWording(b);
     await db.rpc("deliver_proactive_message", {
       p_business_id: b.business_id,
       p_conversation_id: b.conversation_id,
@@ -241,14 +248,14 @@ export async function expireDeposits(db: Db, now: Date): Promise<Record<string, 
     total.expired++;
     const b = await conversationOf(db, row.booking_id);
     if (b?.conversation_id) {
-      const texts = customerTexts(voiceFromBusiness(b.businesses));
+      const { texts, what } = customerWording(b);
       await db.rpc("deliver_proactive_message", {
         p_business_id: b.business_id,
         p_conversation_id: b.conversation_id,
         p_contact_id: b.contact_id,
         p_now: now.toISOString(),
         p_kind: "deposit_expired",
-        p_body: texts.depositExpired(`${b.services?.name ?? "dein Termin"} am ${formatSlotLong(new Date(b.starts_at))}`),
+        p_body: texts.depositExpired(what),
       });
     }
   }

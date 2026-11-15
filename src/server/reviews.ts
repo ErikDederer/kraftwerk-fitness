@@ -1,3 +1,4 @@
+import { isLanguage } from "@/domain/language";
 import "server-only";
 import { customerTexts, voiceFromBusiness } from "@/domain/voice";
 import type { AppConfig } from "@/server/config";
@@ -25,7 +26,7 @@ export async function sendReviewRequests(db: Db, config: AppConfig, now: Date): 
   for (const b of businesses ?? []) {
     const { data: due } = await db
       .from("bookings")
-      .select("id, contacts(display_name)")
+      .select("id, contacts(display_name), conversations(language)")
       .eq("business_id", b.id)
       .eq("status", "confirmed")
       .eq("is_test", false)
@@ -37,7 +38,6 @@ export async function sendReviewRequests(db: Db, config: AppConfig, now: Date): 
       .limit(200);
     if (!due?.length || !b.review_url) continue;
     total.businesses++;
-    const texts = customerTexts(voiceFromBusiness(b));
     const template = await approvedUtilityTemplate(db, b.id, REVIEW_TEMPLATE_NAME);
     for (const booking of due) {
       const params = [(booking.contacts?.display_name ?? "").trim().split(/\s+/)[0] || "Hallo", b.review_url];
@@ -45,7 +45,7 @@ export async function sendReviewRequests(db: Db, config: AppConfig, now: Date): 
         p_business_id: b.id,
         p_booking_id: booking.id,
         p_now: now.toISOString(),
-        p_body: texts.reviewRequest(b.review_url),
+        p_body: customerTexts(voiceFromBusiness(b), isLanguage(booking.conversations?.language) ? booking.conversations.language : "de").reviewRequest(b.review_url),
         ...(template
           ? {
               p_template_body: renderTemplate(template.body, params),
