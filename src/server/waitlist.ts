@@ -1,3 +1,4 @@
+import { scoped, type BusinessScope } from "@/server/business-scope";
 import { formatWhenIn, isLanguage, type Language } from "@/domain/language";
 import "server-only";
 import type { AssistantState, SlotOffer } from "@/assistant/types";
@@ -23,7 +24,7 @@ export async function processWaitlist(
   db: Db,
   config: AppConfig,
   now: Date,
-  opts: { quietHours?: { from: string; to: string } | null } = {},
+  opts: { quietHours?: { from: string; to: string } | null; scope?: BusinessScope | null } = {},
 ): Promise<Record<string, number>> {
   const total = { expired: 0, offered: 0, template: 0, not_sent: 0, waiting: 0 };
   const { data: expired, error: expireError } = await db.rpc("expire_waitlist", { p_now: now.toISOString() });
@@ -34,11 +35,14 @@ export async function processWaitlist(
   const hm = berlinHm(now);
   if (quiet && (hm < quiet.from || hm >= quiet.to)) return { ...total, quiet_hours: 1 };
 
-  const { data: entries, error } = await db
-    .from("waitlist_entries")
-    .select("id, business_id, date_from, date_to, time_of_day, party_size, services(id, code, name, duration_minutes), contacts(display_name), businesses(name, assistant_name, address_form), conversations(language)")
-    .eq("status", "waiting")
-    .eq("is_test", false)
+  const { data: entries, error } = await scoped(
+    db
+      .from("waitlist_entries")
+      .select("id, business_id, date_from, date_to, time_of_day, party_size, services(id, code, name, duration_minutes), contacts(display_name), businesses(name, assistant_name, address_form), conversations(language)")
+      .eq("status", "waiting")
+      .eq("is_test", false),
+    opts.scope,
+  )
     .order("created_at")
     .limit(300);
   if (error) throw new Error("Warteliste konnte nicht gelesen werden");

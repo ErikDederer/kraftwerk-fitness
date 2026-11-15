@@ -1,3 +1,4 @@
+import { scoped, type BusinessScope } from "@/server/business-scope";
 import "server-only";
 import type { AppConfig } from "@/server/config";
 import { ConnectorError } from "@/server/connectors/http";
@@ -139,10 +140,10 @@ export async function syncBusinessCalendar(db: Db, config: AppConfig, businessId
 }
 
 /** Alle Betriebe mit aktiver Kalender-Verbindung abgleichen (Scheduler). */
-export async function syncAllCalendars(db: Db, config: AppConfig, now: Date, net: Net = {}) {
+export async function syncAllCalendars(db: Db, config: AppConfig, now: Date, net: Net = {}, scope?: BusinessScope | null) {
   const totals = { businesses: 0, pushed: 0, removed: 0, failed: 0 };
   if (!config.calendar?.google && !config.calendar?.microsoft) return totals;
-  const { data } = await db.from("connections").select("business_id").in("provider", CALENDAR_PROVIDERS).neq("status", "disconnected").limit(500);
+  const { data } = await scoped(db.from("connections").select("business_id").in("provider", CALENDAR_PROVIDERS).neq("status", "disconnected"), scope).limit(500);
   for (const businessId of new Set((data ?? []).map((c) => c.business_id))) {
     const r = await syncBusinessCalendar(db, config, businessId, net, now);
     totals.businesses++;

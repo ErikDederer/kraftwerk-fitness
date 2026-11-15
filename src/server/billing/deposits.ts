@@ -1,3 +1,4 @@
+import { scoped, type BusinessScope } from "@/server/business-scope";
 import { formatWhenIn, isLanguage, type Language } from "@/domain/language";
 import "server-only";
 import Stripe from "stripe";
@@ -89,13 +90,9 @@ export async function refreshStripeAccount(db: Db, stripe: Stripe, businessId: s
 }
 
 /** Scheduler: Konten in Einrichtung oder mit Einschränkung höchstens stündlich neu abfragen. */
-export async function refreshPendingAccounts(db: Db, stripe: Stripe | null, now: Date): Promise<Record<string, number>> {
+export async function refreshPendingAccounts(db: Db, stripe: Stripe | null, now: Date, scope?: BusinessScope | null): Promise<Record<string, number>> {
   if (!stripe) return { stripe_not_configured: 1 };
-  const { data } = await db
-    .from("businesses")
-    .select("id, stripe_account_checked_at")
-    .in("stripe_account_status", ["onboarding", "restricted"])
-    .limit(200);
+  const { data } = await scoped(db.from("businesses").select("id, stripe_account_checked_at").in("stripe_account_status", ["onboarding", "restricted"]), scope, "id").limit(200);
   const total = { checked: 0, active: 0, failed: 0 };
   for (const b of data ?? []) {
     if (b.stripe_account_checked_at && now.getTime() - new Date(b.stripe_account_checked_at).getTime() < 60 * 60_000) continue;
@@ -235,10 +232,10 @@ export async function handleConnectEvent(db: Db, event: Stripe.Event, now = new 
 }
 
 /** Scheduler: offene Anzahlungen nach Ablauf der Frist verfallen lassen und den Termin freigeben. */
-export async function expireDeposits(db: Db, now: Date): Promise<Record<string, number>> {
+export async function expireDeposits(db: Db, now: Date, scope?: BusinessScope | null): Promise<Record<string, number>> {
   // kleine Nachfrist: Stripe meldet eine Zahlung kurz vor Ablauf ggf. erst Sekunden später
   const cutoff = new Date(now.getTime() - 2 * 60_000).toISOString();
-  const { data } = await db.from("booking_deposits").select("id").eq("status", "open").lte("expires_at", cutoff).limit(200);
+  const { data } = await scoped(db.from("booking_deposits").select("id").eq("status", "open").lte("expires_at", cutoff), scope).limit(200);
   const total = { expired: 0 };
   for (const d of data ?? []) {
     const { data: rows, error } = await db.rpc("expire_booking_deposit", { p_deposit_id: d.id, p_now: now.toISOString() });

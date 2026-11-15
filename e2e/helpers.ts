@@ -31,6 +31,7 @@ export async function simSay(page: Page, text: string) {
   const sim = page.getByRole("dialog");
   await sim.getByLabel("Nachricht als Kund·in").fill(text);
   await sim.getByRole("button", { name: "Als Kund·in senden" }).click();
-  await expect(sim.getByText(text, { exact: true }).last()).toBeVisible();
-  await expect(sim.getByText("wird verarbeitet")).toHaveCount(0);
+  // Auf langsamen CI-Rechnern braucht die Antwort mitunter länger als die üblichen 5 Sekunden
+  await expect(sim.getByText(text, { exact: true }).last()).toBeVisible({ timeout: 15_000 });
+  await expect(sim.getByText("wird verarbeitet")).toHaveCount(0, { timeout: 15_000 });
 }

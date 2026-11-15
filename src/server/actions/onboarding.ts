@@ -85,7 +85,7 @@ export async function createBusiness(_prev: BusinessState, formData: FormData): 
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Bitte Eingaben prüfen." };
   if (!(await rateLimit(`create-business:${user.id}`, 5, 60 * 60_000)).ok) return { error: "Zu viele Versuche. Bitte später erneut." };
-  const r = await createBusinessForUser(createServiceClient(), { userId: user.id, ...parsed.data });
+  const r = await createBusinessForUser(createServiceClient(), { userId: user.id, ...parsed.data, isDemo: getConfig().isDemo });
   if (!r.ok) return { error: r.error };
   (await cookies()).set(ACTIVE_BUSINESS_COOKIE, r.businessId, {
     httpOnly: true,

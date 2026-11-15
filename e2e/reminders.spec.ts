@@ -2,6 +2,8 @@ import { expect, test } from "@playwright/test";
 import { newTestConversation, simSay } from "./helpers";
 
 test("Testchat: Termin buchen, verschieben und absagen – alles im selben Gespräch", async ({ page }) => {
+  // Neun Nachrichten nacheinander – mehr Zeit als ein einzelner Schritt
+  test.slow();
   const { sim } = await newTestConversation(page);
   await simSay(page, "Hallo, ich möchte ein Probetraining buchen.");
   await simSay(page, "Nächste Woche nachmittags");

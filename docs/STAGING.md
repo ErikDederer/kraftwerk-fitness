@@ -4,6 +4,45 @@ Zweck: alles mit echten Anbindungen im **Testmodus** durchspielen, bevor ein Bet
 Stripe-Testschlüsseln, WhatsApp mit einer Testnummer, E-Mails an eigene Adressen. Die Testumgebung ist eine zweite,
 vollständige Installation (eigener Server oder zweites Compose-Projekt, eigenes Supabase-Projekt).
 
+## Aktueller Aufbau: ein Supabase-Projekt, zwei Instanzen der App
+
+Solange es keinen zahlenden Betrieb gibt, teilen sich öffentliche Demo und Echtbetrieb **ein** Supabase-Projekt
+(Frankfurt, Free – ein zweites Projekt erlaubt der kostenlose Tarif nicht). Getrennt wird in der App:
+
+| | Demo-Instanz (Render) | Echtbetrieb (Hetzner) |
+|---|---|---|
+| `APP_MODE` | `demo` | `connected` |
+| `PUBLIC_DEMO` | `true` (Knopf „Demo ansehen“, Registrierung und neue Betriebe gesperrt) | leer |
+| `DEMO_ALLOW_PRODUCTION` | `true` | leer |
+| `ASSISTANT_PROVIDER` | `mock` | `anthropic` (nach Freigabe) |
+| `APP_BASE_URL` | `https://tresen-ai.onrender.com` | `https://app.<domain>` |
+| `SEED_STAFF_PASSWORD` | gesetzt (Reset stellt es wieder her) | leer |
+| Stripe, Meta, SMTP, Kalender, `REDIS_URL` | leer | gesetzt |
+| Supabase-Werte, `APP_ENCRYPTION_KEY` | dieselben wie im Echtbetrieb | dieselben |
+| `CRON_SECRET` | eigener Wert | eigener Wert |
+
+**Was die App garantiert (getestet in `tests/db/demo-isolation.test.ts`):**
+- Demo-Betriebe tragen `businesses.is_demo = true` (feste Kennungen; der Reset setzt es immer). Neue Betriebe sind
+  echte Betriebe – außer sie entstehen auf einer Demo-Instanz.
+- Planer und jeder Versand (Erinnerungen, Warteliste, Bewertungen, Leads, Kampagnen, Outbox, Stripe, E-Mails,
+  Kalender, Meta, Anzahlungen): Der Echtbetrieb überspringt Demo-Betriebe, die Demo-Instanz bearbeitet nur sie. Ist
+  der Bereich nicht bestimmbar, läuft im Takt gar kein Job.
+- Anmeldung: Demo-Konten (`@studio-….test` oder nur Demo-Mitgliedschaften) kommen nicht in den Echtbetrieb, echte
+  Konten nicht in die Demo. Jede Instanz zeigt nur ihre Art von Betrieben.
+- Der Demo-Reset (stündlich beim Zugang bzw. per Knopf) löscht und schreibt nur Zeilen der Demo-Betriebe und
+  -Konten; ein echter Betrieb bleibt Zeile für Zeile gleich.
+- **pg_cron** im Projekt ruft nur `/api/health` der Demo auf (Wachhalten auf Render). Der Planer läuft je Instanz über
+  ihren eigenen Scheduler bzw. Cron mit ihrem eigenen `CRON_SECRET`.
+
+**Supabase Auth (gilt für beide Instanzen):** Site URL = Domain des Echtbetriebs; Redirect URLs = beide Domains
+(`https://app.<domain>/**`, `https://tresen-ai.onrender.com/**`). Weitere Einstellungen: `docs/SECURITY.md`.
+
+**Wann ein eigenes Projekt bzw. Supabase Pro:** spätestens mit dem **ersten zahlenden Betrieb**. Gründe: Der Free-Tarif
+hat keine automatischen Sicherungen und keine Wiederherstellung zu einem Zeitpunkt, pausiert Projekte bei Inaktivität
+und ist für Auftragsverarbeitung (AVV) nicht vorgesehen. Umzug: Echtbetrieb auf ein neues Pro-Projekt (Migrationen mit
+`supabase db push`, Daten der echten Betriebe mit `scripts/backup-app-db.sh`/`restore-app-db.sh`), die Demo bleibt
+auf dem kostenlosen Projekt.
+
 ## Was `APP_STAGE=staging` bewirkt
 
 | Wirkung | Wo |

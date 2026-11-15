@@ -43,8 +43,13 @@ function must<R extends { data: unknown; error: { message: string } | null }>(
 }
 
 async function ensureStaffUser(db: ServiceDb, email: string, password: string | undefined): Promise<string> {
-  const list = must(await db.auth.admin.listUsers({ page: 1, perPage: 200 }), "listUsers");
-  const existing = list.users.find((u) => u.email === email);
+  // Ein Projekt für Demo und Echtbetrieb: alle Seiten durchsuchen, nur die Demo-Adresse anfassen
+  let existing: { id: string } | undefined;
+  for (let page = 1; page <= 50 && !existing; page++) {
+    const list = must(await db.auth.admin.listUsers({ page, perPage: 1000 }), "listUsers");
+    existing = list.users.find((u) => u.email === email);
+    if (list.users.length < 1000) break;
+  }
   if (existing) {
     if (password) must(await db.auth.admin.updateUserById(existing.id, { password }), "updateUser");
     return existing.id;
@@ -70,6 +75,7 @@ export async function applyDemoSeed(db: ServiceDb, opts: { now: Date; staffPassw
   for (const st of [DEMO_BUSINESS, DEMO_BUSINESS_2]) {
     must(
       await db.from("businesses").insert({
+        is_demo: true,
         id: st.id,
         name: st.name,
         slug: st.slug,
@@ -372,7 +378,10 @@ async function seedSecondBusiness(db: ServiceDb, now: Date) {
 /** Abos (Kette: Nord = Pro, Süd = Start), Vorlage, inaktive Mitglieder mit Einwilligung, Nutzungskosten. */
 async function seedBilling(db: ServiceDb, now: Date, ownerId: string | null): Promise<string> {
   // Rückgabe: Abrechnungskonto der Demo-Kette (auch für die Branchen-Demos)
-  must(await db.from("billing_accounts").delete().eq("name", "Demo-Kette (fiktiv)"), "reset billing");
+  // nur das Abrechnungskonto der Demo-Kette (Name UND Demo-Inhaber·in) – nie ein echtes Konto
+  let resetBilling = db.from("billing_accounts").delete().eq("name", "Demo-Kette (fiktiv)");
+  resetBilling = ownerId ? resetBilling.eq("owner_user_id", ownerId) : resetBilling.is("owner_user_id", null);
+  must(await resetBilling, "reset billing");
   const account = must(
     await db.from("billing_accounts").insert({ name: "Demo-Kette (fiktiv)", owner_user_id: ownerId }).select("id").single(),
     "billing account",

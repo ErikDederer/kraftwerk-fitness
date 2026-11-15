@@ -9,6 +9,7 @@ export function testConfig(overrides: Partial<AppConfig["assistant"]> = {}): App
     mode: "demo",
     isDemo: true,
     isStaging: false,
+    businessScope: "all",
     baseUrl: "http://localhost:3000",
     supabase: {
       url: process.env.NEXT_PUBLIC_SUPABASE_URL!,

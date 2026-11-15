@@ -1,3 +1,4 @@
+import { scoped, type BusinessScope } from "@/server/business-scope";
 import "server-only";
 import { addDaysYmd, berlinHm, berlinToUtc, berlinYmd, formatBerlin, isoWeekday, startOfWeekYmd, type Ymd } from "@/lib/time";
 import { getBranchPackage } from "@/server/branches";
@@ -38,16 +39,22 @@ export async function collectWeeklyStats(db: Db, businessId: string, from: Date,
  * Ohne SMTP wird nichts verschickt und nichts gemerkt; schlägt der Versand fehl, versucht es der nächste Takt erneut.
  * Wochen ganz ohne Aktivität werden nicht gemeldet.
  */
-export async function sendWeeklyReports(db: Db, config: AppConfig, now: Date, sender: EmailSender | null = getEmailSender(config)): Promise<Record<string, number>> {
+export async function sendWeeklyReports(
+  db: Db,
+  config: AppConfig,
+  now: Date,
+  sender: EmailSender | null = getEmailSender(config),
+  scope?: BusinessScope | null,
+): Promise<Record<string, number>> {
   if (isoWeekday(berlinYmd(now)) !== 1 || berlinHm(now) < "07:00") return { outside_window: 1 };
   if (!sender) return { smtp_not_configured: 1 };
   const week = previousWeek(now);
   const total = { sent: 0, empty: 0, failed: 0, already: 0 };
-  const { data: businesses, error } = await db
-    .from("businesses")
-    .select("id, name, assistant_name, branch_code, savings_minutes_per_reply, savings_hourly_rate_eur")
-    .eq("weekly_report_enabled", true)
-    .limit(5000);
+  const { data: businesses, error } = await scoped(
+    db.from("businesses").select("id, name, assistant_name, branch_code, savings_minutes_per_reply, savings_hourly_rate_eur").eq("weekly_report_enabled", true),
+    scope,
+    "id",
+  ).limit(5000);
   if (error) throw new Error("Betriebe konnten nicht gelesen werden");
   const { data: done } = await db.from("weekly_reports").select("business_id").eq("week_start", week.weekStart).limit(5000);
   const sentAlready = new Set((done ?? []).map((r) => r.business_id));
