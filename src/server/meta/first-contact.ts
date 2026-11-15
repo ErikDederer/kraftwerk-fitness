@@ -1,3 +1,4 @@
+import { scoped, type BusinessScope } from "@/server/business-scope";
 import "server-only";
 import { firstName, hasFeature, quarterOf, renderTemplate } from "@/domain/pricing";
 import { WAITLIST_QUIET } from "@/domain/waitlist";
@@ -22,19 +23,22 @@ export async function contactPendingLeads(
   db: Db,
   config: AppConfig,
   now: Date,
-  opts: { sender?: CampaignSender | null; quietHours?: { from: string; to: string } | null } = {},
+  opts: { sender?: CampaignSender | null; quietHours?: { from: string; to: string } | null; scope?: BusinessScope | null } = {},
 ): Promise<Record<string, number>> {
   const total = { sent: 0, self: 0, skipped: 0, failed: 0, waiting: 0 };
   const quiet = opts.quietHours === undefined ? WAITLIST_QUIET : opts.quietHours;
   const hm = berlinHm(now);
   if (quiet && (hm < quiet.from || hm >= quiet.to)) return { ...total, quiet_hours: 1 };
 
-  const { data: events, error } = await db
-    .from("meta_lead_events")
-    .select("id, business_id, created_at, businesses(lead_contact_after_minutes)")
-    .is("first_contact_status", null)
-    .eq("consent", true)
-    .not("contact_id", "is", null)
+  const { data: events, error } = await scoped(
+    db
+      .from("meta_lead_events")
+      .select("id, business_id, created_at, businesses(lead_contact_after_minutes)")
+      .is("first_contact_status", null)
+      .eq("consent", true)
+      .not("contact_id", "is", null),
+    opts.scope,
+  )
     .order("created_at")
     .limit(200);
   if (error) throw new Error("Leads konnten nicht gelesen werden");

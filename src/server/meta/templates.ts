@@ -1,3 +1,4 @@
+import { scoped, type BusinessScope } from "@/server/business-scope";
 import "server-only";
 import type { AppConfig } from "@/server/config";
 import { connectorErrorMessage } from "@/server/connectors/http";
@@ -42,8 +43,8 @@ export async function syncTemplatesForBusiness(db: Db, config: AppConfig, busine
 }
 
 /** Scheduler: alle verbundenen Betriebe; ein Fehler bei einem Betrieb hält die anderen nicht auf. */
-export async function syncAllTemplates(db: Db, config: AppConfig, opts: Partial<MetaOptions> = {}): Promise<Record<string, number>> {
-  const { data } = await db.from("connections").select("business_id").eq("provider", "meta").eq("status", "connected").limit(1000);
+export async function syncAllTemplates(db: Db, config: AppConfig, opts: Partial<MetaOptions> = {}, scope?: BusinessScope | null): Promise<Record<string, number>> {
+  const { data } = await scoped(db.from("connections").select("business_id").eq("provider", "meta").eq("status", "connected"), scope).limit(1000);
   const total = { businesses: data?.length ?? 0, updated: 0, failed: 0 };
   for (const c of data ?? []) {
     try {

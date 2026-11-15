@@ -25,7 +25,7 @@ describe("Scheduler-Takt", () => {
       { name: "a", run: async () => { ran.push("a"); throw new Error("kaputt"); } },
       { name: "b", run: async () => { ran.push("b"); return { done: 1 }; } },
     ];
-    const results = await runSchedulerTick({} as never, new Date(), {} as never, jobs);
+    const results = await runSchedulerTick({} as never, new Date(), { businessScope: "all" } as never, jobs);
     expect(ran).toEqual(["a", "b"]);
     expect(results).toEqual([
       { job: "a", ok: false },

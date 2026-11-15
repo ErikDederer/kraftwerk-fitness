@@ -227,7 +227,8 @@ Umgesetzt und mit Vertragstests abgesichert; es fehlen nur die OAuth-Clients der
 - **Nicht durch Doku belegt:** Wo Chatwoot das `referral` einer Click-to-WhatsApp-Anzeige im Webhook durchreicht. Tresen prüft die naheliegenden Stellen; mit einer echten Anzeige einmal testen (Kontakt sollte Herkunft „WhatsApp-Anzeige“ zeigen).
 - `META_GRAPH_VERSION` (Standard `v24.0`) bei Abkündigung anheben.
 
-### T18 Öffentliche Demo (Render + eigenes Supabase-Projekt)
+### T18 Öffentliche Demo (Render) – im selben Supabase-Projekt wie der Echtbetrieb
+- **Ein Projekt, zwei Instanzen:** Demo und Echtbetrieb teilen sich ein Supabase-Projekt; getrennt über `businesses.is_demo` (Planer, Versand, Anmeldung, Reset). Aufbau, Umgebungsvariablen je Instanz und der Zeitpunkt für ein eigenes Pro-Projekt (erster zahlender Betrieb): `docs/STAGING.md`.
 - **Schalter:** `PUBLIC_DEMO=true` (nur mit `APP_MODE=demo`). Wirkung: Knopf „Demo ansehen“ auf Startseite und Anmeldung (ein Klick, kein Passwort – der Server meldet den fiktiven Demo-Zugang über einen einmaligen Link an), Reset der Demo-Daten beim nächsten Zugang, wenn der letzte länger als eine Stunde her ist, keine Indexierung (`robots.txt` und Kopfzeile `X-Robots-Tag`).
 - **Gesperrt in der öffentlichen Demo** (auf dem Server, mit einem verständlichen Satz): Team einladen/entfernen, Registrierung und neuer Betrieb, Kanäle und Team-Inbox verbinden, MCP-Zugänge, Kalender- und Meta-Verbindungen, Kalender-Abos, Kontakte importieren und anonymisieren, Aufbewahrungsfrist, Zahlungen, Modellwahl, Zwei-Faktor-Anmeldung.
 - **Selbstheilung:** Jeder Reset stellt das Passwort der Demo-Konten wieder her (`SEED_STAFF_PASSWORD`) und entfernt zweite Faktoren – falls jemand sie direkt über die Schnittstelle von Supabase verändert hat. Der Ein-Klick-Zugang braucht das Passwort nicht.
@@ -246,7 +247,7 @@ Wartezeit auf Dritte.
 |---|---|---|---|
 | 1 | **R2** Markenrecherche „Tresen AI“; Domain **H2** registrieren | Vertrag | 1 h + Kanzlei |
 | 2 | **R1/R3/H10** Anwalt: AVV, Datenschutzerklärung, AGB, Impressum, Einwilligungs- und Abmeldetexte, Rechtsgrundlage für Werbung (**R4**) und Bewertungsbitten (**T12**) | Vertrag | 2 h + Kanzlei |
-| 3 | **H3** Supabase Pro (Frankfurt): Projekt, `supabase db push`, Auth (Bestätigungs-Mail, SMTP, Redirect `/onboarding`), TOTP prüfen (**T15**) | Zugang | 2 h |
+| 3 | **H3** Supabase: bis zum ersten zahlenden Betrieb das gemeinsame Projekt (Demo + Echtbetrieb, `docs/STAGING.md`); Auth-Einstellungen nach `docs/SECURITY.md`. Mit dem ersten zahlenden Betrieb: eigenes **Pro**-Projekt (Frankfurt), `supabase db push`, Daten umziehen | Zugang | 2 h (Umzug: 2 h) |
 
 ### Phase 2 – Infrastruktur (Woche 1–2)
 | # | Was | Art | Aufwand |

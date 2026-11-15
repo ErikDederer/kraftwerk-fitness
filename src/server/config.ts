@@ -191,6 +191,8 @@ const envSchema = z
 export type AppConfig = {
   mode: "demo" | "connected";
   isDemo: boolean;
+  /** Nur Tests: Planer und Versand ohne Begrenzung auf Demo- bzw. echte Betriebe */
+  businessScope?: "all";
   /** Öffentlich erreichbare Demo: Ein-Klick-Zugang, automatischer Reset, gesperrte Aktionen */
   publicDemo?: { staffPassword?: string };
   /** Testumgebung (Staging): nicht indexieren, Hinweis in der App, keine Live-Zahlungsschlüssel */

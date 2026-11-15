@@ -77,6 +77,7 @@ export async function seedBranchDemos(db: ServiceDb, opts: { now: Date; ownerId:
 
     must(
       await db.from("businesses").insert({
+        is_demo: true,
         id: businessId,
         name: demo.name,
         slug: demo.slug,

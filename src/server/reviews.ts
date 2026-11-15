@@ -1,3 +1,4 @@
+import { scoped, type BusinessScope } from "@/server/business-scope";
 import { isLanguage } from "@/domain/language";
 import "server-only";
 import { customerTexts, voiceFromBusiness } from "@/domain/voice";
@@ -13,14 +14,13 @@ const HOUR = 3_600_000;
  * Bittet nach dem Termin um eine Bewertung (zwischen 2 und 48 Stunden danach). Einwilligung, Abmeldung,
  * Nachrichtenfenster und „höchstens eine“ prüft die Datenbankfunktion atomar.
  */
-export async function sendReviewRequests(db: Db, config: AppConfig, now: Date): Promise<Record<string, number>> {
+export async function sendReviewRequests(db: Db, config: AppConfig, now: Date, scope?: BusinessScope | null): Promise<Record<string, number>> {
   const total = { businesses: 0, sent: 0, template: 0, skipped: 0 };
-  const { data: businesses, error } = await db
-    .from("businesses")
-    .select("id, name, assistant_name, address_form, review_url")
-    .eq("review_request_enabled", true)
-    .not("review_url", "is", null)
-    .limit(2000);
+  const { data: businesses, error } = await scoped(
+    db.from("businesses").select("id, name, assistant_name, address_form, review_url").eq("review_request_enabled", true).not("review_url", "is", null),
+    scope,
+    "id",
+  ).limit(2000);
   if (error) throw new Error("Betriebe konnten nicht gelesen werden");
 
   for (const b of businesses ?? []) {

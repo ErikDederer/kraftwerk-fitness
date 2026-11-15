@@ -28,7 +28,7 @@ export const MAX_BUSINESSES_PER_OWNER = 10;
  */
 export async function createBusinessForUser(
   db: Db,
-  input: { userId: string; displayName: string; businessName: string; planCode: string; branchCode: string },
+  input: { userId: string; displayName: string; businessName: string; planCode: string; branchCode: string; isDemo?: boolean },
 ): Promise<{ ok: true; businessId: string } | { ok: false; error: string }> {
   const { count } = await db
     .from("staff_memberships")
@@ -45,7 +45,7 @@ export async function createBusinessForUser(
 
   const { data: business, error } = await db
     .from("businesses")
-    .insert({ name: input.businessName, slug: slugify(input.businessName), branch_code: pkg.code })
+    .insert({ name: input.businessName, slug: slugify(input.businessName), branch_code: pkg.code, is_demo: input.isDemo === true })
     .select("id")
     .single();
   if (error || !business) return { ok: false, error: "Der Betrieb konnte nicht angelegt werden." };

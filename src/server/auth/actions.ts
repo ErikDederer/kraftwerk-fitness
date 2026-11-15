@@ -8,6 +8,7 @@ import { safeNextPath } from "@/domain/team";
 import { ACTIVE_BUSINESS_COOKIE } from "@/server/auth/context";
 import { getConfig } from "@/server/config";
 import { rateLimit } from "@/server/rate-limit";
+import { loginProblem, membershipKinds } from "@/server/auth/instance";
 import { demoOwnerEmail, removeSecondFactors, resetPublicDemoIfDue } from "@/server/demo/public-demo";
 import { createServiceClient, createUserClient } from "@/server/supabase/clients";
 
@@ -37,6 +38,15 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
   const { error } = await db.auth.signInWithPassword({ email, password: parsed.data.password });
   // Einheitliche Meldung – verrät nicht, ob das Konto existiert
   if (error) return { error: "Anmeldung fehlgeschlagen. Bitte Zugangsdaten prüfen." };
+  // Ein Projekt, zwei Instanzen: Demo-Konten nicht im Echtbetrieb, echte Konten nicht in der Demo
+  const { data: signedIn } = await db.auth.getUser();
+  if (signedIn.user) {
+    const problem = loginProblem(getConfig(), email, await membershipKinds(createServiceClient(), signedIn.user.id));
+    if (problem) {
+      await db.auth.signOut({ scope: "local" });
+      return { error: problem };
+    }
+  }
   const next = safeNextPath(formData.get("next"));
   // Zwei-Faktor-Anmeldung eingerichtet: erst der Code, dann die App
   const { data: level } = await db.auth.mfa.getAuthenticatorAssuranceLevel();

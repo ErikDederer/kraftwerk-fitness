@@ -1,3 +1,4 @@
+import { scoped, type BusinessScope } from "@/server/business-scope";
 import { formatWhenIn, isLanguage, type Language } from "@/domain/language";
 import "server-only";
 import { bookingLabel } from "@/domain/booking-label";
@@ -31,13 +32,13 @@ export async function approvedUtilityTemplate(db: Db, businessId: string, name: 
  * höchstens eine je Buchung), entscheidet die Datenbankfunktion atomar – hier wird nur vorbereitet.
  * Wer erst innerhalb der Erinnerungszeit gebucht hat, bekommt keine Erinnerung (die Bestätigung ist frisch).
  */
-export async function sendBookingReminders(db: Db, config: AppConfig, now: Date): Promise<Record<string, number>> {
+export async function sendBookingReminders(db: Db, config: AppConfig, now: Date, scope?: BusinessScope | null): Promise<Record<string, number>> {
   const total = { businesses: 0, sent: 0, template: 0, skipped: 0, window_closed: 0 };
-  const { data: businesses, error } = await db
-    .from("businesses")
-    .select("id, name, assistant_name, address_form, booking_reminder_hours")
-    .not("booking_reminder_hours", "is", null)
-    .limit(2000);
+  const { data: businesses, error } = await scoped(
+    db.from("businesses").select("id, name, assistant_name, address_form, booking_reminder_hours").not("booking_reminder_hours", "is", null),
+    scope,
+    "id",
+  ).limit(2000);
   if (error) throw new Error("Betriebe konnten nicht gelesen werden");
 
   for (const b of businesses ?? []) {

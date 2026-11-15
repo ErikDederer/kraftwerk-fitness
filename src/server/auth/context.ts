@@ -1,3 +1,4 @@
+import { visibleOnInstance } from "@/server/auth/instance";
 import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -52,13 +53,15 @@ export const getStaffContext = cache(async (): Promise<StaffContext | null> => {
   // Zwei-Faktor-Anmeldung eingerichtet, aber in dieser Sitzung noch nicht bestätigt: kein Zugang
   if (await needsSecondFactor()) return null;
 
-  const { data: memberships } = await db
+  const { data: allMemberships } = await db
     .from("staff_memberships")
-    .select("business_id, role, display_name, created_at, businesses(name, assistant_name, branch_code, external_booking_url, branch_packages(name))")
+    .select("business_id, role, display_name, created_at, businesses(name, assistant_name, branch_code, external_booking_url, is_demo, branch_packages(name))")
     .eq("user_id", userData.user.id)
     .order("created_at", { ascending: true })
     .limit(50);
-  if (!memberships?.length) return null;
+  // Ein Projekt, zwei Instanzen: Demo zeigt nur Demo-Betriebe, der Echtbetrieb nie welche
+  const memberships = (allMemberships ?? []).filter((m) => visibleOnInstance(config, m.businesses?.is_demo));
+  if (!memberships.length) return null;
 
   const wanted = (await cookies()).get(ACTIVE_BUSINESS_COOKIE)?.value;
   const membership = memberships.find((m) => m.business_id === wanted) ?? memberships[0];

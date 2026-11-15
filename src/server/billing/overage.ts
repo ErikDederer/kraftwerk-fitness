@@ -1,3 +1,4 @@
+import { scoped, type BusinessScope } from "@/server/business-scope";
 import "server-only";
 import type Stripe from "stripe";
 import { addDaysYmd, berlinToUtc, berlinYmd, type Ymd } from "@/lib/time";
@@ -88,8 +89,8 @@ export async function billOverage(db: Db, stripe: Stripe, businessId: string, no
 }
 
 /** Alle Betriebe mit Regel „nach Verbrauch“ für den abgeschlossenen Monat abrechnen. */
-export async function billAllOverages(db: Db, stripe: Stripe, now: Date) {
-  const { data } = await db.from("business_subscriptions").select("business_id").eq("overage_policy", "pay_as_you_go").neq("status", "canceled").not("stripe_subscription_id", "is", null).limit(1000);
+export async function billAllOverages(db: Db, stripe: Stripe, now: Date, scope?: BusinessScope | null) {
+  const { data } = await scoped(db.from("business_subscriptions").select("business_id").eq("overage_policy", "pay_as_you_go").neq("status", "canceled").not("stripe_subscription_id", "is", null), scope).limit(1000);
   const counts: Record<OverageOutcome, number> = { none: 0, invoiced: 0, already: 0, skipped: 0, failed: 0 };
   for (const s of data ?? []) counts[await billOverage(db, stripe, s.business_id, now)] += 1;
   return counts;
