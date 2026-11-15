@@ -63,3 +63,20 @@ export function detectLanguage(text: string): Language | undefined {
   if (tokens.length <= 2 && best.score === 1 && second.score === 0 && !["hi", "ok", "tag", "tak", "ne", "var", "on", "am", "um", "it"].includes(tokens[0])) return best.lang;
   return undefined;
 }
+
+const LOCALE: Record<Language, string> = { de: "de-DE", en: "en-GB", tr: "tr-TR", ru: "ru-RU", pl: "pl-PL", ar: "ar", uk: "uk-UA" };
+
+/** Termin in der Sprache der Kundin, z. B. „Friday, 13 November, 17:00“ (Zeitzone des Betriebs). */
+export function formatWhenIn(date: Date, language: Language): string {
+  return new Intl.DateTimeFormat(LOCALE[language], {
+    timeZone: "Europe/Berlin",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    hour: "2-digit",
+    minute: "2-digit",
+    // 24-Stunden-Uhr wie im Betrieb, westliche Ziffern wie in Preisen und Adressen
+    hourCycle: "h23",
+    numberingSystem: "latn",
+  }).format(date);
+}

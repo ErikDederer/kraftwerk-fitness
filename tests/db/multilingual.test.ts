@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { ModelAdapter, ModelContext } from "@/assistant/types";
 import { cleanupFixtures, createBusinessFixture, serviceDb, TEST_PASSWORD, userDb, type BusinessFixture } from "../support/db";
-import { conversation, messagesOf, scriptedModel, send } from "../support/engine";
+import { conversation, messagesOf, scriptedModel, send, testConfig } from "../support/engine";
 
 /** Aufgabe 51: Sprache der Kundin erkennen, speichern und für feste Texte und das Modell verwenden. */
 
@@ -105,6 +105,27 @@ describe("Feste Servertexte in der Sprache der Kundin", () => {
     await send(a.businessId, g.conversationId, "Evet", { adapter: confirm });
     const { data } = await db.from("bookings").select("status").eq("contact_id", g.contactId);
     expect(data).toEqual([{ status: "confirmed" }]);
+  });
+});
+
+describe("Was der Betrieb von sich aus schickt", () => {
+  it("Terminerinnerung in der Sprache des Gesprächs (Türkisch) – Datum auf Türkisch", async () => {
+    const { sendBookingReminders } = await import("@/server/reminders");
+    const db = serviceDb();
+    const g = await guest();
+    await send(a.businessId, g.conversationId, "Merhaba, randevu almak istiyorum");
+    const startsAt = new Date(Date.now() + 5 * 86_400_000);
+    startsAt.setUTCHours(9, 0, 0, 0);
+    await db.from("bookings").insert({
+      business_id: a.businessId, resource_id: a.resourceId, contact_id: g.contactId, service_id: a.serviceId, conversation_id: g.conversationId,
+      starts_at: startsAt.toISOString(), ends_at: new Date(startsAt.getTime() + 30 * 60_000).toISOString(), idempotency_key: `lang:${randomUUID()}`,
+      created_by: "staff", created_at: new Date(Date.now() - 5 * 86_400_000).toISOString(),
+    }).throwOnError();
+    await sendBookingReminders(db as never, testConfig(), new Date(startsAt.getTime() - 20 * 3_600_000));
+    const body = (await last(g.conversationId)).body;
+    expect(body).toMatch(/^Merhaba, ben Tresa, .* dijital asistanı \(yapay zekâ\)\. Kısa bir hatırlatma: Probetraining, /);
+    expect(body).toMatch(/Kasım|Aralık|Ocak/);
+    expect(body).not.toMatch(/Kurze Erinnerung|November|Dezember/);
   });
 });
 

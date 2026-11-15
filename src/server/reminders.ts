@@ -1,3 +1,4 @@
+import { formatWhenIn, isLanguage, type Language } from "@/domain/language";
 import "server-only";
 import { bookingLabel } from "@/domain/booking-label";
 import { customerTexts, voiceFromBusiness } from "@/domain/voice";
@@ -45,7 +46,7 @@ export async function sendBookingReminders(db: Db, config: AppConfig, now: Date)
     const until = new Date(now.getTime() + hours * 3_600_000).toISOString();
     const { data: due } = await db
       .from("bookings")
-      .select("id, kind, starts_at, ends_at, created_at, resources(name, kind), services(name), contacts(display_name)")
+      .select("id, kind, starts_at, ends_at, created_at, resources(name, kind), services(name), contacts(display_name), conversations(language)")
       .eq("business_id", b.id)
       .eq("status", "confirmed")
       .eq("is_test", false)
@@ -58,7 +59,6 @@ export async function sendBookingReminders(db: Db, config: AppConfig, now: Date)
     if (!due?.length) continue;
     total.businesses++;
 
-    const texts = customerTexts(voiceFromBusiness(b));
     const template = await approvedUtilityTemplate(db, b.id, REMINDER_TEMPLATE_NAME);
 
     for (const booking of due) {
@@ -74,13 +74,16 @@ export async function sendBookingReminders(db: Db, config: AppConfig, now: Date)
         continue;
       }
       const resource = booking.resources?.name ?? "";
-      const what = `${booking.services?.name ?? "Termin"}, ${bookingLabel(booking, booking.resources?.kind ?? "")}${resource ? ` (${resource})` : ""}`;
+      // Sprache des Gesprächs: Text und Datum darin; Vorlagen außerhalb des Fensters bleiben in ihrer freigegebenen Sprache
+      const lang: Language = isLanguage(booking.conversations?.language) ? booking.conversations.language : "de";
+      const when = lang === "de" || booking.kind === "stay" ? bookingLabel(booking, booking.resources?.kind ?? "") : formatWhenIn(new Date(booking.starts_at), lang);
+      const what = `${booking.services?.name ?? "Termin"}, ${when}${resource ? ` (${resource})` : ""}`;
       const params = [(booking.contacts?.display_name ?? "").trim().split(/\s+/)[0] || "Hallo", what];
       const { data: outcome, error: rpcError } = await db.rpc("send_booking_reminder", {
         p_business_id: b.id,
         p_booking_id: booking.id,
         p_now: now.toISOString(),
-        p_body: texts.bookingReminder(what),
+        p_body: customerTexts(voiceFromBusiness(b), lang).bookingReminder(what),
         ...(template
           ? {
               p_template_body: renderTemplate(template.body, params),

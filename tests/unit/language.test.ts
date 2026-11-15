@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildContextMessage } from "@/assistant/prompt";
 import { isAffirmative, isNegative, isOptOut, mentionsHealth } from "@/domain/intents";
-import { detectLanguage, LANGUAGES } from "@/domain/language";
+import { detectLanguage, formatWhenIn, LANGUAGES } from "@/domain/language";
 import { customerTexts, disclosure } from "@/domain/voice";
 
 describe("Sprache erkennen", () => {
@@ -114,5 +114,40 @@ describe("Feste Texte", () => {
     expect(buildContextMessage({ ...base, language: "tr" })).toMatch(/Sprache der Kundin: Türkisch \(tr\)\. Antworte ausschließlich in dieser Sprache/);
     expect(buildContextMessage({ ...base, language: "de" })).not.toMatch(/Sprache der Kundin/);
     expect(buildContextMessage(base)).not.toMatch(/Sprache der Kundin/);
+  });
+});
+
+describe("Proaktive Texte in allen Sprachen", () => {
+  const voice = { businessName: "Studio Nord", assistantName: "Tresa", addressForm: "du" as const };
+  const render = (t: ReturnType<typeof customerTexts>) =>
+    [
+      t.consentQuestion, t.consentConfirmed, t.consentDeclined, t.consentNotPossible, t.membershipLink("https://x.test/a"), t.bookingLink("https://x.test/b"),
+      t.depositLink("https://x.test/c", "20,00 €", "16:30"), t.depositPaid("X"), t.depositExpired("X"), t.depositLate, ...Object.values(t.membershipStatus), t.reminder,
+      t.bookingReminder("X"), t.waitlistOffer("X", 2), t.reviewConsentQuestion, t.reviewConsentYes, t.reviewConsentNo, t.reviewRequest("https://x.test/d"),
+    ];
+  it("jede Sprache hat jeden Text – mit KI-Hinweis, Links und Platzhaltern an ihrem Platz, nie deutsch", () => {
+    const german = render(customerTexts(voice, "de"));
+    for (const lang of LANGUAGES.filter((l) => l !== "de")) {
+      const t = customerTexts(voice, lang);
+      const texts = render(t);
+      texts.forEach((x, i) => {
+        expect(x.length, `${lang} #${i}`).toBeGreaterThan(10);
+        expect(x, `${lang} #${i}`).not.toBe(german[i]);
+      });
+      expect(t.bookingReminder("Probetraining, X"), lang).toMatch(/Tresa[\s\S]*Studio Nord[\s\S]*Probetraining, X/);
+      expect(t.waitlistOffer("X", 2), lang).toMatch(/\b2\b/);
+      for (const [fn, url] of [[t.depositLink("https://pay.test/z", "20,00 €", "16:30"), "https://pay.test/z"], [t.reviewRequest("https://rev.test/z"), "https://rev.test/z"], [t.bookingLink("https://book.test/z"), "https://book.test/z"]] as const) {
+        expect(fn, lang).toContain(url);
+      }
+      expect(t.depositLink("u", "20,00 €", "16:30"), lang).toMatch(/20,00 €[\s\S]*16:30/);
+    }
+  });
+
+  it("Datum in der Sprache der Kundin, Uhrzeit des Betriebs", () => {
+    const d = new Date("2026-11-13T16:00:00Z"); // 17:00 in Berlin
+    expect(formatWhenIn(d, "en")).toMatch(/Friday.*13 November.*17:00/);
+    expect(formatWhenIn(d, "tr")).toMatch(/Kasım.*Cuma.*17:00|13 Kasım.*17:00/);
+    expect(formatWhenIn(d, "ru")).toMatch(/13 ноября.*17:00/);
+    expect(formatWhenIn(d, "ar")).toMatch(/17:00/);
   });
 });
