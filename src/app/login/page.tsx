@@ -42,11 +42,19 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
               <p className="text-xs text-muted-foreground">Ohne Passwort: Du siehst einen fiktiven Betrieb mit Beispieldaten. Die Demo wird stündlich zurückgesetzt.</p>
             </div>
           )}
+          {grund === "passwort-neu" && <p className="mt-3 rounded-lg bg-muted p-3 text-sm">Dein neues Passwort ist gespeichert. Melde dich bitte in der App deines Betriebs an.</p>}
           {grund === "demo-limit" && <p className="mt-3 rounded-lg bg-muted p-3 text-sm">Zu viele Aufrufe in kurzer Zeit. Bitte versuch es in ein paar Minuten noch einmal.</p>}
           {grund === "demo-fehler" && <p className="mt-3 rounded-lg bg-muted p-3 text-sm">Die Demo ließ sich gerade nicht öffnen. Bitte versuch es noch einmal.</p>}
           <div className="mt-6">
             <LoginForm defaultEmail={isDemo && !safeNext ? DEMO_OWNER_EMAIL : undefined} next={safeNext} />
           </div>
+          {!publicDemo && (
+            <p className="mt-3 text-sm">
+              <Link href="/passwort-vergessen" className="text-muted-foreground underline">
+                Passwort vergessen?
+              </Link>
+            </p>
+          )}
           <p className="mt-4 text-sm text-muted-foreground">
             Neuer Betrieb?{" "}
             <Link href="/registrieren" className="underline">

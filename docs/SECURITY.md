@@ -109,6 +109,9 @@ Hand gesetzt werden (Stand prüfen nach jedem neuen Projekt):
 | Site URL | Domain des Echtbetriebs (`https://app.<domain>`) | Authentication → URL Configuration |
 | Redirect URLs | `https://app.<domain>/**` und die Demo (`https://tresen-ai.onrender.com/**`) | Authentication → URL Configuration |
 | Eigener SMTP | Absender der Domain (nicht der Supabase-Testversand mit 2 Mails/Stunde) | Authentication → SMTP Settings |
+| Vorlage „Reset Password“ | Betreff und Text aus `supabase/templates/recovery.html` – der Link lautet `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery` | Authentication → Emails → Reset Password |
+| Redirect URL für „Passwort vergessen“ | `https://app.<domain>/auth/bestaetigen` (in der Liste der Redirect URLs enthalten) | Authentication → URL Configuration |
+| Secure password change | **an** (Passwortänderung nur mit frischer Anmeldung – der Link zählt als solche) | Authentication → Providers → Email |
 | MFA (TOTP) | **an** | Authentication → Multi-Factor |
 | Rate Limits | Anmeldungen/Registrierungen je Stunde begrenzen | Authentication → Rate Limits |
 | CAPTCHA (Supabase) | **aus** – siehe unten | Authentication → Attack Protection |
@@ -119,6 +122,15 @@ Supabase bleibt aus: Ein Token gilt nur einmal – würden App und Supabase es b
 immer fehl. Restrisiko: Wer den öffentlichen Supabase-Schlüssel kennt, kann die Registrierungs-Schnittstelle von
 Supabase direkt aufrufen. Dagegen helfen die Rate Limits von Supabase und die Pflicht zur E-Mail-Bestätigung; ein
 Konto ohne Betrieb sieht nichts.
+
+**Passwort vergessen** (`/passwort-vergessen`, `src/server/auth/password-reset.ts`): Die Antwort ist immer gleich –
+sie verrät nicht, ob es ein Konto gibt. Grenzen: je Adresse 3 und je Anschluss 10 Anfragen pro Stunde, Turnstile, wenn
+eingerichtet. Der Link aus der E-Mail öffnet eine Seite mit Knopf; erst der Knopf löst ihn ein (POST) – sonst verbrauchen
+Link-Scanner von Mailprogrammen (z. B. Outlook Safe Links) den einmaligen Link beim Vorabruf. Danach: neues Passwort mit
+mindestens 12 Zeichen, andere Sitzungen werden abgemeldet; mit Zwei-Faktor-Anmeldung fragt die App erst den Code ab.
+Gesperrt in der öffentlichen Demo; der Echtbetrieb schickt nie etwas an fiktive Demo-Adressen. Die Supabase-Vorlage
+muss den Link mit `token_hash` enthalten (Tabelle oben) – die Standardvorlage `{{ .ConfirmationURL }}` löst den Link
+schon beim Aufruf ein.
 
 **Client-Adresse:** Rate-Limits je IP nutzen nur die Kopfzeile des eigenen Proxys (`TRUSTED_PROXY_HEADER`,
 `src/server/client-ip.ts`): Hetzner/Caddy `x-real-ip`, Cloudflare davor `cf-connecting-ip`, Render `x-forwarded-for`

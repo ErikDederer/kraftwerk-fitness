@@ -41,4 +41,12 @@ test("Demo ansehen: ein Klick ohne Passwort, riskante Aktionen gesperrt, nicht i
   await expect(page.getByText(/In der öffentlichen Demo legst du kein eigenes Konto an/)).toBeVisible();
   await page.goto("/login");
   await expect(page.getByRole("button", { name: "Demo ansehen" })).toBeVisible();
+
+  // Passwort vergessen: kein Link auf der Anmeldeseite, kein Formular, keine E-Mail
+  await expect(page.getByRole("link", { name: "Passwort vergessen?" })).toHaveCount(0);
+  await page.goto("/passwort-vergessen");
+  await expect(page.getByText(/in der öffentlichen Demo ausgeschaltet/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Link schicken" })).toHaveCount(0);
+  await page.goto("/passwort/neu");
+  await expect(page).toHaveURL(/\/login/);
 });

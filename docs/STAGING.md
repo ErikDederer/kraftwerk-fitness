@@ -36,6 +36,9 @@ Solange es keinen zahlenden Betrieb gibt, teilen sich öffentliche Demo und Echt
 
 **Supabase Auth (gilt für beide Instanzen):** Site URL = Domain des Echtbetriebs; Redirect URLs = beide Domains
 (`https://app.<domain>/**`, `https://tresen-ai.onrender.com/**`). Weitere Einstellungen: `docs/SECURITY.md`.
+Weil es nur ein Projekt gibt, gilt auch nur eine Vorlage „Reset Password“: Der Link darin geht an `{{ .RedirectTo }}`,
+also an die Instanz, die ihn angefordert hat. „Passwort vergessen“ gibt es nur im Echtbetrieb – die öffentliche Demo
+verschickt keine E-Mails.
 
 **Wann ein eigenes Projekt bzw. Supabase Pro:** spätestens mit dem **ersten zahlenden Betrieb**. Gründe: Der Free-Tarif
 hat keine automatischen Sicherungen und keine Wiederherstellung zu einem Zeitpunkt, pausiert Projekte bei Inaktivität

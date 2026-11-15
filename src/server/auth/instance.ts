@@ -41,3 +41,13 @@ export function loginProblem(config: Pick<AppConfig, "isDemo">, email: string, k
 export function visibleOnInstance(config: Pick<AppConfig, "isDemo">, isDemoBusiness: boolean | null | undefined): boolean {
   return config.isDemo ? isDemoBusiness === true : isDemoBusiness !== true;
 }
+
+/**
+ * Passwort vergessen: Wem darf diese Instanz einen Link schicken? Die öffentliche Demo verschickt nie etwas,
+ * der Echtbetrieb nie an fiktive Demo-Adressen (die gibt es nicht). Die Antwort an die Person bleibt immer gleich.
+ */
+export function passwordResetDecision(config: Pick<AppConfig, "isDemo" | "publicDemo">, email: string): "send" | "skip" | "blocked" {
+  if (config.publicDemo) return "blocked";
+  if (!config.isDemo && DEMO_EMAIL.test(email)) return "skip";
+  return "send";
+}
