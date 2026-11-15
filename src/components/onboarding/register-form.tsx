@@ -7,8 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { registerAccount, type RegisterState } from "@/server/actions/onboarding";
+import { TurnstileWidget } from "./turnstile-widget";
 
-export function RegisterForm({ branch }: { branch?: string }) {
+export function RegisterForm({ branch, turnstileSiteKey, nonce }: { branch?: string; turnstileSiteKey?: string; nonce?: string }) {
   const [state, action, pending] = useActionState<RegisterState, FormData>(registerAccount, {});
   if (state.confirmEmail) {
     return (
@@ -37,6 +38,7 @@ export function RegisterForm({ branch }: { branch?: string }) {
         <input type="checkbox" name="terms" className="mt-1" required />
         <span>Ich akzeptiere die AGB und habe die Datenschutzhinweise gelesen. Auftragsverarbeitung (AVV) wird bei Vertragsschluss vereinbart.</span>
       </label>
+      {turnstileSiteKey && <TurnstileWidget siteKey={turnstileSiteKey} nonce={nonce} action="signup" />}
       {state.error && (
         <Alert variant="destructive" aria-live="assertive">
           <AlertDescription>{state.error}</AlertDescription>

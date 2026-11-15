@@ -2,21 +2,7 @@ import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV !== "production";
 
-// Der Browser spricht ausschließlich mit diesem Server (Supabase wird nur
-// serverseitig angesprochen), daher genügt connect-src 'self'.
-// TODO (Production): nonce-basierte script-src statt 'unsafe-inline'.
-const csp = [
-  "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
-  "font-src 'self'",
-  "connect-src 'self'",
-  "frame-ancestors 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  "object-src 'none'",
-].join("; ");
+// Content-Security-Policy mit Nonce setzt der Proxy je Anfrage (src/proxy.ts, src/lib/csp.ts).
 
 const nextConfig: NextConfig = {
   // Authentifizierte, vollständig dynamische Anwendung: bewusst ohne Cache Components.
@@ -56,7 +42,8 @@ const nextConfig: NextConfig = {
       {
         source: "/:path*",
         headers: [
-          { key: "Content-Security-Policy", value: csp },
+          // HTTPS erzwingen (nur Production; auf localhost ohne Wirkung). Caddy setzt dieselbe Kopfzeile.
+          ...(isDev ? [] : [{ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" }]),
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "DENY" },
           { key: "Referrer-Policy", value: "same-origin" },

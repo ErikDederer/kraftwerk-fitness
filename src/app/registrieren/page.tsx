@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import { DemoEnterButton } from "@/components/marketing/demo-enter";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -39,7 +40,7 @@ export default async function RegistrierenPage({ searchParams }: PageProps<"/reg
                 <DemoEnterButton size="default" className="max-w-xs" />
               </div>
             ) : signupEnabled ? (
-              <RegisterFlow tiles={tiles} initialBranch={initial} />
+              <RegisterFlow tiles={tiles} initialBranch={initial} turnstileSiteKey={result.config.turnstile?.siteKey} nonce={(await headers()).get("x-nonce") ?? undefined} />
             ) : (
               <p className="text-sm">Die Registrierung ist derzeit geschlossen.</p>
             )}

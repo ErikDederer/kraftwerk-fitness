@@ -1,6 +1,11 @@
 # Caddy: automatisches HTTPS (Let's Encrypt) für App und Team-Inbox.
 {
 	email {$ACME_EMAIL}
+	# Steht ein weiterer Proxy (z. B. Cloudflare) vor Caddy, hier dessen Adressbereiche eintragen –
+	# nur dann übernimmt Caddy die Client-Adresse aus dessen Kopfzeilen. Ohne Eintrag gilt die direkte Gegenstelle.
+	# servers {
+	# 	trusted_proxies static <Adressbereiche des Proxys>
+	# }
 }
 
 (security_headers) {
@@ -19,7 +24,11 @@
 	# Der Cron-Endpunkt ist nur intern (Cron-Container) erreichbar
 	@cron path /api/cron/*
 	respond @cron 404
-	reverse_proxy app:3000
+	# Die App vertraut nur dieser Kopfzeile (TRUSTED_PROXY_HEADER=x-real-ip): Caddy setzt sie selbst,
+	# ein vom Browser mitgeschickter Wert wird überschrieben
+	reverse_proxy app:3000 {
+		header_up X-Real-IP {client_ip}
+	}
 }
 
 # Team-Inbox (Chatwoot CE, unverändertes Image)

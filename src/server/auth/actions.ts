@@ -1,6 +1,7 @@
 "use server";
 
-import { cookies, headers } from "next/headers";
+import { clientIp } from "@/server/client-ip";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { PRESENTATION_COOKIE } from "@/domain/presentation";
@@ -26,8 +27,7 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
   });
   if (!parsed.success) return { error: "Bitte E-Mail und Passwort angeben." };
 
-  const h = await headers();
-  const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
+  const ip = await clientIp();
   const email = parsed.data.email.toLowerCase();
   if (!(await rateLimit(`login:ip:${ip}`, 20, 15 * 60_000)).ok || !(await rateLimit(`login:email:${email}`, 8, 15 * 60_000)).ok) {
     return { error: "Zu viele Anmeldeversuche. Bitte warte einige Minuten." };
@@ -85,8 +85,7 @@ export async function switchBusiness(formData: FormData) {
 export async function enterDemo(): Promise<void> {
   const config = getConfig();
   if (!config.publicDemo) redirect("/login");
-  const h = await headers();
-  const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
+  const ip = await clientIp();
   if (!(await rateLimit(`demo-enter:${ip}`, 20, 10 * 60_000)).ok) redirect("/login?grund=demo-limit");
 
   const svc = createServiceClient();

@@ -59,7 +59,7 @@
     "eslint": "9.39.5",
     "eslint-config-next": "16.4.5",
     "postgres": "3.4.7",
-    "shadcn": "4.21.4",
+    "shadcn": "4.23.0",
     "supabase": "2.120.0",
     "tailwindcss": "4.3.3",
     "tsx": "4.23.15",

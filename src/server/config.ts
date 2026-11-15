@@ -87,6 +87,9 @@ const envSchema = z
     REDIS_URL: z.string().regex(/^rediss?:\/\/\S+$/, { error: "muss mit redis:// oder rediss:// beginnen" }).optional(),
     // Fehlerberichte an Sentry (optional); gesendet werden nur Fehlerart und bereinigte Meldung, nie Inhalte
     SENTRY_DSN: z.string().regex(/^https:\/\/[^@\s]+@[^/\s]+\/\d+$/, { error: "kein gültiger Sentry-DSN" }).optional(),
+    // Bot-Schutz bei der Registrierung (Cloudflare Turnstile): Site-Key im Browser, Secret für die Prüfung auf dem Server
+    NEXT_PUBLIC_TURNSTILE_SITE_KEY: z.string().regex(/^[0-9a-zA-Z_-]{10,100}$/).optional(),
+    TURNSTILE_SECRET_KEY: z.string().regex(/^[0-9a-zA-Z_-]{10,200}$/).optional(),
     CRON_SECRET: z.string().min(32, { error: "mindestens 32 Zeichen" }).optional(),
     APP_ENCRYPTION_KEY: z
       .string()
@@ -146,6 +149,9 @@ const envSchema = z
       if (!/(^|[.-])(staging|stage|test|preview|dev|localhost)([.-]|:|$)/.test(new URL(env.APP_BASE_URL).host)) {
         ctx.addIssue({ code: "custom", path: ["APP_BASE_URL"], message: "In der Testumgebung muss die Adresse als Test erkennbar sein (z. B. staging.deine-domain.de)" });
       }
+    }
+    if (Boolean(env.NEXT_PUBLIC_TURNSTILE_SITE_KEY) !== Boolean(env.TURNSTILE_SECRET_KEY)) {
+      ctx.addIssue({ code: "custom", path: ["TURNSTILE_SECRET_KEY"], message: "Turnstile braucht Site-Key und Secret zusammen" });
     }
     if (env.SMTP_HOST) {
       // „Name <adresse@domain>“ oder nur die Adresse
@@ -212,6 +218,8 @@ export type AppConfig = {
   };
   /** Geheimnis für den Scheduler-Endpunkt; ohne Wert ist /api/cron/* deaktiviert */
   cronSecret?: string;
+  /** Bot-Schutz bei der Registrierung (Cloudflare Turnstile) */
+  turnstile?: { siteKey: string; secretKey: string };
   redisUrl?: string;
   sentryDsn?: string;
   /** Schlüssel für gespeicherte Zugangsdaten (AES-256-GCM); ohne Wert keine Kanalanbindung */
@@ -328,6 +336,7 @@ export function parseConfig(
         ? { host: env.SMTP_HOST, port: env.SMTP_PORT, secure: env.SMTP_SECURE || env.SMTP_PORT === 465, user: env.SMTP_USER, password: env.SMTP_PASSWORD, from: env.SMTP_FROM.trim() }
         : undefined,
       cronSecret: env.CRON_SECRET,
+      turnstile: env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY ? { siteKey: env.NEXT_PUBLIC_TURNSTILE_SITE_KEY, secretKey: env.TURNSTILE_SECRET_KEY } : undefined,
       redisUrl: env.REDIS_URL,
       sentryDsn: env.SENTRY_DSN,
       encryptionKey: env.APP_ENCRYPTION_KEY,

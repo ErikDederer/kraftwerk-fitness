@@ -68,3 +68,33 @@ describe("Rate-Limit mit geteiltem Speicher", () => {
     expect(rateLimitMemory("b", 1, 1_000, 1_000).ok).toBe(true);
   });
 });
+
+describe("Speicher je Instanz: Bereiche und Verdrängung", () => {
+  it("Bereiche aus dem Schlüssel", async () => {
+    const { spaceOf } = await import("@/server/rate-limit");
+    expect(spaceOf("login:email:a@b.test")).toBe("login:email");
+    expect(spaceOf("login:ip:2001:db8::1")).toBe("login:ip");
+    expect(spaceOf("export:user-1")).toBe("export");
+  });
+
+  it("eine Flut neuer IP-Schlüssel setzt die Sperre je E-Mail-Adresse nicht zurück", async () => {
+    const { MAX_KEYS_PER_SPACE } = await import("@/server/rate-limit");
+    const t = 1_000;
+    for (let i = 0; i < 3; i++) rateLimitMemory("login:email:opfer@test.invalid", 3, 60_000, t);
+    expect(rateLimitMemory("login:email:opfer@test.invalid", 3, 60_000, t).ok).toBe(false);
+    for (let i = 0; i < MAX_KEYS_PER_SPACE + 500; i++) rateLimitMemory(`login:ip:10.0.${Math.floor(i / 250)}.${i % 250}`, 20, 60_000, t + 1);
+    expect(rateLimitMemory("login:email:opfer@test.invalid", 3, 60_000, t + 2).ok).toBe(false);
+  });
+
+  it("bei Überlauf im selben Bereich: erst Abgelaufene, dann die ältesten nicht gesperrten – gesperrte bleiben gesperrt", async () => {
+    const { MAX_KEYS_PER_SPACE } = await import("@/server/rate-limit");
+    const t = 5_000;
+    // ein gesperrter, alter Schlüssel
+    rateLimitMemory("signup:ip:1.1.1.1", 1, 60_000, t);
+    expect(rateLimitMemory("signup:ip:1.1.1.1", 1, 60_000, t).ok).toBe(false);
+    for (let i = 0; i < MAX_KEYS_PER_SPACE + 100; i++) rateLimitMemory(`signup:ip:10.1.${Math.floor(i / 250)}.${i % 250}`, 5, 60_000, t + 1);
+    expect(rateLimitMemory("signup:ip:1.1.1.1", 1, 60_000, t + 2).ok).toBe(false);
+    // ein alter, nicht gesperrter Schlüssel wurde verdrängt und beginnt neu
+    expect(rateLimitMemory("signup:ip:10.1.0.0", 1, 60_000, t + 3).ok).toBe(true);
+  });
+});

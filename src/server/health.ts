@@ -4,7 +4,12 @@ import { pingRedis } from "@/server/redis";
 import { createServiceClient } from "@/server/supabase/clients";
 
 export type CheckState = "ok" | "down" | "not_configured";
-export type Health = { status: "ok" | "degraded" | "down"; checks: { config: "ok"; database: CheckState; chatwoot: CheckState; redis: CheckState } };
+export type Health = {
+  status: "ok" | "degraded" | "down";
+  checks: { config: "ok"; database: CheckState; chatwoot: CheckState; redis: CheckState };
+  /** Hinweise ohne Störung, z. B. Rate-Limits nur je Instanz (kein Redis im Echtbetrieb) */
+  warnings?: string[];
+};
 
 const TIMEOUT_MS = 2000;
 const within = <T>(p: PromiseLike<T>, fallback: T): Promise<T> =>
@@ -40,5 +45,6 @@ export async function checkHealth(config: AppConfig, deps: HealthDeps = {}): Pro
     within((deps.redis ?? (() => pingRedis(config)))(), "down" as CheckState),
   ]);
   const status = db !== "ok" ? "down" : cw === "down" || redis === "down" ? "degraded" : "ok";
-  return { status, checks: { config: "ok", database: db, chatwoot: cw, redis } };
+  const warnings = !config.isDemo && redis === "not_configured" && process.env.NODE_ENV === "production" ? ["rate_limits_per_instance"] : [];
+  return { status, checks: { config: "ok", database: db, chatwoot: cw, redis }, ...(warnings.length ? { warnings } : {}) };
 }
