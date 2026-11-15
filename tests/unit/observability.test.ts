@@ -189,5 +189,15 @@ describe("Branchensoftware im Verzeichnis", () => {
     expect(keys("handwerk", "lead")).not.toEqual(expect.arrayContaining(["shore", "beds24", "resmio", "google_calendar"]));
     const config = { ...testConfig(), isDemo: false, encryptionKey: "x" } as never;
     for (const c of businessConnectors("hotel", "stay").filter((x) => x.category === "software")) expect(c.ready(config)).toBe(false);
+    // breites Verzeichnis: bekannte Systeme je Branche, jeder Schlüssel genau einmal, kein Adapter ohne Umsetzung
+    const { BRANCH_SOFTWARE } = await import("@/server/branch-software/catalog");
+    const { branchSoftwareAdapter, BranchSoftwareNotAvailable } = await import("@/server/branch-software/adapter");
+    expect(BRANCH_SOFTWARE.length).toBeGreaterThanOrEqual(20);
+    expect(new Set(BRANCH_SOFTWARE.map((b) => b.key)).size).toBe(BRANCH_SOFTWARE.length);
+    expect(keys("friseur", "slot")).toEqual(expect.arrayContaining(["shore", "treatwell", "planity", "phorest", "fresha"]));
+    expect(keys("hotel", "stay")).toEqual(expect.arrayContaining(["mews", "cloudbeds"]));
+    expect(keys("fitness", "slot")).toEqual(expect.arrayContaining(["magicline", "mindbody", "eversports"]));
+    expect(keys("handwerk", "lead")).toContain("hero");
+    expect(() => branchSoftwareAdapter("shore")).toThrow(BranchSoftwareNotAvailable);
   });
 });

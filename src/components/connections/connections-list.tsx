@@ -21,8 +21,12 @@ const TEXT: Record<ConnectorState, string> = {
  * Health-Status je Anbindung: Name, Zustand, ein Satz, letzte Synchronisierung.
  * `actions` liefert je Anbindung höchstens einen Knopf (Verbinden/Trennen) – von der Seite übergeben.
  */
-export function ConnectionsList({ items, actions }: { items: ConnectorView[]; actions?: (item: ConnectorView) => React.ReactNode }) {
+export function ConnectionsList({ items: all, actions }: { items: ConnectorView[]; actions?: (item: ConnectorView) => React.ReactNode }) {
+  // Vorbereitete Branchensoftware (noch ohne Anbindung) steht gesammelt darunter – die Liste bleibt kurz
+  const upcoming = all.filter((c) => c.category === "software" && c.state === "unavailable");
+  const items = all.filter((c) => !upcoming.includes(c));
   return (
+    <>
     <ul className="divide-y" aria-label="Verbindungen">
       {items.map((c) => (
         <li key={c.key} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0" aria-label={`${c.name}: ${LABEL[c.state]}`}>
@@ -50,5 +54,15 @@ export function ConnectionsList({ items, actions }: { items: ConnectorView[]; ac
         </li>
       ))}
     </ul>
+    {upcoming.length > 0 && (
+      <details className="mt-3 rounded-lg border bg-muted/40 px-3 py-2 text-sm">
+        <summary className="cursor-pointer font-medium">Deine Buchungssoftware anbinden – bald verfügbar ({upcoming.length})</summary>
+        <p className="mt-2 text-muted-foreground">
+          In Vorbereitung: {upcoming.map((c) => c.name).join(", ")}. Bis dahin trägst du unter Assistentin → Verhalten deinen Buchungslink ein – die Assistentin beantwortet
+          Fragen und schickt für Buchungen den Link.
+        </p>
+      </details>
+    )}
+    </>
   );
 }

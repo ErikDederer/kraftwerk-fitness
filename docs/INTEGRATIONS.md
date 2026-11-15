@@ -11,11 +11,14 @@ und die Oberfläche kennen nur diese Schnittstellen – eine Branchensoftware an
 | **Tresen-Kalender** (Supabase) | alle mit Kalender | ✅ umgesetzt, führend | Buchung atomar mit Überschneidungsschutz und Idempotenz |
 | **Google Kalender / Microsoft 365** | alle mit Kalender | ✅ umgesetzt (Aufgabe 44) | Zwei-Wege-Abgleich der Belegung, iCal-Abo |
 | **Magicline** | Fitness | ◐ Client für Anmeldestatus vorhanden (`src/server/crm/magicline.ts`), Termine nicht | Zugang über `MAGICLINE_*` (HANDOFF); Kurs-/Terminbuchung offen |
-| **Shore** | Friseur, Kosmetik, Nägel, Massage, Hundesalon | ○ vorbereitet, nicht umgesetzt | externer Buchungslink |
-| **Beds24** | Hotel, Pension, Motel, Ferienwohnung, Camping | ○ vorbereitet, nicht umgesetzt | externer Buchungslink bzw. Tresen-Belegungsplan |
-| **Apaleo** | Hotel, Pension, Motel | ○ vorbereitet, nicht umgesetzt | externer Buchungslink bzw. Tresen-Belegungsplan |
-| **resmio** | Restaurant, Café, Bar | ○ vorbereitet, nicht umgesetzt | externer Buchungslink bzw. Tresen-Kalender |
-| **Quandoo** | Restaurant, Café, Bar | ○ vorbereitet, nicht umgesetzt | externer Buchungslink bzw. Tresen-Kalender |
+| **Termine (Beauty & Wellness):** Shore, Treatwell Connect, Planity, Phorest, Fresha, TIMIFY | Friseur, Kosmetik, Nägel, Massage, Hundesalon, Tattoo (TIMIFY auch Fotostudio, Nachhilfe, Fahrschule, Werkstatt) | ○ vorbereitet | externer Buchungslink |
+| **Aufenthalte:** Beds24, Apaleo, Mews, Cloudbeds, Smoobu, Lodgify | Hotel, Pension, Motel, Ferienwohnung, Camping | ○ vorbereitet | externer Buchungslink bzw. Tresen-Belegungsplan |
+| **Tische:** resmio, Quandoo, OpenTable, TheFork | Restaurant, Café, Bar | ○ vorbereitet | externer Buchungslink bzw. Tresen-Kalender |
+| **Mitglieder und Kurse:** Mindbody, Eversports, Virtuagym (und Magicline, siehe oben) | Fitness, Personal Training, Kurse | ○ vorbereitet | externer Buchungslink bzw. Tresen-Kalender |
+| **Aufträge:** HERO Software | Handwerk, Reinigung | ○ vorbereitet | Anfragen in Tresen, E-Mail an das Team |
+
+Das Verzeichnis steht in `src/server/branch-software/catalog.ts` (ein Eintrag je Anbieter: Art, Branchen, ob es
+öffentliche Entwickler-Doku gibt), der Vertrag einer Anbindung in `src/server/branch-software/adapter.ts`.
 
 „Vorbereitet“ heißt: Der Anbieter steht im Verzeichnis der Verbindungen (`src/server/connectors/registry.ts`), ist
 der passenden Branche zugeordnet und erscheint unter Einstellungen → Verbindungen als „Bald verfügbar“ mit dem
