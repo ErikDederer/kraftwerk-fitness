@@ -15,7 +15,7 @@ Stand der geprüften Quellen: 13.10.2026 (siehe Abschnitt 13).
 | Fitnessstudio (Betreiber) | Verantwortlicher (Art. 4 Nr. 7) | entscheidet über Zwecke und Mittel |
 | Entwickler/Betreiber der Anwendung (falls extern) | Auftragsverarbeiter (Art. 28) | AVV mit dem Studio erforderlich **[Studio]** |
 | Supabase (Datenbank, Auth) | Unterauftragsverarbeiter | DPA + Subprocessor-Liste prüfen **[Anbieter]** |
-| Hosting der Next.js-App (z. B. Vercel o. Ä.) | Unterauftragsverarbeiter | Region EU wählen, DPA **[Anbieter]** |
+| Hosting der Next.js-App (Render, Region Frankfurt) | Unterauftragsverarbeiter | DPA **[Anbieter]** – vollständige Liste: `content/legal/subprozessoren.md` (`/subprozessoren`) |
 | Anthropic (Claude Haiku, Standard – nur falls aktiviert) | Unterauftragsverarbeiter | DPA, Region, Aufbewahrung (30-Tage-Standard) prüfen **[Anbieter]** |
 | OpenAI (Alternative – nur falls aktiviert) | Unterauftragsverarbeiter | DPA, Datenresidenz, Aufbewahrung prüfen **[Anbieter]** |
 | Chatwoot CE (selbst betrieben, Hetzner DE) | Teil unserer Verarbeitung | keine Weitergabe an Dritte; Backups verschlüsselt ablegen **[Betrieb]** |

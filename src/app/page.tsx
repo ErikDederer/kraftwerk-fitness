@@ -28,11 +28,11 @@ export const dynamic = "force-dynamic";
 
 const FEATURES = [
   { icon: MessagesSquare, title: "Alle Kanäle, eine Inbox", text: "WhatsApp, Instagram, Messenger und Website-Chat landen an einem Ort – dein Team antwortet auch vom Handy." },
-  { icon: Bot, title: "Antwortet sofort – und ehrlich", text: "Die Assistentin stellt sich als KI vor und antwortet nur mit dem, was du hinterlegt hast. Sie erfindet nichts." },
+  { icon: Bot, title: "Antwortet sofort – und ehrlich", text: "Die Assistentin stellt sich als KI vor. Sie antwortet nur mit dem, was du hinterlegt hast, und übergibt, wenn sie unsicher ist." },
   { icon: CalendarCheck, title: "Bucht, reserviert, nimmt auf", text: "Termine bei Fachkräften, Tische nach Personenzahl, Zimmer für mehrere Nächte – oder eine Anfrage für dein Team." },
   { icon: Hand, title: "Dein Team behält die Kontrolle", text: "Bei Beschwerden, Zahlungen oder Sonderwünschen übergibt sie – und schweigt, sobald jemand übernimmt." },
   { icon: Megaphone, title: "Kund·innen zurückholen – mit Augenmaß", text: "Nur mit Einwilligung, nie nach Abmeldung, höchstens eine Nachricht pro Person und Quartal." },
-  { icon: ShieldCheck, title: "Datenschutz eingebaut", text: "Hosting in Deutschland, Abmeldung mit einem Wort, Export und Löschung je Kontakt, feste Budgetgrenzen." },
+  { icon: ShieldCheck, title: "Datenschutz eingebaut", text: "Daten in der EU (Frankfurt) gespeichert, Abmeldung mit einem Wort, Export und Löschung je Kontakt, feste Budgetgrenzen." },
 ];
 
 const HERO_CHAT = [

@@ -51,7 +51,11 @@ const FAQ_TEMPLATE: Faq[] = [
   },
   {
     q: "Wie steht es um den Datenschutz?",
-    a: "Hosting in Deutschland bzw. der EU, Abmeldung jederzeit mit einem Wort, Export und Löschung je Kontakt. Werbung gibt es nur mit dokumentierter Einwilligung und höchstens eine Nachricht pro Person und Quartal.",
+    a: "Daten in der EU (Frankfurt) gespeichert, Abmeldung jederzeit mit einem Wort, Export und Löschung je Kontakt. Werbung gibt es nur mit dokumentierter Einwilligung und höchstens eine Nachricht pro Person und Quartal.",
+  },
+  {
+    q: "Welche KI-Anbieter und welche Dienste von Meta sind beteiligt?",
+    a: "Die Texte der Antworten erzeugen Sprachmodelle von Anthropic und OpenAI; WhatsApp, Instagram und Messenger laufen über Meta. Diese Anbieter können Daten auch in den USA verarbeiten – abgesichert über die EU-Standardvertragsklauseln (und, soweit zertifiziert, das EU-US Data Privacy Framework). Die Sprachmodelle bekommen nur, was für die Antwort nötig ist, und nutzen es nicht zum Training. Die vollständige Liste steht unter Unterauftragsverarbeiter.",
   },
   {
     q: "Kann ich jederzeit kündigen?",

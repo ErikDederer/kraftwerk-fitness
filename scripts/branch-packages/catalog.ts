@@ -232,7 +232,7 @@ const INPUT: Input[] = [
       ],
       chat: [
         { from: "customer", text: "Hi, kann ich bei euch mal probetrainieren?" },
-        { from: "assistant", text: "Sehr gern! Ich habe morgen um 17:00 oder 18:30 Uhr frei. Was passt dir?" },
+        { from: "assistant", text: "Hallo, ich bin Tresa, die digitale Assistenz (KI). Sehr gern! Ich habe morgen um 17:00 oder 18:30 Uhr frei. Was passt dir?" },
         { from: "customer", text: "18:30 passt" },
         { from: "assistant", text: "Perfekt – dein Probetraining ist morgen um 18:30 Uhr gebucht. Bring Sportkleidung und Hallenschuhe mit." },
       ],
@@ -317,7 +317,7 @@ const INPUT: Input[] = [
       ],
       chat: [
         { from: "customer", text: "Hallo! Habt ihr Samstag Vormittag was frei für Herrenschnitt?" },
-        { from: "assistant", text: "Hallo! Am Samstag ist um 9:30 oder 11:00 Uhr frei. Welche Zeit möchtest du?" },
+        { from: "assistant", text: "Hallo, ich bin Tresa, die digitale Assistenz (KI). Am Samstag ist um 9:30 oder 11:00 Uhr frei. Welche Zeit möchtest du?" },
         { from: "customer", text: "9:30 bitte" },
         { from: "assistant", text: "Erledigt – Herrenhaarschnitt am Samstag um 9:30 Uhr. Bis dann!" },
       ],
@@ -437,7 +437,7 @@ const INPUT: Input[] = [
       ],
       chat: [
         { from: "customer", text: "Habt ihr heute Abend noch eine Stunde Massage frei?" },
-        { from: "assistant", text: "Ja, heute um 18:00 Uhr ist noch eine 60-Minuten-Massage frei. Soll ich sie für dich buchen?" },
+        { from: "assistant", text: "Hallo, ich bin Tresa, die digitale Assistenz (KI). Ja, heute um 18:00 Uhr ist noch eine 60-Minuten-Massage frei. Soll ich sie für dich buchen?" },
         { from: "customer", text: "Ja gerne" },
         { from: "assistant", text: "Gebucht – heute 18:00 Uhr, 60 Minuten. Bitte komm 10 Minuten vorher." },
       ],
@@ -487,7 +487,7 @@ const INPUT: Input[] = [
       ],
       chat: [
         { from: "customer", text: "Hey, was kostet ein kleines Fineline-Tattoo am Handgelenk?" },
-        { from: "assistant", text: "Kleine Fineline-Motive starten bei 80 €. Für einen festen Preis brauchen wir dein Motiv – magst du einen Beratungstermin? Donnerstag 15:00 ist frei." },
+        { from: "assistant", text: "Hallo, ich bin Tresa, die digitale Assistenz (KI). Kleine Fineline-Motive starten bei 80 €. Für einen festen Preis brauchen wir dein Motiv – magst du einen Beratungstermin? Donnerstag 15:00 ist frei." },
         { from: "customer", text: "Ja, Donnerstag passt" },
         { from: "assistant", text: "Gebucht – Beratung am Donnerstag um 15:00 Uhr. Bring gern Referenzbilder mit." },
       ],
@@ -548,7 +548,7 @@ const INPUT: Input[] = [
       ],
       chat: [
         { from: "customer", text: "Hallo, ich bräuchte nächste Woche einen Reifenwechsel für meinen Golf." },
-        { from: "assistant", text: "Gern! Dienstag 8:00 oder Mittwoch 14:30 Uhr ist frei. Sind deine Reifen bei uns eingelagert?" },
+        { from: "assistant", text: "Hallo, ich bin Tresa, die digitale Assistenz (KI). Gern! Dienstag 8:00 oder Mittwoch 14:30 Uhr ist frei. Sind deine Reifen bei uns eingelagert?" },
         { from: "customer", text: "Ja, Dienstag 8 Uhr" },
         { from: "assistant", text: "Erledigt – Reifenwechsel am Dienstag um 8:00 Uhr. Wir holen deine Reifen aus dem Lager." },
       ],
@@ -603,7 +603,7 @@ const INPUT: Input[] = [
       ],
       chat: [
         { from: "customer", text: "Was kostet bei euch der Führerschein Klasse B ungefähr?" },
-        { from: "assistant", text: "Die Grundgebühr ist 390 €, eine Fahrstunde 65 €. Insgesamt hängt es von der Anzahl der Stunden ab. Magst du ein kostenloses Beratungsgespräch? Mittwoch 16:00 ist frei." },
+        { from: "assistant", text: "Hallo, ich bin Tresa, die digitale Assistenz (KI). Die Grundgebühr ist 390 €, eine Fahrstunde 65 €. Insgesamt hängt es von der Anzahl der Stunden ab. Magst du ein kostenloses Beratungsgespräch? Mittwoch 16:00 ist frei." },
         { from: "customer", text: "Ja gerne" },
         { from: "assistant", text: "Gebucht – Mittwoch 16:00 Uhr. Bring deinen Ausweis mit." },
       ],
@@ -765,7 +765,7 @@ const INPUT: Input[] = [
       ],
       chat: [
         { from: "customer", text: "Hallo, habt ihr Freitag um 19 Uhr einen Tisch für 4?" },
-        { from: "assistant", text: "Ja, Freitag um 19:00 Uhr ist ein Tisch für 4 Personen frei. Auf welchen Namen darf ich reservieren?" },
+        { from: "assistant", text: "Hallo, ich bin Tresa, die digitale Assistenz (KI). Ja, Freitag um 19:00 Uhr ist ein Tisch für 4 Personen frei. Auf welchen Namen darf ich reservieren?" },
         { from: "customer", text: "Auf Jana" },
         { from: "assistant", text: "Erledigt – Tisch für 4 Personen am Freitag um 19:00 Uhr auf Jana. Wir freuen uns auf euch!" },
       ],
@@ -871,7 +871,7 @@ const INPUT: Input[] = [
       ],
       chat: [
         { from: "customer", text: "Habt ihr Samstag Abend was für 5 Leute?" },
-        { from: "assistant", text: "Ja! „Der Tresor“ ist Samstag um 19:00 Uhr frei (bis 8 Personen). Soll ich ihn für euch buchen?" },
+        { from: "assistant", text: "Hallo, ich bin Tresa, die digitale Assistenz (KI). Ja! „Der Tresor“ ist Samstag um 19:00 Uhr frei (bis 8 Personen). Soll ich ihn für euch buchen?" },
         { from: "customer", text: "Ja, perfekt" },
         { from: "assistant", text: "Gebucht – „Der Tresor“ am Samstag um 19:00 Uhr für 5 Personen. Bitte 15 Minuten vorher da sein." },
       ],
@@ -915,7 +915,7 @@ const INPUT: Input[] = [
       ],
       chat: [
         { from: "customer", text: "Hallo, habt ihr vom 12. bis 14. ein Doppelzimmer frei?" },
-        { from: "assistant", text: "Ja, vom 12. bis 14. (2 Nächte) ist ein Doppelzimmer frei – 99 € pro Nacht, zusammen 198 €. Soll ich es für dich buchen?" },
+        { from: "assistant", text: "Hallo, ich bin Tresa, die digitale Assistenz (KI). Ja, vom 12. bis 14. (2 Nächte) ist ein Doppelzimmer frei – 99 € pro Nacht, zusammen 198 €. Soll ich es für dich buchen?" },
         { from: "customer", text: "Ja bitte, gibt es Parkplätze?" },
         { from: "assistant", text: "Gebucht! Parkplätze haben wir direkt am Haus (8 € pro Nacht). Check-in ist ab 15 Uhr." },
       ],
@@ -996,7 +996,7 @@ const INPUT: Input[] = [
       ],
       chat: [
         { from: "customer", text: "Ist die Wohnung vom 3. bis 10. August frei? Wir sind zu dritt mit Hund." },
-        { from: "assistant", text: "Ja, vom 3. bis 10. August (7 Nächte) ist frei. 129 € pro Nacht, dazu 60 € Endreinigung und 10 € pro Nacht für den Hund. Soll ich buchen?" },
+        { from: "assistant", text: "Hallo, ich bin Tresa, die digitale Assistenz (KI). Ja, vom 3. bis 10. August (7 Nächte) ist frei. 129 € pro Nacht, dazu 60 € Endreinigung und 10 € pro Nacht für den Hund. Soll ich buchen?" },
         { from: "customer", text: "Ja!" },
         { from: "assistant", text: "Gebucht – 3. bis 10. August. Den Code für die Schlüsselbox bekommst du am Anreisetag." },
       ],
@@ -1062,7 +1062,7 @@ const INPUT: Input[] = [
       ],
       chat: [
         { from: "customer", text: "Ich bräuchte einen Transporter von Freitag bis Sonntag." },
-        { from: "assistant", text: "Der Ford Transit ist von Freitag bis Sonntag (2 Tage) frei – 79 € pro Tag, 300 € Kaution. Du brauchst den Führerschein seit mindestens einem Jahr. Soll ich buchen?" },
+        { from: "assistant", text: "Hallo, ich bin Tresa, die digitale Assistenz (KI). Der Ford Transit ist von Freitag bis Sonntag (2 Tage) frei – 79 € pro Tag, 300 € Kaution. Du brauchst den Führerschein seit mindestens einem Jahr. Soll ich buchen?" },
         { from: "customer", text: "Ja, bitte" },
         { from: "assistant", text: "Gebucht! Abholung Freitag ab 8 Uhr an unserer Station." },
       ],
@@ -1110,7 +1110,7 @@ const INPUT: Input[] = [
       ],
       chat: [
         { from: "customer", text: "Habt ihr morgen zwei E-Bikes frei?" },
-        { from: "assistant", text: "Ja, morgen sind zwei E-Bikes frei – je 35 € pro Tag, 50 € Kaution pro Rad. Soll ich beide für dich reservieren?" },
+        { from: "assistant", text: "Hallo, ich bin Tresa, die digitale Assistenz (KI). Ja, morgen sind zwei E-Bikes frei – je 35 € pro Tag, 50 € Kaution pro Rad. Soll ich beide für dich reservieren?" },
         { from: "customer", text: "Ja" },
         { from: "assistant", text: "Gebucht – zwei E-Bikes für morgen. Abholung ab 9 Uhr, Helm und Schloss sind dabei." },
       ],
@@ -1178,7 +1178,7 @@ const INPUT: Input[] = [
       ],
       chat: [
         { from: "customer", text: "Hallo, unsere Heizung macht komische Geräusche. Könnt ihr mal schauen?" },
-        { from: "assistant", text: "Gern! Damit wir planen können: In welchem Ort bist du, und wann passt es dir ungefähr?" },
+        { from: "assistant", text: "Hallo, ich bin Tresa, die digitale Assistenz (KI). Gern! Damit wir planen können: In welchem Ort bist du, und wann passt es dir ungefähr?" },
         { from: "customer", text: "Musterstadt, am liebsten nächste Woche vormittags" },
         { from: "assistant", text: "Danke! Ich habe deine Anfrage an unser Team gegeben – wir melden uns innerhalb von 2 Werktagen für einen Termin." },
       ],
@@ -1225,7 +1225,7 @@ const INPUT: Input[] = [
       ],
       chat: [
         { from: "customer", text: "Was kostet bei euch eine Büroreinigung?" },
-        { from: "assistant", text: "Unterhaltsreinigung startet bei 32 € pro Stunde. Wie groß ist das Büro ungefähr und wie oft soll gereinigt werden?" },
+        { from: "assistant", text: "Hallo, ich bin Tresa, die digitale Assistenz (KI). Unterhaltsreinigung startet bei 32 € pro Stunde. Wie groß ist das Büro ungefähr und wie oft soll gereinigt werden?" },
         { from: "customer", text: "120 m², zweimal die Woche, in Musterstadt" },
         { from: "assistant", text: "Danke! Deine Anfrage ist bei unserem Team – du bekommst innerhalb von 24 Stunden ein Angebot." },
       ],

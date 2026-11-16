@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
-import { LegalPage } from "@/components/legal/legal-page";
+import { LegalPage, legalMetadata } from "@/components/legal/legal-page";
 
-export const metadata: Metadata = { title: "Impressum" };
+export async function generateMetadata(): Promise<Metadata> {
+  return legalMetadata("impressum");
+}
 
 export default async function Page() {
-  return <LegalPage title="Impressum" />;
+  return <LegalPage slug="impressum" />;
 }

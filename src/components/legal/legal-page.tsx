@@ -1,17 +1,15 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { Brand } from "@/components/app-shell/brand";
+import { LEGAL_DOCS, legalDoc, type LegalSlug } from "@/domain/legal";
+import { Markdown } from "@/lib/markdown";
+import { readLegalText } from "@/server/legal";
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-/**
- * Platzhalter für Rechtstexte – die endgültigen Texte werden juristisch erstellt (HANDOFF.md H10).
- * Kontakt kommt aus LEGAL_CONTACT_EMAIL (zur Laufzeit gelesen); ohne Wert kein Verweis ins Leere.
- */
-export async function LegalPage({ title }: { title: string }) {
+/** Rechtstext aus content/legal/<slug>.md – Entwürfe sind als solche gekennzeichnet (Hinweis steht im Text selbst). */
+export async function LegalPage({ slug }: { slug: LegalSlug }) {
   await connection();
-  const raw = process.env.LEGAL_CONTACT_EMAIL?.trim();
-  const email = raw && EMAIL_RE.test(raw) ? raw : undefined;
+  const { markdown } = await readLegalText(slug);
+  const current = legalDoc(slug);
   return (
     <div className="min-h-screen">
       <header className="mx-auto max-w-3xl px-4 py-4">
@@ -19,23 +17,27 @@ export async function LegalPage({ title }: { title: string }) {
           <Brand />
         </Link>
       </header>
-      <main id="inhalt" className="mx-auto max-w-3xl space-y-4 px-4 py-10">
-        <h1 className="text-2xl font-semibold">{title}</h1>
-        <p className="rounded-lg border bg-muted p-4 text-sm">
-          Dieser Text wird vor dem öffentlichen Start veröffentlicht.{" "}
-          {email ? (
-            <>
-              Fragen beantworten wir dir gern per E-Mail:{" "}
-              <a href={`mailto:${email}`} className="font-medium underline">
-                {email}
-              </a>
-              .
-            </>
-          ) : (
-            "Bis dahin läuft Tresen AI nur im geschlossenen Pilotbetrieb."
-          )}
-        </p>
+      <main id="inhalt" className="mx-auto max-w-3xl px-4 py-10">
+        <Markdown source={markdown} />
       </main>
+      <footer className="mx-auto max-w-3xl border-t px-4 py-6 text-sm text-muted-foreground">
+        <nav aria-label="Rechtliches">
+          <ul className="flex flex-wrap gap-x-4 gap-y-1">
+            {LEGAL_DOCS.map((d) => (
+              <li key={d.slug}>
+                <Link href={d.path} aria-current={d.slug === current.slug ? "page" : undefined} className="inline-flex min-h-6 items-center hover:underline aria-[current=page]:font-medium aria-[current=page]:text-foreground">
+                  {d.short}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </footer>
     </div>
   );
+}
+
+export async function legalMetadata(slug: LegalSlug) {
+  const { draft } = await readLegalText(slug);
+  return { title: legalDoc(slug).title, alternates: { canonical: legalDoc(slug).path }, robots: draft ? { index: false, follow: true } : undefined };
 }

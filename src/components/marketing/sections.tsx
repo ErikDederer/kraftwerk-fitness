@@ -29,7 +29,7 @@ export function Pricing({ plans, registerHref }: { plans: PublicPlan[]; register
           Preise
         </h2>
         <p className="mx-auto mt-2 max-w-2xl text-center text-sm text-muted-foreground">
-          14 Tage kostenlos, monatlich kündbar, zzgl. USt. Inklusive Nutzungsbudget für WhatsApp und KI – Antworten an deine Kund·innen werden nie gestoppt.
+          <strong className="font-semibold text-foreground">Angebot nur für Unternehmer (§ 14 BGB).</strong> 14 Tage kostenlos, monatlich kündbar, zzgl. USt. Inklusive Nutzungsbudget für WhatsApp und KI – Antworten an deine Kund·innen werden nie gestoppt.
         </p>
         <div className="mx-auto mt-10 grid max-w-4xl gap-6 md:grid-cols-2">
           {plans.map((p) => (
@@ -39,6 +39,7 @@ export function Pricing({ plans, registerHref }: { plans: PublicPlan[]; register
                 <span className="text-4xl font-bold tabular-nums">{eur(p.monthly_price_cents)}</span>
                 <span className="text-muted-foreground"> / Monat</span>
               </p>
+              <p className="text-xs text-muted-foreground">zzgl. USt. · Angebot nur für Unternehmer</p>
               <p className="mt-1 text-sm text-muted-foreground">{p.description}</p>
               <ul className="mt-4 flex-1 space-y-1.5 text-sm">
                 {p.features.map((f) => (

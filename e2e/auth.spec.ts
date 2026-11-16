@@ -56,6 +56,7 @@ test("Self-Service: registrieren, Studio anlegen, Inbox einrichten, Wissen eintr
   await page.getByRole("button", { name: "Weiter als Fitnessstudio" }).click();
   await page.getByLabel("E-Mail").fill(email);
   await page.getByLabel(/Passwort/).fill("e2e-passwort-sicher-123");
+  await page.getByLabel(/Unternehmer/).check();
   await page.getByLabel(/AGB/).check();
   await page.getByRole("button", { name: "Konto anlegen" }).click();
   // Konto anlegen + erste Übersetzung der Einrichtung dauern auf langsamen Runnern länger als 5 s
@@ -102,6 +103,7 @@ test("Angemeldet ohne Studio → Einrichtung", async ({ page }) => {
   await page.getByRole("button", { name: "Weiter als Fitnessstudio" }).click();
   await page.getByLabel("E-Mail").fill(email);
   await page.getByLabel(/Passwort/).fill("e2e-passwort-sicher-123");
+  await page.getByLabel(/Unternehmer/).check();
   await page.getByLabel(/AGB/).check();
   await page.getByRole("button", { name: "Konto anlegen" }).click();
   // Konto anlegen + erste Übersetzung der Einrichtung dauern auf langsamen Runnern länger als 5 s
@@ -121,6 +123,50 @@ test("Landingpage ist öffentlich und zeigt die Tarife aus der Datenbank", async
   await expect(page.getByText(/Mehrere Standorte: jeder weitere −20 %/).first()).toBeVisible();
   await page.getByRole("link", { name: "Impressum" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Impressum" })).toBeVisible();
+});
+
+test("Registrierung nur für Unternehmer; AGB und Datenschutz öffnen in neuem Tab; Preise mit Hinweis", async ({ page }) => {
+  await page.goto("/registrieren");
+  await page.locator("[data-branch=fitness]").click();
+  await page.getByRole("button", { name: "Weiter als Fitnessstudio" }).click();
+  await expect(page.getByRole("link", { name: "AGB" })).toHaveAttribute("href", "/agb");
+  await expect(page.getByRole("link", { name: "AGB" })).toHaveAttribute("target", "_blank");
+  await expect(page.getByRole("link", { name: "Datenschutzhinweise" })).toHaveAttribute("href", "/datenschutzerklaerung");
+  await expect(page.getByRole("link", { name: "Datenschutzhinweise" })).toHaveAttribute("target", "_blank");
+  await page.getByLabel("E-Mail").fill(`verbraucher-${Date.now()}@studio-e2e.test`);
+  await page.getByLabel(/Passwort/).fill("e2e-passwort-sicher-123");
+  await page.getByLabel(/AGB/).check();
+  await page.getByRole("button", { name: "Konto anlegen" }).click();
+  await expect(page.getByText(/als Unternehmer \(§ 14 BGB\) handelst/)).toBeVisible();
+  await expect(page).toHaveURL(/\/registrieren/);
+
+  await page.goto("/#preise");
+  await expect(page.locator("#preise")).toContainText("Angebot nur für Unternehmer (§ 14 BGB).");
+  await expect(page.locator("#preise").getByText("zzgl. USt. · Angebot nur für Unternehmer")).toHaveCount(2);
+});
+
+test("Rechtstexte: alle sechs Seiten öffentlich, als Entwurf gekennzeichnet, nicht indexiert, im Footer verlinkt", async ({ page }) => {
+  const pages = [
+    ["/impressum", "Impressum"],
+    ["/datenschutzerklaerung", "Datenschutzerklärung"],
+    ["/agb", "Allgemeine Geschäftsbedingungen"],
+    ["/avv", "Vertrag zur Auftragsverarbeitung (AVV)"],
+    ["/subprozessoren", "Unterauftragsverarbeiter"],
+    ["/toms", "Technische und organisatorische Maßnahmen (TOMs)"],
+  ] as const;
+  for (const [path, heading] of pages) {
+    await page.goto(path);
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
+    await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+    await expect(page.getByRole("note").first()).toContainText("ENTWURF – rechtlich prüfen");
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  }
+  await page.goto("/subprozessoren");
+  for (const name of ["Supabase", "Render", "Hetzner", "Cloudflare", "Anthropic", "OpenAI", "Meta", "Stripe"]) await expect(page.getByRole("cell", { name: new RegExp(name) }).first()).toBeVisible();
+  await page.goto("/");
+  const legal = page.getByRole("navigation", { name: "Rechtliches" });
+  for (const label of ["Impressum", "Datenschutz", "AGB", "AVV", "Unterauftragsverarbeiter", "TOMs"]) await expect(legal.getByRole("link", { name: label, exact: true })).toBeVisible();
+  await expect(page.getByText("Daten in der EU (Frankfurt) gespeichert").first()).toBeVisible();
 });
 
 test("Landingpage: Barrierefreiheit (axe, WCAG A/AA)", async ({ page }) => {
@@ -267,6 +313,7 @@ test("Neuer Friseur: Branche wählen → Fragebogen → Testchat bucht einen Ter
   await page.getByRole("button", { name: /^Weiter als / }).click();
   await page.getByLabel("E-Mail").fill(email);
   await page.getByLabel(/Passwort/).fill("e2e-passwort-sicher-123");
+  await page.getByLabel(/Unternehmer/).check();
   await page.getByLabel(/AGB/).check();
   await page.getByRole("button", { name: "Konto anlegen" }).click();
   await expect(page).toHaveURL(/\/onboarding/, { timeout: 20_000 });

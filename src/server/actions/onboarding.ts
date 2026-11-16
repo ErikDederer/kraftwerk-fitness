@@ -23,6 +23,7 @@ export type RegisterState = { error?: string; confirmEmail?: boolean };
 const registerSchema = z.object({
   email: z.email({ error: "Bitte eine gültige E-Mail angeben." }).max(200),
   password: z.string().min(12, { error: "Das Passwort braucht mindestens 12 Zeichen." }).max(200),
+  business: z.literal("on", { error: "Bitte bestätige, dass du als Unternehmer (§ 14 BGB) handelst – Tresen AI gibt es nur für Betriebe." }),
   terms: z.literal("on", { error: "Bitte AGB und Datenschutzhinweise akzeptieren." }),
   // Honeypot gegen einfache Bots (muss leer bleiben)
   website: z.string().max(0).optional(),
@@ -40,6 +41,7 @@ export async function registerAccount(_prev: RegisterState, formData: FormData):
   const parsed = registerSchema.safeParse({
     email: formData.get("email"),
     password: formData.get("password"),
+    business: formData.get("business"),
     terms: formData.get("terms"),
     website: formData.get("website") ?? "",
     branch: formData.get("branch") || undefined,
