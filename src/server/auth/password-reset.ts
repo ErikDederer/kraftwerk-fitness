@@ -5,6 +5,7 @@ import { z } from "zod";
 import { clientIp } from "@/server/client-ip";
 import { getConfig } from "@/server/config";
 import { loginProblem, membershipKinds, passwordResetDecision } from "@/server/auth/instance";
+import { recoverySessionOk } from "@/server/auth/recovery";
 import { PUBLIC_DEMO_BLOCKED } from "@/server/demo/public-demo";
 import { log } from "@/server/log";
 import { rateLimit } from "@/server/rate-limit";
@@ -65,7 +66,7 @@ export async function setNewPassword(_prev: NewPasswordState, formData: FormData
 
   const db = await createUserClient();
   const { data: userData } = await db.auth.getUser();
-  if (!userData.user) return { error: "Der Link ist abgelaufen. Bitte fordere einen neuen an." };
+  if (!userData.user || !(await recoverySessionOk(db))) return { error: "Der Link ist abgelaufen. Bitte fordere einen neuen an." };
   const ip = await clientIp();
   if (!(await rateLimit(`new-password:ip:${ip}`, 10, 15 * 60_000)).ok) return { error: "Zu viele Versuche. Bitte warte einige Minuten." };
 

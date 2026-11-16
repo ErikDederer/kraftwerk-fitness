@@ -20,6 +20,7 @@ import { contactPendingLeads } from "@/server/meta/first-contact";
 import { syncAllTemplates } from "@/server/meta/templates";
 import { expireDeposits, refreshPendingAccounts } from "@/server/billing/deposits";
 import type { Db } from "@/server/supabase/clients";
+import { purgeDueDeletions } from "@/server/account/business-deletion";
 
 export type JobResult = { job: string; ok: boolean; detail?: Record<string, number> };
 
@@ -182,7 +183,12 @@ const weeklyReportJob: SchedulerJob = {
   run: (db, now, config, scope) => sendWeeklyReports(db, config, now, undefined, scope),
 };
 
-export const SCHEDULER_JOBS: SchedulerJob[] = [followupsJob, remindersJob, waitlistJob, reviewsJob, outboxJob, campaignsJob, budgetJob, testBookingsJob, overageJob, calendarJob, weeklyReportJob, metaTemplatesJob, leadContactJob, depositsJob];
+const deletionJob: SchedulerJob = {
+  name: "business-deletion",
+  run: (db, now, config, scope) => purgeDueDeletions(db, config, now, scope),
+};
+
+export const SCHEDULER_JOBS: SchedulerJob[] = [followupsJob, remindersJob, waitlistJob, reviewsJob, outboxJob, campaignsJob, budgetJob, testBookingsJob, overageJob, calendarJob, weeklyReportJob, metaTemplatesJob, leadContactJob, depositsJob, deletionJob];
 
 /** Führt alle Jobs nacheinander aus; ein Fehler in einem Job stoppt die anderen nicht. */
 export async function runSchedulerTick(

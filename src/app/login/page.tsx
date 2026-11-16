@@ -42,6 +42,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
               <p className="text-xs text-muted-foreground">Ohne Passwort: Du siehst einen fiktiven Betrieb mit Beispieldaten. Die Demo wird stündlich zurückgesetzt.</p>
             </div>
           )}
+          {grund === "link-abgelaufen" && <p className="mt-3 rounded-lg bg-muted p-3 text-sm">Der Link ist abgelaufen oder wurde schon benutzt. Starte die Änderung in den Einstellungen bitte noch einmal.</p>}
           {grund === "passwort-neu" && <p className="mt-3 rounded-lg bg-muted p-3 text-sm">Dein neues Passwort ist gespeichert. Melde dich bitte in der App deines Betriebs an.</p>}
           {grund === "demo-limit" && <p className="mt-3 rounded-lg bg-muted p-3 text-sm">Zu viele Aufrufe in kurzer Zeit. Bitte versuch es in ein paar Minuten noch einmal.</p>}
           {grund === "demo-fehler" && <p className="mt-3 rounded-lg bg-muted p-3 text-sm">Die Demo ließ sich gerade nicht öffnen. Bitte versuch es noch einmal.</p>}

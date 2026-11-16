@@ -1,0 +1,8 @@
+<!-- Vorlage „Change Email Address“ – in Supabase unter Authentication → Emails eintragen (siehe docs/SECURITY.md). -->
+<!-- Supabase schickt sie an die bisherige UND an die neue Adresse, jeweils mit eigenem Link. Eingelöst wird per Knopf in der App. -->
+<h2>E-Mail-Adresse für Tresen AI ändern</h2>
+<p>Hallo,</p>
+<p>für dein Konto bei Tresen AI soll die E-Mail-Adresse von {{ .Email }} auf {{ .NewEmail }} geändert werden. Bitte bestätige das mit diesem Link – er gilt eine Stunde und nur einmal:</p>
+<p><a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&amp;type=email_change">Änderung bestätigen</a></p>
+<p>Die Änderung gilt erst, wenn sie an beiden Adressen bestätigt ist. Warst du das nicht? Dann öffne den Link nicht und ändere bitte dein Passwort.</p>
+<p>Dein Tresen-AI-Team</p>

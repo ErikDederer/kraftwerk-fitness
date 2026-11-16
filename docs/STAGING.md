@@ -17,6 +17,7 @@ Solange es keinen zahlenden Betrieb gibt, teilen sich öffentliche Demo und Echt
 | `ASSISTANT_PROVIDER` | `mock` | `anthropic` (nach Freigabe) |
 | `APP_BASE_URL` | `https://tresen-ai.onrender.com` | `https://app.<domain>` |
 | `SEED_STAFF_PASSWORD` | gesetzt (Reset stellt es wieder her) | leer |
+| `TRUSTED_PROXY_HEADER` | `x-forwarded-for` – Prüfung: `/api/health` zeigt in der Demo `client_ip` (Kopfzeile, erkannt ja/nein, Anzahl Einträge; nie die Adresse) | `x-real-ip` (Caddy) |
 | Stripe, Meta, SMTP, Kalender, `REDIS_URL` | leer | gesetzt |
 | Supabase-Werte, `APP_ENCRYPTION_KEY` | dieselben wie im Echtbetrieb | dieselben |
 | `CRON_SECRET` | eigener Wert | eigener Wert |

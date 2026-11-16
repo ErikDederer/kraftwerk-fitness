@@ -250,6 +250,10 @@ otp_expiry = 3600
 subject = "Neues Passwort für Tresen AI"
 content_path = "./supabase/templates/recovery.html"
 
+[auth.email.template.email_change]
+subject = "E-Mail-Adresse für Tresen AI ändern"
+content_path = "./supabase/templates/email_change.html"
+
 # Uncomment to customize email template
 # [auth.email.template.invite]
 # subject = "You have been invited"

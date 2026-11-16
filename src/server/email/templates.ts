@@ -91,3 +91,25 @@ export function weeklyReportEmail(input: {
     ...layout("Deine Woche mit Tresen AI", paragraphs, { label: s.openHandoffs > 0 ? "Wartende Gespräche ansehen" : "Zur Übersicht", url: `${input.baseUrl}/${s.openHandoffs > 0 ? "gespraeche" : "start"}` }, `${FOOTER} Den Wochenbericht kannst du unter Einstellungen → Verbindungen abbestellen.`),
   };
 }
+
+const dateDe = (d: Date) => d.toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Berlin" });
+
+/** Löschung beauftragt: Datum, was passiert, wie man es zurücknimmt. */
+export function deletionRequestedEmail(input: { to: string[]; businessName: string; purgeAfter: Date; baseUrl: string }): EmailMessage {
+  const paragraphs = [
+    `Du hast beauftragt, ${input.businessName} bei Tresen AI zu löschen. Am ${dateDe(input.purgeAfter)} löschen wir den Betrieb mit allen Kontakten, Gesprächen, Buchungen, Anfragen und Einwilligungen endgültig.`,
+    "Dein Abo endet zum Ende des bezahlten Zeitraums; es wird nichts mehr abgebucht. Bis zur Löschung kannst du deine Daten unter Einstellungen → Daten & Konto herunterladen.",
+    "Hast du es dir anders überlegt? Bis zu diesem Tag kannst du die Löschung dort mit einem Klick zurücknehmen. Warst du das nicht, ändere bitte sofort dein Passwort.",
+  ];
+  return { to: input.to, subject: "Tresen AI: Löschung deines Betriebs beauftragt", ...layout("Löschung beauftragt", paragraphs, { label: "Daten & Konto öffnen", url: `${input.baseUrl}/einstellungen#daten` }, FOOTER) };
+}
+
+/** Löschung ausgeführt (die Adresse stammt aus der Zeit vor dem Löschen). */
+export function deletionCompletedEmail(input: { to: string[]; businessName: string; accountDeleted: boolean; baseUrl: string }): EmailMessage {
+  const paragraphs = [
+    `${input.businessName} ist bei Tresen AI gelöscht – mit allen Kontakten, Gesprächen, Buchungen, Anfragen und Einwilligungen.`,
+    input.accountDeleted ? "Da zu deinem Konto kein weiterer Betrieb gehört, haben wir auch deine Anmeldung gelöscht." : "Deine Anmeldung bleibt bestehen, weil noch andere Betriebe dazugehören.",
+    "Rechnungen bewahren wir nur so lange auf, wie das Gesetz es verlangt.",
+  ];
+  return { to: input.to, subject: "Tresen AI: Dein Betrieb ist gelöscht", ...layout("Betrieb gelöscht", paragraphs, { label: "Tresen AI", url: input.baseUrl }, FOOTER) };
+}

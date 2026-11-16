@@ -25,6 +25,22 @@ export function trustedProxyHeader(): TrustedProxyHeader {
   return (TRUSTED_PROXY_HEADERS as readonly string[]).includes(v ?? "") ? (v as TrustedProxyHeader) : "x-forwarded-for";
 }
 
+/**
+ * Zum Prüfen der Einstellung (in der Demo über /api/health): aus welcher Kopfzeile die Adresse kommt,
+ * ob dort eine gültige Adresse stand und wie viele Einträge x-forwarded-for hatte – nie die Adresse selbst.
+ */
+export type ClientIpInfo = { header: TrustedProxyHeader; configured: boolean; recognized: boolean; forwarded_for_entries: number };
+
+export function clientIpInfo(get: (name: string) => string | null, mode: TrustedProxyHeader = trustedProxyHeader()): ClientIpInfo {
+  const xff = get("x-forwarded-for");
+  return {
+    header: mode,
+    configured: Boolean(process.env.TRUSTED_PROXY_HEADER),
+    recognized: clientIpFrom(get, mode) !== "unbekannt",
+    forwarded_for_entries: xff ? xff.split(",").filter((s) => s.trim()).length : 0,
+  };
+}
+
 /** Für Server Actions und Route Handler. */
 export async function clientIp(): Promise<string> {
   const h = await headers();
