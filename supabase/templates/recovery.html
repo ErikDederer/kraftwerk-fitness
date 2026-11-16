@@ -1,0 +1,8 @@
+<!-- Vorlage „Reset Password“ – in Supabase unter Authentication → Emails → Reset Password eintragen (siehe docs/SECURITY.md). -->
+<!-- Der Link führt über die App (Knopf statt automatischem Einlösen), damit Link-Scanner ihn nicht verbrauchen. -->
+<h2>Neues Passwort für Tresen AI</h2>
+<p>Hallo,</p>
+<p>für dein Konto bei Tresen AI wurde ein neues Passwort angefordert. Mit diesem Link legst du es fest – er gilt eine Stunde und nur einmal:</p>
+<p><a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&amp;type=recovery">Neues Passwort festlegen</a></p>
+<p>Warst du das nicht? Dann ignoriere diese E-Mail einfach – dein bisheriges Passwort bleibt gültig.</p>
+<p>Dein Tresen-AI-Team</p>

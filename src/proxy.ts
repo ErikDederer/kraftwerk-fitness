@@ -5,7 +5,7 @@ import { buildCsp, newNonce } from "@/lib/csp";
 
 // Öffentliche Seiten: Landingpage, Branchen-Unterseiten (inkl. Vorschaubild), Rechtstexte, Sitemap
 const PUBLIC_EXACT = ["/", "/impressum", "/datenschutzerklaerung", "/agb", "/sitemap.xml", "/robots.txt", ...LANDING_SLUGS.flatMap((s) => [`/${s}`, `/${s}/opengraph-image`])];
-const PUBLIC_PATHS = ["/login", "/mitgliedschaft/", "/api/health", "/api/cron/", "/api/channels/", "/api/mcp", "/api/stripe/", "/api/ical/", "/registrieren", "/einladung", "/zahlung"];
+const PUBLIC_PATHS = ["/login", "/mitgliedschaft/", "/api/health", "/api/cron/", "/api/channels/", "/api/mcp", "/api/stripe/", "/api/ical/", "/registrieren", "/einladung", "/zahlung", "/passwort-vergessen", "/passwort/neu", "/auth/bestaetigen"];
 
 const COOKIE_OPTIONS = {
   httpOnly: true,
