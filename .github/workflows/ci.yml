@@ -45,7 +45,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Lokales Supabase starten (Migrationen werden angewendet)
-        run: pnpm exec supabase start -x studio,imgproxy,mailpit,logflare,vector,supavisor
+        run: pnpm exec supabase start -x studio,imgproxy,logflare,vector,supavisor
       - name: Env für Tests erzeugen (nur lokale CI-Schlüssel)
         run: scripts/local-env.sh demo
       - name: Generierte DB-Typen sind aktuell
