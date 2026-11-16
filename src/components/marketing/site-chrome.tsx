@@ -31,7 +31,7 @@ export function SiteFooter({ branches }: { branches?: { slug: string; name: stri
           <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
             {branches.map((b) => (
               <li key={b.slug}>
-                <Link href={`/${b.slug}`} className="hover:text-foreground hover:underline">
+                <Link href={`/${b.slug}`} className="inline-flex min-h-6 items-center hover:text-foreground hover:underline">
                   {b.name}
                 </Link>
               </li>

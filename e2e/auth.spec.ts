@@ -169,6 +169,18 @@ test("Rechtstexte: alle sechs Seiten öffentlich, als Entwurf gekennzeichnet, ni
   await expect(page.getByText("Daten in der EU (Frankfurt) gespeichert").first()).toBeVisible();
 });
 
+test("Footer: jeder Link ist mindestens 24 px hoch (WCAG 2.5.8), auch bei 375 px", async ({ page }) => {
+  for (const width of [1280, 375]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const path of ["/", "/hotel", "/impressum"]) {
+      await page.goto(path);
+      const heights = await page.locator("footer a").evaluateAll((links) => links.map((a) => [a.textContent?.trim(), Math.round(a.getBoundingClientRect().height)] as const));
+      expect(heights.length, path).toBeGreaterThan(2);
+      for (const [text, h] of heights) expect(h, `${path} @${width}: ${text}`).toBeGreaterThanOrEqual(24);
+    }
+  }
+});
+
 test("Landingpage: Barrierefreiheit (axe, WCAG A/AA)", async ({ page }) => {
   // Geprüft wird der Endzustand – nicht ein halb eingeblendeter Beispiel-Chat
   await page.emulateMedia({ reducedMotion: "reduce" });
