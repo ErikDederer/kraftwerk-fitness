@@ -1,12 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { LANDING_SLUGS } from "@/domain/landing";
-import { LEGAL_PATHS } from "@/domain/legal";
 import { buildCsp, newNonce } from "@/lib/csp";
-
-// Öffentliche Seiten: Landingpage, Branchen-Unterseiten (inkl. Vorschaubild), Rechtstexte, Sitemap
-const PUBLIC_EXACT = ["/", ...LEGAL_PATHS, "/sitemap.xml", "/robots.txt", ...LANDING_SLUGS.flatMap((s) => [`/${s}`, `/${s}/opengraph-image`])];
-const PUBLIC_PATHS = ["/login", "/mitgliedschaft/", "/api/health", "/api/cron/", "/api/channels/", "/api/mcp", "/api/stripe/", "/api/ical/", "/registrieren", "/einladung", "/zahlung", "/passwort-vergessen", "/passwort/neu", "/auth/bestaetigen"];
+import { routeAccess } from "@/lib/route-access";
 
 const COOKIE_OPTIONS = {
   httpOnly: true,
@@ -16,7 +11,8 @@ const COOKIE_OPTIONS = {
 };
 
 /**
- * Aktualisiert die Supabase-Session und leitet nicht angemeldete Personen zum Login.
+ * Aktualisiert die Supabase-Session und leitet nicht angemeldete Personen aus geschützten Bereichen zum Login.
+ * Unbekannte Pfade gehen ohne Umleitung weiter und enden in der 404-Seite (auch ohne Anmeldung).
  * Die eigentliche Autorisierung erfolgt zusätzlich serverseitig in jeder Seite/Aktion
  * (der Proxy ist nur eine erste Schranke).
  */
@@ -56,8 +52,7 @@ export async function proxy(request: NextRequest) {
 
   const { data } = await supabase.auth.getClaims();
   const path = request.nextUrl.pathname;
-  const isPublic = PUBLIC_EXACT.includes(path) || PUBLIC_PATHS.some((p) => path.startsWith(p));
-  if (!data?.claims && !isPublic) {
+  if (!data?.claims && routeAccess(path) === "protected") {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/login";
     loginUrl.search = "";

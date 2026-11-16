@@ -3,8 +3,7 @@ import { expect, test } from "@playwright/test";
 test("Kanäle: Team-Inbox-Verknüpfung ändern und Webhook-URL einmalig sehen", async ({ page }) => {
   await page.goto("/einstellungen");
   await expect(page.getByRole("heading", { level: 1, name: "Einstellungen" })).toBeVisible();
-  await page.getByText("Erweitert", { exact: true }).click();
-  const adv = page.locator("details", { hasText: "Technische Einstellungen" });
+  const adv = page.locator("#erweitert");
 
   // Das Demo-Studio ist bereits verknüpft (Seed) – Account ändern und Webhook-URL neu erzeugen
   await adv.getByLabel("Inbox-Account-ID").fill(String(700000 + Math.floor(Math.random() * 99999)));
@@ -17,14 +16,12 @@ test("Kanäle: Team-Inbox-Verknüpfung ändern und Webhook-URL einmalig sehen", 
 
   await page.reload();
   await expect(page.getByRole("list", { name: "Kanäle" }).getByRole("listitem", { name: "WhatsApp" })).toBeVisible();
-  await page.getByText("Erweitert", { exact: true }).click();
   await expect(page.getByText("Webhook-URL für den Agent Bot")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Webhook-URL neu erzeugen" })).toBeVisible();
 });
 
 test("MCP: Zugang erzeugen und Werkzeuge über /api/mcp abrufen", async ({ page, request }) => {
   await page.goto("/einstellungen");
-  await page.getByText("Erweitert", { exact: true }).click();
   const agentName = `E2E-Agent ${Date.now()}`;
   await page.getByLabel("Name des Zugangs").fill(agentName);
   await page.getByRole("button", { name: "Zugang erzeugen" }).click();
@@ -72,8 +69,10 @@ test("Kanal-Assistent: eine Karte je Kanal, ein Knopf, Website-Code ohne technis
   }
   for (const name of ["WhatsApp", "Instagram", "Messenger", "Website-Chat"]) await expect(cards.getByRole("listitem", { name })).toBeVisible();
   // Keine IDs/Tokens außerhalb von „Erweitert“
-  await expect(page.getByLabel("Inbox-Account-ID")).toBeHidden();
-  await expect(page.getByLabel("Bot-Token")).toBeHidden();
+  await expect(page.locator("#kanaele").getByLabel("Inbox-Account-ID")).toHaveCount(0);
+  await expect(page.locator("#kanaele").getByLabel("Bot-Token")).toHaveCount(0);
+  await expect(page.locator("#verbindungen").getByLabel("Inbox-Account-ID")).toHaveCount(0);
+  await expect(page.locator("#erweitert").getByLabel("Inbox-Account-ID")).toBeVisible();
 
   // Verbunden: Konto sichtbar, „Trennen“ mit Bestätigung, danach wieder verbinden
   const insta = cards.getByRole("listitem", { name: "Instagram" });

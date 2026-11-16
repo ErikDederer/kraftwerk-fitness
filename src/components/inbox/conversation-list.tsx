@@ -14,10 +14,11 @@ import type { ConversationListItem } from "@/server/queries/inbox";
 
 const FILTERS: (ConversationStatus | "all")[] = ["all", "team_required", "ai_active", "team_active", "awaiting_reply", "closed"];
 
-function href(params: { c?: string; q?: string; status?: string }) {
+function href(params: { c?: string; q?: string; status?: string; test?: boolean }) {
   const sp = new URLSearchParams();
   if (params.q) sp.set("q", params.q);
   if (params.status && params.status !== "all") sp.set("status", params.status);
+  if (params.test) sp.set("test", "1");
   if (params.c) sp.set("c", params.c);
   const s = sp.toString();
   return `/gespraeche${s ? `?${s}` : ""}`;
@@ -29,14 +30,17 @@ export function ConversationList({
   selectedId,
   q,
   status,
+  test = false,
 }: {
   items: ConversationListItem[];
   nextCursor: string | null;
   selectedId?: string;
   q?: string;
   status?: ConversationStatus;
+  /** nur Testgespräche (Testchat/Simulator); sonst sind sie ausgeblendet */
+  test?: boolean;
 }) {
-  const loadMore = useCallback((cursor: string) => fetchConversationsPage({ q, status, cursor }), [q, status]);
+  const loadMore = useCallback((cursor: string) => fetchConversationsPage({ q, status, cursor, test }), [q, status, test]);
   const getKey = useCallback((c: ConversationListItem) => c.id, []);
   // Live: erste Seite neu laden und oben einmischen (geänderte Gespräche wandern nach oben)
   const [firstPage, setFirstPage] = useState(items);
@@ -49,6 +53,7 @@ export function ConversationList({
     const p = new URLSearchParams({ kind: "conversations" });
     if (q) p.set("q", q);
     if (status) p.set("status", status);
+    if (test) p.set("test", "1");
     const res = await fetch(`/api/live/data?${p}`, { cache: "no-store" });
     if (res.ok) setFirstPage(((await res.json()) as { items: ConversationListItem[] }).items);
   });
@@ -58,9 +63,10 @@ export function ConversationList({
       <form action="/gespraeche" role="search" className="space-y-2 border-b p-3">
         <SearchInput id="inbox-search" label="Gespräche durchsuchen" placeholder="Name suchen …" reset={["c"]} />
         {status && <input type="hidden" name="status" value={status} />}
+        {test && <input type="hidden" name="test" value="1" />}
         <nav aria-label="Nach Status filtern" className="flex flex-wrap gap-1">
           {FILTERS.map((f) => {
-            const active = (status ?? "all") === f;
+            const active = !test && (status ?? "all") === f;
             return (
               <Link
                 key={f}
@@ -75,6 +81,17 @@ export function ConversationList({
               </Link>
             );
           })}
+          <Link
+            href={href({ q, test: !test, status })}
+            aria-current={test ? "true" : undefined}
+            title="Gespräche aus Testchat und Simulator – standardmäßig ausgeblendet"
+            className={cn(
+              "rounded-full border border-dashed px-2.5 py-0.5 text-xs font-medium transition-colors",
+              test ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-muted",
+            )}
+          >
+            Test
+          </Link>
         </nav>
       </form>
       {items.length === 0 ? (
@@ -82,7 +99,7 @@ export function ConversationList({
       ) : (
         <VirtualList
           // neue Suche/Filter → neue Liste (Cursor gilt nur für dieselbe Abfrage)
-          key={`${q ?? ""}|${status ?? ""}`}
+          key={`${q ?? ""}|${status ?? ""}|${test ? "test" : ""}`}
           initialItems={firstPage}
           initialCursor={nextCursor}
           loadMore={loadMore}
@@ -93,7 +110,7 @@ export function ConversationList({
             const active = c.id === selectedId;
             return (
               <Link
-                href={href({ c: c.id, q, status })}
+                href={href({ c: c.id, q, status, test })}
                 aria-current={active ? "page" : undefined}
                 className={cn("block border-b px-3 py-2.5 transition-colors hover:bg-muted/60", active && "bg-accent/70 hover:bg-accent")}
               >

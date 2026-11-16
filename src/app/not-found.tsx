@@ -16,7 +16,7 @@ export default function NotFound() {
         <h1 className="mt-6 text-xl font-semibold">Diese Seite gibt es nicht</h1>
         <p className="mt-2 text-sm text-muted-foreground">Vielleicht ist der Link veraltet oder vertippt. Von der Startseite aus findest du alles wieder.</p>
         <Button asChild className="mt-6">
-          <Link href="/start">Zur Startseite</Link>
+          <Link href="/">Zur Startseite</Link>
         </Button>
       </div>
     </main>

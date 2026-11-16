@@ -1,7 +1,7 @@
 import { DepositConnect } from "@/components/connections/deposit-connect";
 import { DepositSettings } from "@/components/connections/deposit-settings";
 import type { Metadata } from "next";
-import { AlertTriangle, ChevronDown } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import { OveragePolicyForm } from "@/components/campaigns/forms";
 import { ChannelCards } from "@/components/channels/channel-cards";
 import { ChatwootLinkForm } from "@/components/channels/chatwoot-link-form";
@@ -20,6 +20,7 @@ import { AccountCard } from "@/components/settings/account-card";
 import { DataCard } from "@/components/settings/data-card";
 import { MfaCard } from "@/components/settings/mfa-card";
 import { OpeningHoursCard } from "@/components/settings/opening-hours-card";
+import { SettingsTabs } from "@/components/settings/settings-tabs";
 import { RetentionForm } from "@/components/privacy/retention-form";
 import { TeamManager } from "@/components/team/team-manager";
 import { formatBerlin } from "@/lib/time";
@@ -61,6 +62,8 @@ const CONNECTION_NOTICES: Record<string, { ok: boolean; text: string }> = {
 export default async function EinstellungenPage({ searchParams }: PageProps<"/einstellungen">) {
   const ctx = await requireStaffPage();
   const { abo, verbindung, konto } = await searchParams;
+  // Rückkehr von Stripe bzw. aus der Bestätigungs-E-Mail: gleich im passenden Tab (der Anker in der Adresse hat Vorrang)
+  const initialTab = abo ? "tarif" : konto ? "konto" : "kanaele";
   const canEdit = ctx.role === "owner" || ctx.role === "admin";
   const { data: me } = await ctx.db.auth.getUser();
   const accountBlocked = publicDemoBlock(ctx.config)?.error ?? null;
@@ -126,237 +129,276 @@ export default async function EinstellungenPage({ searchParams }: PageProps<"/ei
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <PageHeader title="Einstellungen" description="Kanäle, Abo, Team und Aufbewahrung." />
+      <PageHeader title="Einstellungen" description="Kanäle, Öffnungszeiten, Team, Tarif, dein Konto und Daten." />
+      <SettingsTabs
+        initial={initialTab}
+        tabs={[
+          {
+            id: "kanaele",
+            label: "Kanäle",
+            content: (
+              <>
+                <Card id="kanaele" title="Kanäle">
+                  <p className="mb-3 text-sm text-muted-foreground">Verbinde die Kanäle, über die dir Kund·innen schreiben.</p>
+                  <ChannelCards
+                    {...channels}
+                    isDemo={c.isDemo}
+                    inboxUrl={c.chatwoot.publicUrl ?? null}
+                    metaReady={{ whatsapp: Boolean(c.meta?.appId && c.meta.embeddedSignupConfigId), social: Boolean(c.meta?.appId) }}
+                    canEdit={canEdit}
+                  />
+                  {(failed ?? 0) > 0 && (
+                    <p className="mt-3 flex gap-2 text-sm text-status-team-required">
+                      <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden /> {failed} Nachricht{failed === 1 ? "" : "en"} nicht zugestellt – wir versuchen es automatisch erneut.
+                    </p>
+                  )}
+                </Card>
 
-      <Card id="kanaele" title="Kanäle">
-        <p className="mb-3 text-sm text-muted-foreground">Verbinde die Kanäle, über die dir Kund·innen schreiben.</p>
-        <ChannelCards
-          {...channels}
-          isDemo={c.isDemo}
-          inboxUrl={c.chatwoot.publicUrl ?? null}
-          metaReady={{ whatsapp: Boolean(c.meta?.appId && c.meta.embeddedSignupConfigId), social: Boolean(c.meta?.appId) }}
-          canEdit={canEdit}
-        />
-        {(failed ?? 0) > 0 && (
-          <p className="mt-3 flex gap-2 text-sm text-status-team-required">
-            <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden /> {failed} Nachricht{failed === 1 ? "" : "en"} nicht zugestellt – wir versuchen es automatisch erneut.
-          </p>
-        )}
-      </Card>
-
-      <Card id="oeffnungszeiten" title="Öffnungszeiten & Feiertage">
-        <OpeningHoursCard ctx={ctx} canEdit={canEdit} />
-      </Card>
-
-      <Card id="tarif" title="Tarif & Budget">
-        {abo === "erfolg" && (
-          <p role="status" className="mb-3 text-sm">
-            Danke! Deine Zahlung wird bestätigt – das kann einen Moment dauern.
-          </p>
-        )}
-        {abo === "abgebrochen" && (
-          <p role="status" className="mb-3 text-sm text-muted-foreground">
-            Der Bezahlvorgang wurde abgebrochen. Du kannst es jederzeit erneut versuchen.
-          </p>
-        )}
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-          <dt className="text-muted-foreground">Tarif</dt>
-          <dd>{billing.plan ? `${billing.plan.name} · ${eur(billing.plan.monthly_price_cents / 100)} im Monat` : "Kein Abo"}</dd>
-          <dt className="text-muted-foreground">Inklusive</dt>
-          <dd>{eur(b.budgetEur)} für WhatsApp und Assistentin</dd>
-          <dt className="text-muted-foreground">Verbraucht</dt>
-          <dd>
-            {eur(b.spentEur)} seit {formatBerlin(new Date(`${billing.periodStart}T12:00:00Z`), "d. MMMM")} ({b.percent.toLocaleString("de-DE")} %)
-          </dd>
-        </dl>
-        <div
-          className="mt-3 h-2 overflow-hidden rounded bg-muted"
-          role="progressbar"
-          aria-label="Budgetverbrauch"
-          aria-valuenow={Math.min(100, b.percent)}
-          aria-valuemin={0}
-          aria-valuemax={100}
-        >
-          <div className={b.percent >= 100 ? "h-full bg-destructive" : b.percent >= 80 ? "h-full bg-status-team-required" : "h-full bg-primary"} style={{ width: `${Math.min(100, b.percent)}%` }} />
-        </div>
-        {b.thresholds.length > 0 && (
-          <p role="alert" className="mt-3 text-sm text-status-team-required">
-            {b.percent >= 100
-              ? b.marketingAllowed
-                ? `Budget überschritten – ${eur(b.overageEur)} werden zusätzlich abgerechnet.`
-                : "Budget aufgebraucht – Werbe-Nachrichten pausieren. Antworten an Kund·innen laufen weiter."
-              : "80 % des Budgets erreicht."}
-          </p>
-        )}
-        <div className="mt-4 max-w-md">
-          <OveragePolicyForm initial={billing.policy} disabled={!billing.plan} />
-        </div>
-        {(overages ?? []).length > 0 && (
-          <div className="mt-4">
-            <h3 className="text-sm font-semibold">Mehrverbrauch</h3>
-            <ul className="mt-1 space-y-1 text-sm" aria-label="Mehrverbrauch je Monat">
-              {(overages ?? []).map((o) => (
-                <li key={o.period} className="flex flex-wrap justify-between gap-x-4 text-muted-foreground">
-                  <span>
-                    {formatBerlin(new Date(`${o.period}-15T12:00:00Z`), "MMMM yyyy")}: <span className="font-medium text-foreground tabular-nums">{(o.amount_cents / 100).toLocaleString("de-DE", { style: "currency", currency: "EUR" })}</span>{" "}
-                    über dem inklusiven Budget
-                  </span>
-                  <span>{o.status === "invoiced" ? "kommt auf deine nächste Rechnung" : "wird noch berechnet"}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-        {ctx.role === "owner" && (
-          <div className="mt-4">
-            <BillingStep status={sub?.status ?? null} hasStripe={Boolean(c.stripe?.secretKey)} hasCustomer={Boolean(sub?.billing_accounts?.stripe_customer_id)} />
-          </div>
-        )}
-      </Card>
-
-      {(
-        <Card id="verbindungen" title="Verbindungen">
-          <p className="mb-3 text-sm text-muted-foreground">Was mit Tresen verbunden ist – und ob es läuft.</p>
-          {connectionNotice && (
-            <p role="status" className={`mb-3 rounded-lg border p-3 text-sm ${connectionNotice.ok ? "bg-status-ai-bg" : "bg-status-team-required-bg"}`}>
-              {connectionNotice.text}
-            </p>
-          )}
-          <ConnectionsList
-            items={connectors}
-            actions={(c) =>
-              c.manageable && c.state !== "unavailable" ? (
-                c.key === "meta" ? <MetaConnect state={c.state} /> : c.key === "anzahlung" ? <DepositConnect state={c.state} /> : <ConnectionActions provider={c.key} name={c.name} state={c.state} />
-              ) : null
-            }
-          />
-          {ctx.branch.booking_model !== "lead" && (
-            <CalendarFeeds
-              bookingPlural={ctx.branch.vocabulary.booking_plural}
-              resources={(feedResources ?? []).map((r) => ({ id: r.id, name: r.name }))}
-              feeds={(feeds ?? []).map((f) => ({
-                id: f.id,
-                resourceName: (feedResources ?? []).find((r) => r.id === f.resource_id)?.name ?? null,
-                createdAt: formatBerlin(new Date(f.created_at), "dd.MM.yyyy"),
-                lastUsedAt: f.last_used_at ? formatBerlin(new Date(f.last_used_at), "dd.MM. HH:mm") : null,
-              }))}
-            />
-          )}
-          {connectors.some((c) => c.key === "anzahlung" && c.state === "connected") && (
-            <DepositSettings
-              services={(depositServices ?? []).map((s) => ({ id: s.id, name: s.name, euros: s.deposit_cents ? (s.deposit_cents / 100).toLocaleString("de-DE", { minimumFractionDigits: s.deposit_cents % 100 ? 2 : 0 }) : "" }))}
-              holdMinutes={business?.deposit_hold_minutes ?? 120}
-              canEdit={canEdit}
-            />
-          )}
-          <LeadContactSetting initial={[60, 120, 1440].includes(business?.lead_contact_after_minutes ?? -1) ? business!.lead_contact_after_minutes : business?.lead_contact_after_minutes == null ? null : 120} canEdit={canEdit} />
-          <WeeklyReportToggle initial={business?.weekly_report_enabled ?? true} canEdit={canEdit} />
-        </Card>
-      )}
-
-      <Card id="sicherheit" title="Sicherheit deines Kontos">
-        <MfaCard enabled={mfaEnabled} recommended={ctx.role === "owner"} />
-      </Card>
-
-      {accountCard}
-
-      <Card id="team" title="Team">
-        <TeamManager
-          members={(team ?? []).map((m) => ({ userId: m.user_id, name: m.display_name, role: m.role as StaffRole, roleLabel: ROLE_LABELS[m.role as StaffRole] ?? m.role }))}
-          invitations={(invitations ?? []).map((i) => ({ id: i.id, email: i.email, roleLabel: ROLE_LABELS[i.role as StaffRole] ?? i.role, expiresAt: i.expires_at }))}
-          currentUserId={ctx.userId}
-          isDemo={c.isDemo}
-        />
-      </Card>
-
-      <Card id="aufbewahrung" title="Datenaufbewahrung">
-        <p className="mb-3 text-sm text-muted-foreground">Wie lange abgeschlossene Gespräche gespeichert bleiben. Ohne Angabe wird nichts automatisch gelöscht.</p>
-        <RetentionForm days={business?.retention_days_closed_conversations ?? null} canEdit={canEdit} />
-      </Card>
-
-      {ctx.role === "owner" && (
-        <Card id="daten" title="Daten & Konto">
-          <DataCard
-            businessName={ctx.businessName}
-            pendingUntil={deletion ? formatBerlin(new Date(deletion.purgeAfter), "d. MMMM yyyy") : null}
-            blocked={accountBlocked}
-          />
-        </Card>
-      )}
-
-      <details className="group rounded-xl border bg-card p-5">
-        <summary className="flex cursor-pointer list-none items-center justify-between font-semibold">
-          Erweitert
-          <ChevronDown className="size-4 transition group-open:rotate-180" aria-hidden />
-        </summary>
-        <div className="mt-4 space-y-8">
-          <p className="text-sm text-muted-foreground">Technische Einstellungen. Normalerweise musst du hier nichts ändern.</p>
-
-          {business && (
-            <section className="space-y-2">
-              <h3 className="text-sm font-semibold">Betrieb & Buchungssoftware</h3>
-              <ProfileForm
-                initial={{
-                  name: business.name,
-                  assistant_name: business.assistant_name,
-                  address_form: business.address_form === "sie" ? "sie" : "du",
-                  crm_provider: business.crm_provider === "magicline" ? "magicline" : "internal",
-                }}
-                canEdit={canEdit}
-              />
-            </section>
-          )}
-
-          <section className="space-y-2">
-            <h3 className="text-sm font-semibold">Team-Inbox (technische Verbindung)</h3>
-            <p className="text-xs text-muted-foreground">Wird bei der Registrierung automatisch angelegt. Nur ändern, wenn der Support dich darum bittet.</p>
-            <ChatwootLinkForm
-              webhookBase={`${c.baseUrl}/api/channels/chatwoot/`}
-              initial={
-                link
-                  ? {
-                      accountId: String(link.account_id),
-                      handoffTeamId: link.handoff_team_id ? String(link.handoff_team_id) : "",
-                      handoffLabel: link.handoff_label,
-                      whatsappInboxId: link.whatsapp_inbox_id ? String(link.whatsapp_inbox_id) : "",
-                      status: link.status === "disabled" ? "disabled" : "active",
+                <Card id="verbindungen" title="Verbindungen">
+                  <p className="mb-3 text-sm text-muted-foreground">Was mit Tresen verbunden ist – und ob es läuft.</p>
+                  {connectionNotice && (
+                    <p role="status" className={`mb-3 rounded-lg border p-3 text-sm ${connectionNotice.ok ? "bg-status-ai-bg" : "bg-status-team-required-bg"}`}>
+                      {connectionNotice.text}
+                    </p>
+                  )}
+                  <ConnectionsList
+                    items={connectors}
+                    actions={(c) =>
+                      c.manageable && c.state !== "unavailable" ? (
+                        c.key === "meta" ? <MetaConnect state={c.state} /> : c.key === "anzahlung" ? <DepositConnect state={c.state} /> : <ConnectionActions provider={c.key} name={c.name} state={c.state} />
+                      ) : null
                     }
-                  : null
-              }
-            />
-          </section>
+                  />
+                  {ctx.branch.booking_model !== "lead" && (
+                    <CalendarFeeds
+                      bookingPlural={ctx.branch.vocabulary.booking_plural}
+                      resources={(feedResources ?? []).map((r) => ({ id: r.id, name: r.name }))}
+                      feeds={(feeds ?? []).map((f) => ({
+                        id: f.id,
+                        resourceName: (feedResources ?? []).find((r) => r.id === f.resource_id)?.name ?? null,
+                        createdAt: formatBerlin(new Date(f.created_at), "dd.MM.yyyy"),
+                        lastUsedAt: f.last_used_at ? formatBerlin(new Date(f.last_used_at), "dd.MM. HH:mm") : null,
+                      }))}
+                    />
+                  )}
+                  {connectors.some((c) => c.key === "anzahlung" && c.state === "connected") && (
+                    <DepositSettings
+                      services={(depositServices ?? []).map((s) => ({ id: s.id, name: s.name, euros: s.deposit_cents ? (s.deposit_cents / 100).toLocaleString("de-DE", { minimumFractionDigits: s.deposit_cents % 100 ? 2 : 0 }) : "" }))}
+                      holdMinutes={business?.deposit_hold_minutes ?? 120}
+                      canEdit={canEdit}
+                    />
+                  )}
+                  <LeadContactSetting initial={[60, 120, 1440].includes(business?.lead_contact_after_minutes ?? -1) ? business!.lead_contact_after_minutes : business?.lead_contact_after_minutes == null ? null : 120} canEdit={canEdit} />
+                  <WeeklyReportToggle initial={business?.weekly_report_enabled ?? true} canEdit={canEdit} />
+                </Card>
 
-          <section className="space-y-2">
-            <h3 className="text-sm font-semibold">KI-Agenten (MCP-Zugänge)</h3>
-            <McpTokens
-              endpoint={`${c.baseUrl}/api/mcp`}
-              tokens={(tokens ?? []).map((t) => ({
-                id: t.id,
-                name: t.name,
-                scopes: t.scopes,
-                createdAt: t.created_at,
-                lastUsed: t.last_used_at ? formatBerlin(new Date(t.last_used_at), "dd.MM.yyyy, HH:mm") : null,
-                revoked: Boolean(t.revoked_at),
-              }))}
-            />
-          </section>
+                <Card id="erweitert" title="Erweitert">
+                  <div className="space-y-8">
+                    <p className="text-sm text-muted-foreground">Technische Einstellungen. Normalerweise musst du hier nichts ändern.</p>
 
-          <section className="space-y-1 text-xs text-muted-foreground">
-            <h3 className="text-sm font-semibold text-foreground">Sprachmodell</h3>
-            <p>
-              {c.assistant.provider === "anthropic"
-                ? `Anthropic ${c.assistant.anthropicModel}`
-                : c.assistant.provider === "openai"
-                  ? `OpenAI ${c.assistant.openaiModel}`
-                  : "Demo-Modus ohne externes Sprachmodell"}{" "}
-              · max. {c.assistant.maxToolCalls} Werkzeugaufrufe je Nachricht · {c.assistant.timeoutMs / 1000} s Zeitlimit · Tageslimit {c.assistant.dailyModelCallLimit} Aufrufe
-            </p>
-            {(c.assistant.available?.length ?? 0) > 1 && (
-              <ModelProviderForm available={c.assistant.available!} current={business?.assistant_provider ?? null} defaultProvider={c.assistant.provider} />
-            )}
-          </section>
-        </div>
-      </details>
+                    {business && (
+                      <section className="space-y-2">
+                        <h3 className="text-sm font-semibold">Betrieb & Buchungssoftware</h3>
+                        <ProfileForm
+                          initial={{
+                            name: business.name,
+                            assistant_name: business.assistant_name,
+                            address_form: business.address_form === "sie" ? "sie" : "du",
+                            crm_provider: business.crm_provider === "magicline" ? "magicline" : "internal",
+                          }}
+                          canEdit={canEdit}
+                        />
+                      </section>
+                    )}
+
+                    <section className="space-y-2">
+                      <h3 className="text-sm font-semibold">Team-Inbox (technische Verbindung)</h3>
+                      <p className="text-xs text-muted-foreground">Wird bei der Registrierung automatisch angelegt. Nur ändern, wenn der Support dich darum bittet.</p>
+                      <ChatwootLinkForm
+                        webhookBase={`${c.baseUrl}/api/channels/chatwoot/`}
+                        initial={
+                          link
+                            ? {
+                                accountId: String(link.account_id),
+                                handoffTeamId: link.handoff_team_id ? String(link.handoff_team_id) : "",
+                                handoffLabel: link.handoff_label,
+                                whatsappInboxId: link.whatsapp_inbox_id ? String(link.whatsapp_inbox_id) : "",
+                                status: link.status === "disabled" ? "disabled" : "active",
+                              }
+                            : null
+                        }
+                      />
+                    </section>
+
+                    <section className="space-y-2">
+                      <h3 className="text-sm font-semibold">KI-Agenten (MCP-Zugänge)</h3>
+                      <McpTokens
+                        endpoint={`${c.baseUrl}/api/mcp`}
+                        tokens={(tokens ?? []).map((t) => ({
+                          id: t.id,
+                          name: t.name,
+                          scopes: t.scopes,
+                          createdAt: t.created_at,
+                          lastUsed: t.last_used_at ? formatBerlin(new Date(t.last_used_at), "dd.MM.yyyy, HH:mm") : null,
+                          revoked: Boolean(t.revoked_at),
+                        }))}
+                      />
+                    </section>
+
+                    <section className="space-y-1 text-xs text-muted-foreground">
+                      <h3 className="text-sm font-semibold text-foreground">Sprachmodell</h3>
+                      <p>
+                        {c.assistant.provider === "anthropic"
+                          ? `Anthropic ${c.assistant.anthropicModel}`
+                          : c.assistant.provider === "openai"
+                            ? `OpenAI ${c.assistant.openaiModel}`
+                            : "Demo-Modus ohne externes Sprachmodell"}{" "}
+                        · max. {c.assistant.maxToolCalls} Werkzeugaufrufe je Nachricht · {c.assistant.timeoutMs / 1000} s Zeitlimit · Tageslimit {c.assistant.dailyModelCallLimit} Aufrufe
+                      </p>
+                      {(c.assistant.available?.length ?? 0) > 1 && (
+                        <ModelProviderForm available={c.assistant.available!} current={business?.assistant_provider ?? null} defaultProvider={c.assistant.provider} />
+                      )}
+                    </section>
+                  </div>
+                </Card>
+              </>
+            ),
+          },
+          {
+            id: "oeffnungszeiten",
+            label: "Öffnungszeiten",
+            content: (
+              <>
+                <Card id="oeffnungszeiten" title="Öffnungszeiten & Feiertage">
+                  <OpeningHoursCard ctx={ctx} canEdit={canEdit} />
+                </Card>
+              </>
+            ),
+          },
+          {
+            id: "team",
+            label: "Team",
+            content: (
+              <>
+                <Card id="team" title="Team">
+                  <TeamManager
+                    members={(team ?? []).map((m) => ({ userId: m.user_id, name: m.display_name, role: m.role as StaffRole, roleLabel: ROLE_LABELS[m.role as StaffRole] ?? m.role }))}
+                    invitations={(invitations ?? []).map((i) => ({ id: i.id, email: i.email, roleLabel: ROLE_LABELS[i.role as StaffRole] ?? i.role, expiresAt: i.expires_at }))}
+                    currentUserId={ctx.userId}
+                    isDemo={c.isDemo}
+                  />
+                </Card>
+              </>
+            ),
+          },
+          {
+            id: "tarif",
+            label: "Tarif",
+            content: (
+              <>
+                <Card id="tarif" title="Tarif & Budget">
+                  {abo === "erfolg" && (
+                    <p role="status" className="mb-3 text-sm">
+                      Danke! Deine Zahlung wird bestätigt – das kann einen Moment dauern.
+                    </p>
+                  )}
+                  {abo === "abgebrochen" && (
+                    <p role="status" className="mb-3 text-sm text-muted-foreground">
+                      Der Bezahlvorgang wurde abgebrochen. Du kannst es jederzeit erneut versuchen.
+                    </p>
+                  )}
+                  <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+                    <dt className="text-muted-foreground">Tarif</dt>
+                    <dd>{billing.plan ? `${billing.plan.name} · ${eur(billing.plan.monthly_price_cents / 100)} im Monat` : "Kein Abo"}</dd>
+                    <dt className="text-muted-foreground">Inklusive</dt>
+                    <dd>{eur(b.budgetEur)} für WhatsApp und Assistentin</dd>
+                    <dt className="text-muted-foreground">Verbraucht</dt>
+                    <dd>
+                      {eur(b.spentEur)} seit {formatBerlin(new Date(`${billing.periodStart}T12:00:00Z`), "d. MMMM")} ({b.percent.toLocaleString("de-DE")} %)
+                    </dd>
+                  </dl>
+                  <div
+                    className="mt-3 h-2 overflow-hidden rounded bg-muted"
+                    role="progressbar"
+                    aria-label="Budgetverbrauch"
+                    aria-valuenow={Math.min(100, b.percent)}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                  >
+                    <div className={b.percent >= 100 ? "h-full bg-destructive" : b.percent >= 80 ? "h-full bg-status-team-required" : "h-full bg-primary"} style={{ width: `${Math.min(100, b.percent)}%` }} />
+                  </div>
+                  {b.thresholds.length > 0 && (
+                    <p role="alert" className="mt-3 text-sm text-status-team-required">
+                      {b.percent >= 100
+                        ? b.marketingAllowed
+                          ? `Budget überschritten – ${eur(b.overageEur)} werden zusätzlich abgerechnet.`
+                          : "Budget aufgebraucht – Werbe-Nachrichten pausieren. Antworten an Kund·innen laufen weiter."
+                        : "80 % des Budgets erreicht."}
+                    </p>
+                  )}
+                  <div className="mt-4 max-w-md">
+                    <OveragePolicyForm initial={billing.policy} disabled={!billing.plan} />
+                  </div>
+                  {(overages ?? []).length > 0 && (
+                    <div className="mt-4">
+                      <h3 className="text-sm font-semibold">Mehrverbrauch</h3>
+                      <ul className="mt-1 space-y-1 text-sm" aria-label="Mehrverbrauch je Monat">
+                        {(overages ?? []).map((o) => (
+                          <li key={o.period} className="flex flex-wrap justify-between gap-x-4 text-muted-foreground">
+                            <span>
+                              {formatBerlin(new Date(`${o.period}-15T12:00:00Z`), "MMMM yyyy")}: <span className="font-medium text-foreground tabular-nums">{(o.amount_cents / 100).toLocaleString("de-DE", { style: "currency", currency: "EUR" })}</span>{" "}
+                              über dem inklusiven Budget
+                            </span>
+                            <span>{o.status === "invoiced" ? "kommt auf deine nächste Rechnung" : "wird noch berechnet"}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {ctx.role === "owner" && (
+                    <div className="mt-4">
+                      <BillingStep status={sub?.status ?? null} hasStripe={Boolean(c.stripe?.secretKey)} hasCustomer={Boolean(sub?.billing_accounts?.stripe_customer_id)} />
+                    </div>
+                  )}
+                </Card>
+              </>
+            ),
+          },
+          {
+            id: "konto",
+            label: "Konto",
+            content: (
+              <>
+                {accountCard}
+                <Card id="sicherheit" title="Sicherheit deines Kontos">
+                  <MfaCard enabled={mfaEnabled} recommended={ctx.role === "owner"} />
+                </Card>
+              </>
+            ),
+          },
+          {
+            id: "daten",
+            label: "Daten",
+            content: (
+              <>
+                <Card id="aufbewahrung" title="Datenaufbewahrung">
+                  <p className="mb-3 text-sm text-muted-foreground">Wie lange abgeschlossene Gespräche gespeichert bleiben. Ohne Angabe wird nichts automatisch gelöscht.</p>
+                  <RetentionForm days={business?.retention_days_closed_conversations ?? null} canEdit={canEdit} />
+                </Card>
+                {ctx.role === "owner" && (
+                  <Card id="daten" title="Daten & Konto">
+                    <DataCard
+                      businessName={ctx.businessName}
+                      pendingUntil={deletion ? formatBerlin(new Date(deletion.purgeAfter), "d. MMMM yyyy") : null}
+                      blocked={accountBlocked}
+                    />
+                  </Card>
+                )}
+              </>
+            ),
+          },
+        ]}
+      />
     </div>
   );
 }
