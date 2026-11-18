@@ -33,6 +33,7 @@ test("Demo ansehen: ein Klick ohne Passwort, riskante Aktionen gesperrt, nicht i
   await page.goto("/einstellungen#konto");
   await expect(page.locator("#konto").getByText(/in der öffentlichen Demo ausgeschaltet/)).toBeVisible();
   await expect(page.locator("#konto").getByRole("button", { name: "Passwort ändern" })).toHaveCount(0);
+  await page.getByRole("tab", { name: "Daten" }).click();
   await expect(page.locator("#daten").getByText(/in der öffentlichen Demo ausgeschaltet/)).toBeVisible();
   await expect(page.locator("#daten").getByRole("button", { name: "Betrieb löschen" })).toHaveCount(0);
   expect((await page.request.get("/api/export")).status()).toBe(403);
