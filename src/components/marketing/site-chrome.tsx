@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LEGAL_DOCS } from "@/domain/legal";
 import { Brand } from "@/components/app-shell/brand";
 import { Button } from "@/components/ui/button";
 
@@ -30,7 +31,7 @@ export function SiteFooter({ branches }: { branches?: { slug: string; name: stri
           <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
             {branches.map((b) => (
               <li key={b.slug}>
-                <Link href={`/${b.slug}`} className="hover:text-foreground hover:underline">
+                <Link href={`/${b.slug}`} className="inline-flex min-h-6 items-center hover:text-foreground hover:underline">
                   {b.name}
                 </Link>
               </li>
@@ -39,17 +40,17 @@ export function SiteFooter({ branches }: { branches?: { slug: string; name: stri
         </nav>
       )}
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-sm text-muted-foreground">
-        <span>© {new Date().getFullYear()} Tresen AI · Hosting in Deutschland</span>
-        <nav aria-label="Rechtliches" className="flex gap-4">
-          <Link href="/impressum" className="hover:underline">
-            Impressum
-          </Link>
-          <Link href="/datenschutzerklaerung" className="hover:underline">
-            Datenschutz
-          </Link>
-          <Link href="/agb" className="hover:underline">
-            AGB
-          </Link>
+        <span>© {new Date().getFullYear()} Tresen AI · Daten in der EU (Frankfurt) gespeichert</span>
+        <nav aria-label="Rechtliches">
+          <ul className="flex flex-wrap gap-x-4 gap-y-1">
+            {LEGAL_DOCS.map((d) => (
+              <li key={d.slug}>
+                <Link href={d.path} className="inline-flex min-h-6 items-center hover:underline">
+                  {d.short}
+                </Link>
+              </li>
+            ))}
+          </ul>
         </nav>
       </div>
     </footer>

@@ -34,10 +34,30 @@ export function RegisterForm({ branch, turnstileSiteKey, nonce }: { branch?: str
         <label htmlFor="website">Website</label>
         <input id="website" name="website" tabIndex={-1} autoComplete="off" />
       </div>
-      <label className="flex items-start gap-2 text-sm">
-        <input type="checkbox" name="terms" className="mt-1" required />
-        <span>Ich akzeptiere die AGB und habe die Datenschutzhinweise gelesen. Auftragsverarbeitung (AVV) wird bei Vertragsschluss vereinbart.</span>
-      </label>
+      <div className="flex items-start gap-2 text-sm">
+        <input id="business" type="checkbox" name="business" className="mt-1 size-4" required />
+        <label htmlFor="business">
+          Ich handle als Unternehmer (§ 14 BGB). Tresen AI ist nur für Betriebe, nicht für Verbraucher·innen.
+        </label>
+      </div>
+      <div className="flex items-start gap-2 text-sm">
+        <input id="terms" type="checkbox" name="terms" className="mt-1 size-4" required />
+        <label htmlFor="terms">
+          Ich akzeptiere die{" "}
+          <a href="/agb" target="_blank" rel="noopener" className="underline">
+            AGB
+          </a>{" "}
+          und habe die{" "}
+          <a href="/datenschutzerklaerung" target="_blank" rel="noopener" className="underline">
+            Datenschutzhinweise
+          </a>{" "}
+          gelesen. Auftragsverarbeitung (
+          <a href="/avv" target="_blank" rel="noopener" className="underline">
+            AVV
+          </a>
+          ) wird bei Vertragsschluss vereinbart.
+        </label>
+      </div>
       {turnstileSiteKey && <TurnstileWidget siteKey={turnstileSiteKey} nonce={nonce} action="signup" />}
       {state.error && (
         <Alert variant="destructive" aria-live="assertive">

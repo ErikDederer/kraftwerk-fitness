@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { LANDING_SLUGS } from "@/domain/landing";
 import { parseBranchPackage } from "@/domain/branch-schema";
+import { BRANCH_PACKAGES } from "../../scripts/branch-packages/catalog";
 import { anonDb, cleanupFixtures, createBusinessFixture, serviceDb, sql, userDb, type BusinessFixture, type TestDb } from "../support/db";
 
 /** Branchenpakete: öffentlicher Katalog (nur lesen), Branche je Betrieb, Umbenennung studios → businesses. */
@@ -35,6 +36,28 @@ describe("branch_packages", () => {
     expect(slugs).toHaveLength(14);
     const { data } = await anonDb().from("branch_packages").select("landing_slug, landing").not("landing", "is", null);
     expect(data!.map((d) => d.landing_slug).sort()).toEqual([...slugs].sort());
+  });
+
+  it("Beispiel-Chat: die erste Antwort stellt sich in allen 30 Paketen als Tresa (KI) vor – in Datenbank und Katalog gleich", async () => {
+    const GREETING = "Hallo, ich bin Tresa, die digitale Assistenz (KI). ";
+    const { data } = await serviceDb().from("branch_packages").select("code, landing").order("code");
+    expect(data).toHaveLength(30);
+    const catalog = new Map(BRANCH_PACKAGES.map((p) => [p.code, p]));
+    let withChat = 0;
+    for (const row of data!) {
+      const chat = (row.landing as { chat?: { from: string; text: string }[] } | null)?.chat ?? [];
+      // Gleicher Stand wie in scripts/branch-packages/catalog.ts (sonst überschreibt die nächste Generierung die Migration)
+      expect(chat, row.code).toEqual(catalog.get(row.code)?.landing?.chat ?? []);
+      if (chat.length === 0) continue;
+      withChat++;
+      const first = chat.find((m) => m.from === "assistant");
+      expect(first?.text.startsWith(GREETING), `${row.code}: ${first?.text}`).toBe(true);
+      expect(first!.text.length).toBeLessThanOrEqual(300);
+      // Nur die erste Antwort grüßt – keine doppelte Vorstellung, kein „Hallo! Hallo, …“
+      expect(chat.filter((m) => m.text.includes("ich bin Tresa"))).toHaveLength(1);
+      expect(first!.text.slice(GREETING.length)).not.toMatch(/^Hallo/);
+    }
+    expect(withChat).toBe(14);
   });
 
   it("anonym und angemeldet: nur lesen, nie schreiben", async () => {

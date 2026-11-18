@@ -88,7 +88,9 @@ Format je Eintrag: **Was** · **Wo** · **Env-Variablen danach** · **Abhängige
 - **Abhängig:** 10 (Betrieb), 16 (Go-Live)
 
 ### H10 AGB, Datenschutzerklärung, Impressum, AVV
-- Registrierung verlangt Zustimmung zu AGB/Datenschutzhinweisen; die Texte (Seiten `/agb`, `/datenschutzerklaerung`, `/impressum`) müssen juristisch erstellt werden – siehe R1/R3. Branding-Skript verlinkt bereits auf diese Pfade.
+- Registrierung verlangt die Bestätigung „Ich handle als Unternehmer (§ 14 BGB)“ und die Zustimmung zu AGB/Datenschutzhinweisen (Links öffnen in neuem Tab).
+- **Entwürfe liegen in `content/legal/*.md`** (Impressum, Datenschutz, AGB, AVV, Unterauftragsverarbeiter, TOMs), Seiten `/impressum`, `/datenschutzerklaerung`, `/agb`, `/avv`, `/subprozessoren`, `/toms` lesen sie zur Laufzeit. Alle tragen „ENTWURF – rechtlich prüfen“ und Platzhalter wie `[FIRMA]`, `[ADRESSE]`, `[DATUM]`; solange der Vermerk drinsteht, sind die Seiten `noindex`.
+- **Was:** Kanzlei prüft und ergänzt die Texte (R1/R3), Platzhalter ersetzen, Vermerk entfernen. `[KONTAKT_EMAIL]` füllt die App aus `LEGAL_CONTACT_EMAIL`. Beim E-Mail-Dienst Anbieter, Land und Übermittlungsgrundlage in `subprozessoren.md` eintragen.
 
 ### H11 Kalender: Google und Microsoft 365 (Aufgabe 44)
 Umgesetzt und mit Vertragstests abgesichert; es fehlen nur die OAuth-Clients der Plattform. Ohne sie zeigt die App „schalten wir gerade frei“ – das Kalender-Abo (iCal) funktioniert sofort und ohne Schlüssel.

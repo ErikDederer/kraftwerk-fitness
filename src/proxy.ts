@@ -1,10 +1,11 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { LANDING_SLUGS } from "@/domain/landing";
+import { LEGAL_PATHS } from "@/domain/legal";
 import { buildCsp, newNonce } from "@/lib/csp";
 
 // Öffentliche Seiten: Landingpage, Branchen-Unterseiten (inkl. Vorschaubild), Rechtstexte, Sitemap
-const PUBLIC_EXACT = ["/", "/impressum", "/datenschutzerklaerung", "/agb", "/sitemap.xml", "/robots.txt", ...LANDING_SLUGS.flatMap((s) => [`/${s}`, `/${s}/opengraph-image`])];
+const PUBLIC_EXACT = ["/", ...LEGAL_PATHS, "/sitemap.xml", "/robots.txt", ...LANDING_SLUGS.flatMap((s) => [`/${s}`, `/${s}/opengraph-image`])];
 const PUBLIC_PATHS = ["/login", "/mitgliedschaft/", "/api/health", "/api/cron/", "/api/channels/", "/api/mcp", "/api/stripe/", "/api/ical/", "/registrieren", "/einladung", "/zahlung", "/passwort-vergessen", "/passwort/neu", "/auth/bestaetigen"];
 
 const COOKIE_OPTIONS = {

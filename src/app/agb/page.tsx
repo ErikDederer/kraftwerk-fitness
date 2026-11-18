@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
-import { LegalPage } from "@/components/legal/legal-page";
+import { LegalPage, legalMetadata } from "@/components/legal/legal-page";
 
-export const metadata: Metadata = { title: "Allgemeine Geschäftsbedingungen" };
+export async function generateMetadata(): Promise<Metadata> {
+  return legalMetadata("agb");
+}
 
 export default async function Page() {
-  return <LegalPage title="Allgemeine Geschäftsbedingungen" />;
+  return <LegalPage slug="agb" />;
 }

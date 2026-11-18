@@ -33,6 +33,7 @@ test("Passwort vergessen: Link per E-Mail, neues Passwort, altes gilt nicht mehr
   await page.getByRole("button", { name: "Weiter als Fitnessstudio" }).click();
   await page.getByLabel("E-Mail").fill(email);
   await page.getByLabel(/Passwort/).fill(oldPassword);
+  await page.getByLabel(/Unternehmer/).check();
   await page.getByLabel(/AGB/).check();
   await page.getByRole("button", { name: "Konto anlegen" }).click();
   await expect(page).toHaveURL(/\/onboarding/, { timeout: 20_000 });
