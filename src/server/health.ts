@@ -1,4 +1,5 @@
 import "server-only";
+import type { ClientIpInfo } from "@/server/client-ip";
 import type { AppConfig } from "@/server/config";
 import { pingRedis } from "@/server/redis";
 import { createServiceClient } from "@/server/supabase/clients";
@@ -9,6 +10,8 @@ export type Health = {
   checks: { config: "ok"; database: CheckState; chatwoot: CheckState; redis: CheckState };
   /** Hinweise ohne Störung, z. B. Rate-Limits nur je Instanz (kein Redis im Echtbetrieb) */
   warnings?: string[];
+  /** Nur in der Demo: woher die Client-Adresse kommt (ohne die Adresse) – zum Prüfen von TRUSTED_PROXY_HEADER */
+  client_ip?: ClientIpInfo;
 };
 
 const TIMEOUT_MS = 2000;
@@ -19,6 +22,7 @@ export type HealthDeps = {
   database?: () => Promise<CheckState>;
   chatwoot?: () => Promise<CheckState>;
   redis?: () => Promise<CheckState>;
+  clientIp?: ClientIpInfo;
 };
 
 async function database(): Promise<CheckState> {
@@ -46,5 +50,10 @@ export async function checkHealth(config: AppConfig, deps: HealthDeps = {}): Pro
   ]);
   const status = db !== "ok" ? "down" : cw === "down" || redis === "down" ? "degraded" : "ok";
   const warnings = !config.isDemo && redis === "not_configured" && process.env.NODE_ENV === "production" ? ["rate_limits_per_instance"] : [];
-  return { status, checks: { config: "ok", database: db, chatwoot: cw, redis }, ...(warnings.length ? { warnings } : {}) };
+  return {
+    status,
+    checks: { config: "ok", database: db, chatwoot: cw, redis },
+    ...(warnings.length ? { warnings } : {}),
+    ...(config.isDemo && deps.clientIp ? { client_ip: deps.clientIp } : {}),
+  };
 }

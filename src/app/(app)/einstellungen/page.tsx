@@ -16,6 +16,8 @@ import { LeadContactSetting } from "@/components/connections/lead-contact-settin
 import { MetaConnect } from "@/components/connections/meta-connect";
 import { WeeklyReportToggle } from "@/components/connections/weekly-report-toggle";
 import { PageHeader } from "@/components/page-header";
+import { AccountCard } from "@/components/settings/account-card";
+import { DataCard } from "@/components/settings/data-card";
 import { MfaCard } from "@/components/settings/mfa-card";
 import { OpeningHoursCard } from "@/components/settings/opening-hours-card";
 import { RetentionForm } from "@/components/privacy/retention-form";
@@ -26,6 +28,8 @@ import { getBusinessBilling } from "@/server/billing/budget";
 import { getChannelState } from "@/server/chatwoot/channels";
 import { getConnectorOverview } from "@/server/connectors/registry";
 import { createServiceClient } from "@/server/supabase/clients";
+import { openDeletion } from "@/server/account/business-deletion";
+import { publicDemoBlock } from "@/server/demo/public-demo";
 
 export const metadata: Metadata = { title: "Einstellungen" };
 
@@ -56,8 +60,21 @@ const CONNECTION_NOTICES: Record<string, { ok: boolean; text: string }> = {
 
 export default async function EinstellungenPage({ searchParams }: PageProps<"/einstellungen">) {
   const ctx = await requireStaffPage();
-  const { abo, verbindung } = await searchParams;
+  const { abo, verbindung, konto } = await searchParams;
   const canEdit = ctx.role === "owner" || ctx.role === "admin";
+  const { data: me } = await ctx.db.auth.getUser();
+  const accountBlocked = publicDemoBlock(ctx.config)?.error ?? null;
+  const kontoNotice = konto === "email-geaendert" ? "Deine neue E-Mail-Adresse ist bestätigt und gilt ab sofort für die Anmeldung." : null;
+  const accountCard = (
+    <Card id="konto" title="Dein Konto">
+      {kontoNotice && (
+        <p role="status" className="mb-3 rounded-lg border bg-status-ai-bg p-3 text-sm">
+          {kontoNotice}
+        </p>
+      )}
+      <AccountCard email={me.user?.email ?? ""} blocked={accountBlocked} />
+    </Card>
+  );
   if (!canEdit) {
     return (
       <div className="mx-auto max-w-3xl space-y-6">
@@ -66,6 +83,7 @@ export default async function EinstellungenPage({ searchParams }: PageProps<"/ei
         <Card id="sicherheit" title="Sicherheit deines Kontos">
           <MfaCard enabled={((await ctx.db.auth.mfa.listFactors()).data?.totp?.length ?? 0) > 0} recommended={false} />
         </Card>
+        {accountCard}
       </div>
     );
   }
@@ -102,6 +120,7 @@ export default async function EinstellungenPage({ searchParams }: PageProps<"/ei
   const { data: depositServices } = await ctx.db.from("services").select("id, name, deposit_cents").eq("business_id", ctx.businessId).eq("active", true).order("sort").order("name");
   const { data: mfaFactors } = await ctx.db.auth.mfa.listFactors();
   const mfaEnabled = (mfaFactors?.totp?.length ?? 0) > 0;
+  const deletion = ctx.role === "owner" ? await openDeletion(ctx.db, ctx.businessId) : null;
   const b = billing.budget;
   const c = ctx.config;
 
@@ -239,6 +258,8 @@ export default async function EinstellungenPage({ searchParams }: PageProps<"/ei
         <MfaCard enabled={mfaEnabled} recommended={ctx.role === "owner"} />
       </Card>
 
+      {accountCard}
+
       <Card id="team" title="Team">
         <TeamManager
           members={(team ?? []).map((m) => ({ userId: m.user_id, name: m.display_name, role: m.role as StaffRole, roleLabel: ROLE_LABELS[m.role as StaffRole] ?? m.role }))}
@@ -252,6 +273,16 @@ export default async function EinstellungenPage({ searchParams }: PageProps<"/ei
         <p className="mb-3 text-sm text-muted-foreground">Wie lange abgeschlossene Gespräche gespeichert bleiben. Ohne Angabe wird nichts automatisch gelöscht.</p>
         <RetentionForm days={business?.retention_days_closed_conversations ?? null} canEdit={canEdit} />
       </Card>
+
+      {ctx.role === "owner" && (
+        <Card id="daten" title="Daten & Konto">
+          <DataCard
+            businessName={ctx.businessName}
+            pendingUntil={deletion ? formatBerlin(new Date(deletion.purgeAfter), "d. MMMM yyyy") : null}
+            blocked={accountBlocked}
+          />
+        </Card>
+      )}
 
       <details className="group rounded-xl border bg-card p-5">
         <summary className="flex cursor-pointer list-none items-center justify-between font-semibold">

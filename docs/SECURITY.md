@@ -110,6 +110,8 @@ Hand gesetzt werden (Stand prüfen nach jedem neuen Projekt):
 | Redirect URLs | `https://app.<domain>/**` und die Demo (`https://tresen-ai.onrender.com/**`) | Authentication → URL Configuration |
 | Eigener SMTP | Absender der Domain (nicht der Supabase-Testversand mit 2 Mails/Stunde) | Authentication → SMTP Settings |
 | Vorlage „Reset Password“ | Betreff und Text aus `supabase/templates/recovery.html` – der Link lautet `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery` | Authentication → Emails → Reset Password |
+| Vorlage „Change Email Address“ | Betreff und Text aus `supabase/templates/email_change.html` – Link `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=email_change` | Authentication → Emails → Change Email Address |
+| Secure email change | **an** (Supabase schickt an beide Adressen einen Link) | Authentication → Providers → Email |
 | Redirect URL für „Passwort vergessen“ | `https://app.<domain>/auth/bestaetigen` (in der Liste der Redirect URLs enthalten) | Authentication → URL Configuration |
 | Secure password change | **an** (Passwortänderung nur mit frischer Anmeldung – der Link zählt als solche) | Authentication → Providers → Email |
 | MFA (TOTP) | **an** | Authentication → Multi-Factor |
@@ -131,6 +133,19 @@ mindestens 12 Zeichen, andere Sitzungen werden abgemeldet; mit Zwei-Faktor-Anmel
 Gesperrt in der öffentlichen Demo; der Echtbetrieb schickt nie etwas an fiktive Demo-Adressen. Die Supabase-Vorlage
 muss den Link mit `token_hash` enthalten (Tabelle oben) – die Standardvorlage `{{ .ConfirmationURL }}` löst den Link
 schon beim Aufruf ein.
+
+**Eigenes Konto (Einstellungen → Dein Konto):** Passwort und E-Mail ändern nur mit dem aktuellen Passwort (geprüft
+über einen eigenen, flüchtigen Client; die Prüf-Sitzung wird sofort beendet). `/passwort/neu` nimmt nur die Sitzung aus
+dem Link der E-Mail an (Token-Angabe `amr` = `otp`/`recovery`, höchstens 15 Minuten alt) – wer bloß angemeldet ist,
+ändert das Passwort in den Einstellungen. **E-Mail ändern:** Supabase übernimmt die neue Adresse bei Links mit
+`token_hash` schon beim ersten bestätigten Link, obwohl es an beide Adressen schreibt. Die App löst deshalb erst ein,
+wenn beide Links geöffnet wurden (`confirm_email_change_step` erkennt am gespeicherten Hash, zu welcher Adresse ein Link
+gehört). Restrisiko: Wer eine gültige Sitzung (Token) und das neue Postfach hat, könnte die Auth-Schnittstelle von
+Supabase direkt aufrufen. Die Sitzungs-Cookies sind httpOnly, und die App selbst verlangt das aktuelle Passwort.
+
+**Öffentliche Demo:** Vor jedem Zugang mit einem Klick stellt die App die E-Mail-Adressen der Demo-Konten wieder her
+und entfernt zweite Faktoren – Änderungen über die Auth-Schnittstelle von Supabase an der App vorbei wirken so höchstens
+bis zum nächsten Zugang.
 
 **Client-Adresse:** Rate-Limits je IP nutzen nur die Kopfzeile des eigenen Proxys (`TRUSTED_PROXY_HEADER`,
 `src/server/client-ip.ts`): Hetzner/Caddy `x-real-ip`, Cloudflare davor `cf-connecting-ip`, Render `x-forwarded-for`

@@ -107,6 +107,16 @@ Fristen (in der Regel ein Monat, Art. 12 Abs. 3) und Identitätsprüfung organis
 | Stand der Erinnerung/Bewertungsbitte je Buchung | höchstens eine Nachricht je Buchung | App | mit der Buchung |
 | Zweiter Faktor (TOTP) | Zwei-Faktor-Anmeldung des Teams | Supabase Auth | beim Ausschalten bzw. mit dem Konto |
 | Wochenbericht | nur Zahlen, keine Namen oder Inhalte | E-Mail an Inhaber·in | – |
+| Löschauftrag (`business_deletions`: Betrieb, Name, wer, wann, Anzahl gelöschter Anmeldungen) | Nachweis der Löschung des Betriebs | App | bleibt als Nachweis ohne Inhalte; alle Daten des Betriebs werden gelöscht |
+| Bestätigte Links beim Ändern der E-Mail (`private.email_change_confirmations`) | doppelte Bestätigung | App | mit Abschluss der Änderung |
+
+**Export und Löschung des Betriebs (Einstellungen → Daten & Konto, nur Inhaber·in):** Der Export ist ein ZIP mit
+Kontakten, Gesprächen und Nachrichten, Buchungen, Anfragen, Einwilligungen, Warteliste und Anzahlungen (je CSV und
+JSON), protokolliert. Die Löschung hat 30 Tage Frist und lässt sich bis dahin zurücknehmen; das Abo endet zum Ende des
+bezahlten Zeitraums. Nach der Frist löscht der Planer den Betrieb mit allen Daten (Fremdschlüssel mit Kaskade), beendet
+das Abo bei Stripe sofort und löscht Anmeldungen, zu denen kein Betrieb mehr gehört. Inhaber·innen bekommen bei
+Auftrag und Ausführung eine E-Mail (sofern SMTP eingerichtet ist). In der öffentlichen Demo ist beides gesperrt.
+In Sicherungen bleiben die Daten bis zu deren Ablauf (Abschnitt 11).
 
 Logs und Fehlerberichte enthalten keine Namen, Nummern, Adressen oder Nachrichtentexte (docs/SECURITY.md, Abschnitt 5).
 Sicherungen der App-Datenbank enthalten personenbezogene Daten und sind verschlüsselt außerhalb des Servers abzulegen.

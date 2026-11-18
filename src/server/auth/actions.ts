@@ -10,7 +10,7 @@ import { ACTIVE_BUSINESS_COOKIE } from "@/server/auth/context";
 import { getConfig } from "@/server/config";
 import { rateLimit } from "@/server/rate-limit";
 import { loginProblem, membershipKinds } from "@/server/auth/instance";
-import { demoOwnerEmail, removeSecondFactors, resetPublicDemoIfDue } from "@/server/demo/public-demo";
+import { demoOwnerEmail, resetPublicDemoIfDue, secureDemoAccounts } from "@/server/demo/public-demo";
 import { createServiceClient, createUserClient } from "@/server/supabase/clients";
 
 export type LoginState = { error?: string };
@@ -100,8 +100,13 @@ export async function enterDemo(): Promise<void> {
 
   const svc = createServiceClient();
   await resetPublicDemoIfDue(svc, config);
-  await removeSecondFactors(svc);
-  const { data: link, error } = await svc.auth.admin.generateLink({ type: "magiclink", email: await demoOwnerEmail(svc) });
+  // E-Mail und zweite Faktoren der Demo-Konten vor jedem Zugang prüfen und wiederherstellen
+  try {
+    await secureDemoAccounts(svc);
+  } catch {
+    redirect("/login?grund=demo-fehler");
+  }
+  const { data: link, error } = await svc.auth.admin.generateLink({ type: "magiclink", email: await demoOwnerEmail() });
   const tokenHash = link?.properties?.hashed_token;
   if (error || !tokenHash) redirect("/login?grund=demo-fehler");
   const db = await createUserClient();

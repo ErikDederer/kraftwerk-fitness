@@ -25,6 +25,9 @@ services:
         value: "true"
       - key: ASSISTANT_PROVIDER
         value: mock
+      # Kopfzeile mit der Client-Adresse (Render: x-forwarded-for, letzter Eintrag); Prüfung: /api/health → client_ip
+      - key: TRUSTED_PROXY_HEADER
+        sync: false
       - key: APP_BASE_URL
         value: https://tresen-ai.onrender.com
       - key: NEXT_PUBLIC_SUPABASE_URL

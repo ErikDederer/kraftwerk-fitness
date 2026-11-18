@@ -187,6 +187,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"business_deletions": {
+                  Row: {
+                    "business_id": string,"business_name": string,"cancelled_at": string | null,"cancelled_by": string | null,"deleted_user_count": number | null,"id": string,"purge_after": string,"purged_at": string | null,"requested_at": string,"requested_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "business_id": string,"business_name": string,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"deleted_user_count"?: number | null,"id"?: string,"purge_after": string,"purged_at"?: string | null,"requested_at"?: string,"requested_by"?: string | null
+                  }
+                  Update: {
+                    "business_id"?: string,"business_name"?: string,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"deleted_user_count"?: number | null,"id"?: string,"purge_after"?: string,"purged_at"?: string | null,"requested_at"?: string,"requested_by"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"business_subscriptions": {
                   Row: {
                     "billing_account_id": string | null,"business_id": string,"created_at": string,"current_period_end": string | null,"overage_policy": string,"plan_code": string,"status": string,"stripe_subscription_id": string | null,"updated_at": string
@@ -1037,6 +1051,9 @@ isOneToOne: false
                            },
 "complete_lead_first_contact":
 { Args: { "p_business_id": string,"p_error": string,"p_event_id": string,"p_ok": boolean,"p_quarter": string }; Returns: undefined
+                           },
+"confirm_email_change_step":
+{ Args: { "p_token_hash": string }; Returns: Json
                            },
 "contact_counts":
 { Args: { "p_business_id": string,"p_completed_since"?: string,"p_q"?: string }; Returns: Json

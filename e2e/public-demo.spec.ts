@@ -29,6 +29,14 @@ test("Demo ansehen: ein Klick ohne Passwort, riskante Aktionen gesperrt, nicht i
   await page.locator("#sicherheit").getByRole("button", { name: "Zwei-Faktor-Anmeldung einrichten" }).click();
   await expect(page.getByText(/in der öffentlichen Demo ausgeschaltet/).first()).toBeVisible();
 
+  // Konto und Daten: Passwort, E-Mail, Export und Löschung gesperrt
+  await page.goto("/einstellungen#konto");
+  await expect(page.locator("#konto").getByText(/in der öffentlichen Demo ausgeschaltet/)).toBeVisible();
+  await expect(page.locator("#konto").getByRole("button", { name: "Passwort ändern" })).toHaveCount(0);
+  await expect(page.locator("#daten").getByText(/in der öffentlichen Demo ausgeschaltet/)).toBeVisible();
+  await expect(page.locator("#daten").getByRole("button", { name: "Betrieb löschen" })).toHaveCount(0);
+  expect((await page.request.get("/api/export")).status()).toBe(403);
+
   // Der Kern der Demo funktioniert: Testchat antwortet
   const { sim } = await newTestConversation(page);
   await simSay(page, "Wann habt ihr geöffnet?");

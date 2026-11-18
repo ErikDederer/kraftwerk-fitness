@@ -11,7 +11,7 @@ pnpm dev                                   # http://localhost:3000
 # optional, für den Inbox-Teil:  scripts/dev-up.sh   (Chatwoot CE auf http://localhost:3100)
 ```
 
-- Anmelden als `inhaber@studio-nord.test` / `tresen-demo-2026` (Inhaber·in zweier Fitnessstudios und je eines Demo-Betriebs für Friseur, Restaurant, Hotel und Handwerk)
+- Anmelden als `inhaber@studio-nord.test` mit dem Passwort aus `SEED_STAFF_PASSWORD` (`.env.local`, lokal von `scripts/local-env.sh` erzeugt; auf Render im Dashboard) – Inhaber·in zweier Fitnessstudios und je eines Demo-Betriebs für Friseur, Restaurant, Hotel und Handwerk
 - Bildschirm teilen? **Start → „Präsentationsmodus“** blendet Namen aus
 - Zurücksetzen jederzeit: Seitenleiste → **Demo-Menü → „Demo zurücksetzen“**
 

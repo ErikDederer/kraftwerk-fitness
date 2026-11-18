@@ -60,7 +60,7 @@ pnpm db:seed                   # fiktive Demo-Daten (Daten relativ zu heute)
 pnpm dev                       # http://localhost:3000
 ```
 
-Demo-Zugänge (fiktiv, nur lokal; Passwort = `SEED_STAFF_PASSWORD`, Standard `tresen-demo-2026`):
+Demo-Zugänge (fiktiv, nur lokal; Passwort = `SEED_STAFF_PASSWORD` aus `.env.local`):
 
 | E-Mail | Rolle |
 |---|---|
