@@ -29,10 +29,11 @@ export default async function GespraechePage({ searchParams }: PageProps<"/gespr
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.slice(0, 80) : undefined;
   const status = isConversationStatus(sp.status) ? sp.status : undefined;
+  const test = sp.test === "1";
   const selectedId = typeof sp.c === "string" && UUID_RE.test(sp.c) ? sp.c : undefined;
 
   const [{ items, nextCursor }, detail] = await Promise.all([
-    listConversations(ctx, { q, status }),
+    listConversations(ctx, { q, status, test }),
     selectedId ? getConversationDetail(ctx, selectedId) : Promise.resolve(null),
   ]);
   const allowedOrigin = new URL(ctx.config.baseUrl).origin;
@@ -42,7 +43,8 @@ export default async function GespraechePage({ searchParams }: PageProps<"/gespr
   const { data: cwLink } = inboxBase
     ? await createServiceClient().from("chatwoot_links").select("account_id").eq("business_id", ctx.businessId).maybeSingle()
     : { data: null };
-  const backHref = `/gespraeche${q || status ? `?${new URLSearchParams({ ...(q ? { q } : {}), ...(status ? { status } : {}) })}` : ""}`;
+  const backParams = new URLSearchParams({ ...(q ? { q } : {}), ...(status ? { status } : {}), ...(test ? { test: "1" } : {}) }).toString();
+  const backHref = `/gespraeche${backParams ? `?${backParams}` : ""}`;
 
   return (
     <LiveProvider conversationId={detail?.conversation.id}>
@@ -56,7 +58,7 @@ export default async function GespraechePage({ searchParams }: PageProps<"/gespr
           <h1 className="text-lg font-semibold">Gespräche</h1>
           {simulatorEnabled && <NewConversationButton />}
         </div>
-        <ConversationList items={items} nextCursor={nextCursor} selectedId={selectedId} q={q} status={status} />
+        <ConversationList items={items} nextCursor={nextCursor} selectedId={selectedId} q={q} status={status} test={test} />
       </section>
 
       {/* Verlauf */}

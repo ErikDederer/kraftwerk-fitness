@@ -37,7 +37,7 @@ const q = (v: string) => `"${v.replace(/"/g, "")}"`;
 
 export async function listConversations(
   ctx: StaffContext,
-  filter: { q?: string; status?: ConversationStatus; cursor?: string | null },
+  filter: { q?: string; status?: ConversationStatus; cursor?: string | null; test?: boolean },
 ): Promise<{ items: ConversationListItem[]; nextCursor: string | null }> {
   let query = ctx.db
     .from("conversations")
@@ -47,6 +47,8 @@ export async function listConversations(
     .order("id", { ascending: false })
     .limit(CONVERSATION_PAGE + 1);
   if (filter.status) query = query.eq("status", filter.status);
+  // Testgespräche (Testchat/Simulator) nur im Filter „Test“ – sonst mischen sie sich unter echte Kund·innen
+  query = query.eq("contacts.is_test", filter.test === true);
   if (filter.q) query = query.ilike("contacts.display_name", `%${filter.q.replace(/[%_\\]/g, "")}%`);
   const after = decodeCursor(filter.cursor);
   if (after) query = query.or(`last_message_at.lt.${q(after.at)},and(last_message_at.eq.${q(after.at)},id.lt.${after.id})`);

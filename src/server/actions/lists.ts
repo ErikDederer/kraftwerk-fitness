@@ -36,7 +36,7 @@ export async function fetchOlderMessages(conversationId: string, before: string)
   }
 }
 
-export async function fetchConversationsPage(input: { q?: string; status?: string; cursor: string | null }): Promise<Page<ConversationListItem>> {
+export async function fetchConversationsPage(input: { q?: string; status?: string; cursor: string | null; test?: boolean }): Promise<Page<ConversationListItem>> {
   try {
     const ctx = await requireStaff();
     if (input.cursor !== null && !cursor.safeParse(input.cursor).success) return { ok: false, error: "Ungültige Anfrage." };
@@ -44,6 +44,7 @@ export async function fetchConversationsPage(input: { q?: string; status?: strin
       q: input.q?.slice(0, 80) || undefined,
       status: isConversationStatus(input.status) ? input.status : undefined,
       cursor: input.cursor,
+      test: input.test === true,
     });
     return { ok: true, items: r.items, nextCursor: r.nextCursor };
   } catch (e) {

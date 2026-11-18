@@ -30,6 +30,7 @@ export async function GET(req: Request) {
       const r = await listConversations(ctx, {
         q: sp.get("q")?.slice(0, 80) || undefined,
         status: isConversationStatus(status) ? status : undefined,
+        test: sp.get("test") === "1",
       });
       return Response.json({ items: r.items }, { headers });
     }

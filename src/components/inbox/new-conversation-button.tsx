@@ -30,7 +30,7 @@ export function NewConversationButton() {
             onSelect={() =>
               start(async () => {
                 const r = await createSimulatedConversation(s);
-                if (r.ok && r.data) router.push(`/gespraeche?c=${r.data.conversationId}`);
+                if (r.ok && r.data) router.push(`/gespraeche?test=1&c=${r.data.conversationId}`);
                 else if (!r.ok) toast.error(r.error);
               })
             }

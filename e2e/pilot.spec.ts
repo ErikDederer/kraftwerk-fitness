@@ -16,8 +16,7 @@ test("Pilot: Kanal-Nachricht → Antwort → Übergabe → Team → Abschluss", 
   // 1. Verbindung anlegen bzw. Webhook-URL neu erzeugen (Inhaber·in)
   await page.goto("/einstellungen");
   await expect(page.getByRole("heading", { level: 1, name: "Einstellungen" })).toBeVisible();
-  await page.getByText("Erweitert", { exact: true }).click();
-  const adv = page.locator("details", { hasText: "Technische Einstellungen" });
+  const adv = page.locator("#erweitert");
   await expect(adv.getByLabel("Inbox-Account-ID")).toBeVisible();
   const accountId = 600_000 + (counter % 99_999);
   const hasLink = await adv.getByRole("button", { name: "Webhook-URL neu erzeugen" }).isVisible();

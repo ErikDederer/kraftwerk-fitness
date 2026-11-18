@@ -22,6 +22,7 @@ async function registerWithBusiness(page: Page, email: string, password: string,
   await page.getByRole("button", { name: "Weiter als Fitnessstudio" }).click();
   await page.getByLabel("E-Mail").fill(email);
   await page.getByLabel(/Passwort/).fill(password);
+  await page.getByLabel(/Unternehmer/).check();
   await page.getByLabel(/AGB/).check();
   await page.getByRole("button", { name: "Konto anlegen" }).click();
   await expect(page).toHaveURL(/\/onboarding/, { timeout: 20_000 });
@@ -81,7 +82,8 @@ test.describe("ohne Anmeldung", () => {
     expect(exportRes.headers()["content-type"]).toBe("application/zip");
     expect((await exportRes.body()).subarray(0, 2).toString()).toBe("PK");
 
-    // Löschung: falscher Name → Hinweis; richtig → beauftragt; zurücknehmen
+    // Löschung (Tab „Daten“): falscher Name → Hinweis; richtig → beauftragt; zurücknehmen
+    await page.getByRole("tab", { name: "Daten" }).click();
     const daten = page.locator("#daten");
     await daten.getByLabel(/Namen des Betriebs eingeben/).fill("Irgendwas");
     await daten.getByLabel("Dein Passwort").fill("e2e-zweites-passwort-2");
@@ -91,7 +93,7 @@ test.describe("ohne Anmeldung", () => {
     await daten.getByLabel("Dein Passwort").fill("e2e-zweites-passwort-2");
     await daten.getByRole("button", { name: "Betrieb löschen" }).click();
     await expect(daten.getByText(/Die Löschung ist beauftragt/).first()).toBeVisible();
-    await page.reload();
+    await page.goto("/einstellungen#daten");
     await page.locator("#daten").getByRole("button", { name: "Löschung zurücknehmen" }).click();
     await expect(page.locator("#daten").getByText("Die Löschung ist zurückgenommen.")).toBeVisible();
 

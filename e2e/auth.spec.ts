@@ -239,14 +239,24 @@ test("Branchen-Unterseiten: alle 14 ohne Anmeldung erreichbar, mit eigener Über
   await expect(page).toHaveURL(/\/registrieren\?branche=hotel$/);
 });
 
-test("Öffentliche Seiten: Sitemap listet die Branchen; unbekannte Pfade bleiben geschützt", async ({ request }) => {
+test("Öffentliche Seiten: Sitemap listet die Branchen; unbekannte Pfade → 404, geschützte → Login", async ({ request, page }) => {
   const sitemap = await (await request.get("/sitemap.xml")).text();
   for (const slug of LANDING) expect(sitemap).toContain(`/${slug}</loc>`);
   expect((await request.get("/robots.txt")).status()).toBe(200);
   expect((await request.get("/hotel/opengraph-image")).headers()["content-type"]).toContain("image/png");
-  const unknown = await request.get("/gibt-es-nicht", { maxRedirects: 0 });
-  expect(unknown.status()).toBe(307);
-  expect(unknown.headers().location).toContain("/login");
+  for (const path of ["/gibt-es-nicht", "/einstellungen-alt", "/foo/bar", "/api/gibt-es-nicht"]) {
+    const unknown = await request.get(path, { maxRedirects: 0 });
+    expect(unknown.status(), path).toBe(404);
+  }
+  const page404 = await page.goto("/gibt-es-nicht");
+  expect(page404?.status()).toBe(404);
+  await expect(page).toHaveURL(/\/gibt-es-nicht$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Diese Seite gibt es nicht" })).toBeVisible();
+  for (const path of ["/start", "/gespraeche", "/einstellungen", "/termine/neu", "/onboarding"]) {
+    const res = await request.get(path, { maxRedirects: 0 });
+    expect(res.status(), path).toBe(307);
+    expect(res.headers().location, path).toContain("/login");
+  }
 });
 
 for (const path of ["/hotel", "/handwerk", "/restaurant"]) {
